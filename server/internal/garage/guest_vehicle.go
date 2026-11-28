@@ -15,7 +15,7 @@ import (
 type guestVehicleFields struct {
 	Make             string  `json:"make"`
 	Model            string  `json:"model"`
-	Year             int     `json:"year"`
+	Year             *int    `json:"year,omitempty"`
 	FuelType         *string `json:"fuelType,omitempty"`
 	Engine           *string `json:"engine,omitempty"`
 	BodyType         *string `json:"bodyType,omitempty"`
@@ -38,15 +38,12 @@ func (s *guestVehicleSubmission) validate() error {
 	}
 	v.text("make", s.Make, maxNameLen)
 	v.text("model", s.Model, maxNameLen)
-	if s.Year < minYear || s.Year > maxYear {
+	if s.Year != nil && (*s.Year < minYear || *s.Year > maxYear) {
 		v.fail("year", "out of range")
 	}
 	v.optText("fuelType", s.FuelType, maxNameLen)
 	v.optText("engine", s.Engine, maxNameLen)
 	v.optOneOf("bodyType", s.BodyType, bodyTypes)
-	if s.VIN != nil && !vinPattern.MatchString(*s.VIN) {
-		v.fail("vin", "bad format")
-	}
 	return v.err
 }
 

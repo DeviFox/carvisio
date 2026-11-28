@@ -29,7 +29,7 @@ const ru = {
   carsInGarage: "Автомобили в гараже",
   addFirstCar: "Добавить первый автомобиль",
   addAnotherCar: "Добавить ещё автомобиль",
-  emptyDesc: "Марка, модель, год, пробег — остальное появится по мере внесения работ.",
+  emptyDesc: "Для начала достаточно марки, модели и типа кузова.",
   mileageMissing: "Пробег не указан",
   tracking: (n: number) =>
     `Отслеживается ${n} ${plural(n, { one: "деталь", few: "детали", many: "деталей", other: "детали" })}`,
@@ -104,7 +104,7 @@ const en: GarageMessages = {
   carsInGarage: "Cars in the garage",
   addFirstCar: "Add your first car",
   addAnotherCar: "Add another car",
-  emptyDesc: "Make, model, year, mileage. The rest fills in as you log work.",
+  emptyDesc: "The make, model and body type are enough to get started.",
   mileageMissing: "Mileage not set",
   tracking: (n) => `Tracking ${n} ${plural(n, { one: "part", other: "parts" })}`,
   noLifeSet: "No service life set for parts",

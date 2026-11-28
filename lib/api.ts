@@ -88,9 +88,9 @@ export type FeedbackInput = {
   website?: string; // honeypot, always empty from a person
 };
 
-export type GuestVehicleFields = Pick<Vehicle, "make" | "model" | "fuelType" | "engine" | "bodyType" | "vin" | "currentMileageKm"> & {
-  year: number;
-};
+export type GuestVehicleFields = Pick<Vehicle,
+  "make" | "model" | "year" | "fuelType" | "engine" | "bodyType" | "vin" | "currentMileageKm"
+>;
 export type GuestVehicleSubmission = GuestVehicleFields & { submissionId: ID };
 export type GuestVehiclePage = {
   vehicles: (GuestVehicleFields & { id: number; receivedAt: string })[];

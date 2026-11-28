@@ -74,8 +74,7 @@ export interface Vehicle {
   fuelType?: string;
   engine?: string;
   bodyType?: BodyType;
-  // VIN, or the body (frame) number on cars without one. Upper-case, no
-  // spaces; optional, kept for later use (lookups, reports).
+  // VIN or the body (frame) number as entered by the owner.
   vin?: string;
   // Unknown until the owner enters it; resource by mileage waits for it.
   currentMileageKm?: number;

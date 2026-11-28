@@ -110,7 +110,7 @@ function GuestVehicleList() {
                 <tr key={v.id}>
                   <td>{v.make}</td>
                   <td>{v.model}</td>
-                  <td>{v.year}</td>
+                  <td>{v.year ?? "—"}</td>
                   <td>{bodyTypeLabel(v.bodyType) ?? "—"}</td>
                   <td>{fuelLabel(v.fuelType) ?? "—"}</td>
                   <td>{v.engine ?? "—"}</td>

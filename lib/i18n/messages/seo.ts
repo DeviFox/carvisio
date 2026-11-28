@@ -75,7 +75,7 @@ const ru = {
       ],
       howTitle: "Как начать",
       steps: [
-        { title: "Добавьте автомобиль", text: "Укажите марку, модель и текущий пробег." },
+        { title: "Добавьте автомобиль", text: "Укажите марку, модель и тип кузова. Текущий пробег можно добавить позже." },
         { title: "Запишите работы", text: "Добавьте недавние и известные прошлые работы. Можно начать с последней записи." },
         { title: "Добавьте детали", text: "Укажите установленные компоненты и срок службы, если он известен." },
       ],
@@ -135,7 +135,7 @@ const ru = {
       ],
       howTitle: "Как вести учёт",
       steps: [
-        { title: "Добавьте автомобиль", text: "Укажите марку, модель и текущий пробег." },
+        { title: "Добавьте автомобиль", text: "Укажите марку, модель и тип кузова." },
         { title: "Записывайте работы", text: "Для ремонта, замены или покупки укажите дату, пробег и стоимость, если хотите её учитывать." },
         { title: "Откройте отчёт", text: "В нём показана сумма записанных расходов отдельно по каждой валюте." },
       ],
@@ -272,7 +272,7 @@ const en: SeoMessages = {
       ],
       howTitle: "How to start",
       steps: [
-        { title: "Add a car", text: "Enter the make, model and current mileage." },
+        { title: "Add a car", text: "Enter the make, model and body type. You can add the current mileage later." },
         { title: "Log the work", text: "Add recent and known past jobs. You can start with the latest one." },
         { title: "Add parts", text: "List the installed components and their service life, if you know it." },
       ],
@@ -332,7 +332,7 @@ const en: SeoMessages = {
       ],
       howTitle: "How to track",
       steps: [
-        { title: "Add a car", text: "Make, model and mileage are enough to start." },
+        { title: "Add a car", text: "Enter the make, model and body type." },
         { title: "Log work with its cost", text: "Replacement, repair or purchase: enter the date, mileage and what you paid." },
         { title: "See the total in the report", text: "Open the car's report: costs are added up per currency." },
       ],

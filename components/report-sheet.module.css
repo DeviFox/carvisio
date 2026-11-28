@@ -72,7 +72,7 @@
   color: var(--p-ink);
   text-wrap: balance;
 }
-.carMeta { margin-top: 6px; font-size: 13px; color: var(--p-muted); }
+.carMeta { margin-top: 6px; font-size: 13px; color: var(--p-muted); overflow-wrap: anywhere; }
 
 /* Three facts in one quiet row: the document's answer to "what is this". */
 .summary {
