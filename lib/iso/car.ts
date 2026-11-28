@@ -647,6 +647,30 @@ export function polyPathOf(points: Flat[]): string {
   return pathOf(points, true);
 }
 
+export function roundedZonePathOf(points: Flat[], inset: number): string {
+  if (points.length < 3) return polyPathOf(points);
+
+  const format = ([x, y]: Flat) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const corners = points.map((point, i) => {
+    const previous = points[(i + points.length - 1) % points.length];
+    const next = points[(i + 1) % points.length];
+    const before = Math.hypot(previous[0] - point[0], previous[1] - point[1]);
+    const after = Math.hypot(next[0] - point[0], next[1] - point[1]);
+    const cut = Math.min(inset, before / 3, after / 3);
+    const toward = (neighbor: Flat, length: number): Flat => [
+      point[0] + (neighbor[0] - point[0]) * (cut / length),
+      point[1] + (neighbor[1] - point[1]) * (cut / length),
+    ];
+    return cut > 0
+      ? { point, start: toward(previous, before), end: toward(next, after) }
+      : { point, start: point, end: point };
+  });
+
+  return corners.map(({ point, start, end }, i) =>
+    `${i === 0 ? "M" : "L"}${format(start)} Q${format(point)} ${format(end)}`,
+  ).join(" ") + "Z";
+}
+
 /* ──────────────────────────────────────────────────────────────────────────
  *  SHAPED CAR BUILDER
  *

@@ -63,9 +63,9 @@
 
 .detailsSummary {
   display: grid;
-  grid-template-columns: 14px auto;
-  align-items: center;
-  gap: 1px 6px;
+  grid-template-columns: 14px auto auto;
+  align-items: baseline;
+  gap: 6px;
   width: fit-content;
   min-height: 24px;
   list-style: none;
@@ -81,6 +81,7 @@
 .detailsChevron {
   width: 14px;
   height: 14px;
+  align-self: center;
   color: var(--muted);
   transform: rotate(-90deg);
 }
@@ -88,7 +89,6 @@
 details[open] > .detailsSummary .detailsChevron { transform: none; }
 
 .detailsNote {
-  grid-column: 2;
   color: var(--muted);
   font-size: var(--fs-xs);
   font-weight: 400;
@@ -158,10 +158,8 @@ details[open] > .detailsSummary .detailsChevron { transform: none; }
 }
 
 .footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 4px;
+  display: grid;
+  gap: 8px;
   border-top: 1px solid var(--line);
   padding-top: 20px;
   /* Pinned to the dialog's bottom while the fields scroll under it. */
@@ -171,6 +169,12 @@ details[open] > .detailsSummary .detailsChevron { transform: none; }
   padding-bottom: 24px;
   background: var(--card-raised);
   z-index: 1;
+}
+
+.footerActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .ghostBtn {

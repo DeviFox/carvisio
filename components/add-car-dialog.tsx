@@ -294,7 +294,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
               value={bodyType}
               onChange={(e) => setBodyType(e.target.value as BodyType)}
               aria-invalid={!!errors.bodyType}
-              aria-describedby={errors.bodyType ? "e-body" : "h-body"}
+              aria-describedby={errors.bodyType ? "e-body" : undefined}
               required
             >
               <option value="" disabled>{t.common.notSet}</option>
@@ -302,10 +302,8 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
                 <option key={type} value={type}>{t.common.bodyType[type]}</option>
               ))}
             </select>
-            {errors.bodyType ? (
+            {errors.bodyType && (
               <span className={styles.error} id="e-body">{errors.bodyType}</span>
-            ) : (
-              <span className={styles.hint} id="h-body">{t.car.bodyTypeHint}</span>
             )}
           </div>
 
@@ -419,20 +417,20 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
 
           {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={onDelete} /> : null}
 
-          <p className={styles.hint}>{t.car.optionalFieldsHint}</p>
-
           <div className={styles.footer}>
-            <button
-              type="button"
-              className={styles.ghostBtn}
-              onClick={close}
-            >
-              {t.common.cancel}
-            </button>
-            <button type="submit" className={styles.primary}>
-              {isEdit ? t.common.save : t.common.add}
-              <ArrowRightIcon />
-            </button>
+            <div className={styles.footerActions}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={close}
+              >
+                {t.common.cancel}
+              </button>
+              <button type="submit" className={styles.primary}>
+                {isEdit ? t.common.save : t.common.add}
+                <ArrowRightIcon />
+              </button>
+            </div>
           </div>
         </form>
       </div>

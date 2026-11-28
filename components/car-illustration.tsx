@@ -5,10 +5,12 @@ import styles from "./car-illustration.module.css";
 import {
   buildCar,
   polyPathOf,
+  roundedZonePathOf,
   VIEW_H,
   VIEW_W,
   type CarPart,
   type Zone,
+  type ZoneHint,
 } from "@/lib/iso/car";
 import type { Flat } from "@/lib/iso/iso-kit";
 import { RASTER_CARS, type RasterCar, type RasterZone } from "@/lib/iso/raster-cars";
@@ -50,11 +52,46 @@ function useZoneHandlers(onZoneClick: Props["onZoneClick"]) {
     onZoneClick
       ? {
           onClick: () => onZoneClick(id),
-          onMouseEnter: () => setHovered(id),
-          onMouseLeave: () => setHovered((h) => (h === id ? null : h)),
+          onPointerEnter: (event: React.PointerEvent<SVGPathElement>) => {
+            if (event.pointerType !== "touch") setHovered(id);
+          },
+          onPointerLeave: (event: React.PointerEvent<SVGPathElement>) => {
+            if (event.pointerType !== "touch") setHovered((current) => current === id ? null : current);
+          },
         }
       : {};
   return { hovered, handlersFor };
+}
+
+function ZonePaths({ id, polygons, inset, lit, handlers }: {
+  id: Zone;
+  polygons: Flat[][];
+  inset: number;
+  lit: boolean;
+  handlers: React.DOMAttributes<SVGPathElement>;
+}) {
+  const { target, outline } = useMemo(() => ({
+    target: polygons.map(polyPathOf).join(" "),
+    outline: polygons.map((polygon) => roundedZonePathOf(polygon, inset)).join(" "),
+  }), [polygons, inset]);
+
+  return (
+    <g data-zone={id}>
+      <path className={styles.zoneTarget} d={target} {...handlers} />
+      <path
+        className={styles.zone}
+        d={outline}
+        data-lit={lit ? "" : undefined}
+        vectorEffect="non-scaling-stroke"
+      />
+    </g>
+  );
+}
+
+function labelAnchor(id: Zone, zone: Pick<ZoneHint, "anchor" | "polygons">): Flat {
+  if (id !== "transmission") return zone.anchor;
+  const top = Math.min(...zone.polygons.flatMap((polygon) => polygon.map(([, y]) => y)));
+  return [zone.anchor[0], top];
 }
 
 export default function CarIllustration(props: Props) {
@@ -75,7 +112,6 @@ function RasterCarIllustration({
 }: Props & { raster: RasterCar }) {
   const titleId = useId();
   const t = useT();
-  const ZONE_LABEL: Partial<Record<SystemCategory, string>> = t.common.systemName;
   const { hovered, handlersFor } = useZoneHandlers(onZoneClick);
   const { crop } = raster;
   const at = ([x, y]: Flat) => ({
@@ -86,7 +122,6 @@ function RasterCarIllustration({
     ([id]) => !availableZones || availableZones.includes(id),
   );
   const shown = hovered ?? activeZone;
-  const label = shown && shown !== "other" ? raster.zones[shown as Zone] : undefined;
 
   return (
     <div
@@ -119,18 +154,13 @@ function RasterCarIllustration({
         <title id={titleId}>{t.car.yourCar}</title>
         <g className={styles.zones} aria-hidden="true">
           {zones.map(([id, zone]) => (
-            <path
+            <ZonePaths
               key={id}
-              d={zone.polygons.map((poly) => polyPathOf(poly)).join(" ")}
-              vectorEffect="non-scaling-stroke"
-              className={[
-                styles.zone,
-                hovered === id ? styles.zoneHover : "",
-                activeZone === id ? styles.zoneActive : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              {...handlersFor(id)}
+              id={id}
+              polygons={zone.polygons}
+              inset={20}
+              lit={hovered === id || activeZone === id}
+              handlers={handlersFor(id)}
             />
           ))}
         </g>
@@ -144,20 +174,25 @@ function RasterCarIllustration({
             <span key={`${id}-${i}`} className={`${styles.dot} ${styles[`dot-${state}`]}`} style={at(p)} />
           ));
         })}
-        {label && shown ? (
-          <span
-            className={[
-              styles.chip,
-              label.labelAbove ? styles.chipAbove : "",
-              // Near the box's sides the label hangs inward instead of centring,
-              // so "Электрика" by the headlights is not cut by the card's edge.
-              edgeOf(label.anchor[0], crop) ?? "",
-            ].join(" ")}
-            style={at(label.anchor)}
-          >
-            {ZONE_LABEL[shown]}
-          </span>
-        ) : null}
+        {zones.map(([id, zone]) => {
+          const anchor = labelAnchor(id, zone);
+          return (
+            <span
+              key={id}
+              data-shown={id === shown ? "" : undefined}
+              className={[
+                styles.chip,
+                styles.tooltip,
+                id === "transmission" || zone.labelAbove ? styles.chipAbove : "",
+                // Labels near the sides hang inward to stay inside the card.
+                edgeOf(anchor[0], crop) ?? "",
+              ].join(" ")}
+              style={at(anchor)}
+            >
+              {t.common.systemName[id]}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
@@ -180,9 +215,11 @@ function VectorCarIllustration({
 }: Props) {
   const titleId = useId();
   const t = useT();
-  const ZONE_LABEL: Partial<Record<SystemCategory, string>> = t.common.systemName;
   const { hovered, handlersFor } = useZoneHandlers(onZoneClick);
   const car = useMemo(() => buildCar(bodyType), [bodyType]);
+  const carZones = Object.entries(car.zones) as Array<[Zone, ZoneHint]>;
+  const zones = carZones.filter(([id]) => !availableZones || availableZones.includes(id));
+  const shown = hovered ?? activeZone;
   // The silhouettes are drawn on a shared canvas with generous margins; crop
   // the view to the car so it fills its column instead of floating in white.
   const carRef = useRef<SVGGElement>(null);
@@ -218,36 +255,21 @@ function VectorCarIllustration({
 
         {/* Clickable zones (invisible until hover) */}
         <g className={styles.zones} aria-hidden="true">
-          {(Object.entries(car.zones) as Array<[Zone, (typeof car.zones)[Zone]]>).map(([id, hint]) => {
-            if (!hint) return null;
-            const available = !availableZones || availableZones.includes(id);
-            if (!available) return null;
-            const isHovered = hovered === id;
-            const isActive = activeZone === id;
-            const cls = [
-              styles.zone,
-              isHovered ? styles.zoneHover : "",
-              isActive ? styles.zoneActive : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            const handlers = handlersFor(id);
-            const d = hint.polygons.map((poly) => polyPathOf(poly)).join(" ");
-            return (
-              <path
-                key={id}
-                d={d}
-                className={cls}
-                {...handlers}
-              />
-            );
-          })}
+          {zones.map(([id, zone]) => (
+            <ZonePaths
+              key={id}
+              id={id}
+              polygons={zone.polygons}
+              inset={7}
+              lit={hovered === id || activeZone === id}
+              handlers={handlersFor(id)}
+            />
+          ))}
         </g>
 
         {/* Status badges — only attention/critical */}
         <g className={styles.badges}>
-          {(Object.entries(car.zones) as Array<[Zone, (typeof car.zones)[Zone]]>).flatMap(([id, hint]) => {
-            if (!hint) return [];
+          {carZones.flatMap(([id, hint]) => {
             const state = zoneStates[id];
             if (!state || state === "ok" || state === "unknown") return [];
             const points = hint.badgeCentres ?? [hint.centre];
@@ -262,17 +284,11 @@ function VectorCarIllustration({
         </g>
 
         {/* Hover label — also surfaces when a card outside the illustration is hovered */}
-        {(hovered || activeZone) ? (() => {
-          const which = (hovered ?? activeZone) as SystemCategory;
-          // "other" has no projected zone — it lives in a chip rail outside the SVG.
-          if (which === "other") return null;
-          const hint = car.zones[which as Zone];
-          if (!hint) return null;
-          const [cx, cy] = hint.anchor;
-          const label = ZONE_LABEL[which];
-          if (!label) return null;
+        {zones.map(([id, zone]) => {
+          const [cx, y] = labelAnchor(id, zone);
+          const cy = id === "transmission" ? y - 14 : y;
           return (
-            <g className={styles.labels}>
+            <g key={id} className={styles.tooltip} data-shown={id === shown ? "" : undefined} aria-hidden="true">
               <rect
                 x={cx - 60}
                 y={cy - 14}
@@ -288,11 +304,11 @@ function VectorCarIllustration({
                 dominantBaseline="middle"
                 className={styles.label}
               >
-                {label}
+                {t.common.systemName[id]}
               </text>
             </g>
           );
-        })() : null}
+        })}
       </svg>
     </div>
   );
