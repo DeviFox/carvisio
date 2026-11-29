@@ -9,15 +9,12 @@ type Landing = {
   navTitle: string;
   title: string;
   description: string;
-  eyebrow: string;
   lead: string;
   cta: string;
-  note: string;
-  featuresTitle: string;
-  featuresLead: string;
-  features: { title: string; text: string }[];
   howTitle: string;
   steps: { title: string; text: string }[];
+  featuresTitle: string;
+  features: { title: string; text: string }[];
   faqTitle: string;
   faq: { q: string; a: string }[];
 };
@@ -36,10 +33,10 @@ const ru = {
   },
   features: [
     "История обслуживания: замены, ремонты, покупки и осмотры",
+    "Интерактивная схема систем автомобиля",
     "Ресурс деталей по пробегу и времени",
-    "Учёт расходов по валютам",
+    "Учёт расходов по автомобилям",
     "Отчёт об истории обслуживания в PDF",
-    "Несколько автомобилей, VIN или номер кузова",
   ],
   brandAria: "carvisio — в гараж",
   openGarage: "Открыть гараж",
@@ -51,168 +48,75 @@ const ru = {
       navTitle: "Журнал обслуживания",
       title: "Журнал обслуживания автомобиля онлайн",
       description:
-        "Фиксируйте пробег, замены и ремонты. Carvisio хранит историю обслуживания каждого автомобиля и помогает следить за ресурсом деталей.",
-      eyebrow: "Обслуживание автомобиля",
-      lead: "Записывайте обслуживание, ремонты и осмотры. Для каждой работы можно указать дату, пробег, стоимость и добавить комментарий.",
-      cta: "Перейти в гараж",
-      note: "Регистрация не нужна, чтобы начать. Без аккаунта данные остаются на этом устройстве.",
-      featuresTitle: "У каждой машины — своя история работ",
-      featuresLead:
-        "Добавляйте ремонты, замены и осмотры по мере их выполнения. В истории останутся дата и пробег — к ним можно вернуться позже.",
-      features: [
-        {
-          title: "Работы и расходы",
-          text: "Добавьте обслуживание, ремонт или осмотр. Для каждой записи можно указать дату, пробег, стоимость и комментарий.",
-        },
-        {
-          title: "Детали и их ресурс",
-          text: "Запишите, какую деталь установили и когда. Укажите срок службы — Carvisio рассчитает остаток по пробегу или времени.",
-        },
-        {
-          title: "Состояние деталей",
-          text: "Отмечайте детали, которым требуется внимание. Если срок службы не указан, приложение покажет, что данных пока недостаточно.",
-        },
-      ],
-      howTitle: "Как начать",
+        "Что записывать после ТО, ремонта и осмотра. Ведите историю по каждой машине, находите работы по системам и сохраняйте отчёт в PDF.",
+      lead: "Журнал помогает вспомнить, что делали с машиной, когда меняли детали и о чём договорились с мастером. Начните с последней работы, о которой есть данные.",
+      cta: "Открыть гараж",
+      howTitle: "Что записывать после обслуживания",
       steps: [
-        { title: "Добавьте автомобиль", text: "Укажите марку, модель и тип кузова. Текущий пробег можно добавить позже." },
-        { title: "Запишите работы", text: "Добавьте недавние и известные прошлые работы. Можно начать с последней записи." },
-        { title: "Добавьте детали", text: "Укажите установленные компоненты и срок службы, если он известен." },
+        { title: "Дата и пробег", text: "Перенесите их из заказ-наряда. Пробег на момент работы пригодится для расчёта следующего интервала." },
+        { title: "Какие работы выполнили", text: "Укажите, что заменили или отремонтировали. Для запчасти полезно сохранить артикул и место установки, если оно важно." },
+        { title: "Результат осмотра", text: "Запишите, что обнаружили и за чем нужно следить к следующему визиту." },
       ],
-      faqTitle: "Вопросы и ответы",
+      featuresTitle: "Журнал в Carvisio",
+      features: [
+        { title: "Добавление машины", text: "Укажите марку, модель и тип кузова. Год выпуска, тип топлива, пробег и VIN или номер кузова можно заполнить позже." },
+        { title: "История по системам", text: "Откройте нужную зону на схеме автомобиля, например тормоза, и перейдите к деталям и их истории." },
+        { title: "Отчёт в PDF", text: "Сохраните историю работ для сервиса или покупателя. При подготовке отчёта можно выбрать, показывать ли расходы и состояние деталей." },
+      ],
+      faqTitle: "Частые вопросы",
       faq: [
-        {
-          q: "Carvisio определяет техническое состояние автомобиля?",
-          a: "Нет. Приложение не получает данные с автомобиля и не заменяет диагностику. Статус деталей и расчёт ресурса основаны на информации, которую вы внесли.",
-        },
-        {
-          q: "Можно вести несколько автомобилей?",
-          a: "Да. Для каждого автомобиля хранится отдельная история работ и список установленных деталей.",
-        },
-        {
-          q: "Нужна регистрация?",
-          a: "Нет, начать можно без аккаунта. Позже гараж можно перенести в аккаунт и открывать на других устройствах.",
-        },
+        { q: "Можно записать наблюдение без ремонта?", a: "Да. Выберите «Заметка». Её можно сохранить без указания детали или пробега." },
+        { q: "Нужна ли регистрация?", a: "Начать можно без аккаунта. История работ сохраняется в браузере. Чтобы открыть гараж на других устройствах, войдите в аккаунт и перенесите туда данные." },
       ],
     },
     costs: {
       navTitle: "Учёт расходов",
       title: "Учёт расходов на автомобиль",
       description:
-        "Записывайте стоимость ремонтов, запчастей и обслуживания. В отчёте расходы по каждой машине показаны отдельно по валютам.",
-      eyebrow: "Расходы на машину",
-      lead: "Указывайте стоимость ремонта, замены или покупки вместе с записью о работе. В отчёте можно посмотреть сумму расходов по каждой валюте.",
+        "Как записывать расходы на ремонт, запчасти и обслуживание. В Carvisio стоимость хранится вместе с записью о работе, а итог виден в отчёте по машине.",
+      lead: "Сохраняйте сумму рядом с записью о работе. Так можно увидеть, за что заплатили, свериться с документами и сравнить стоимость похожих работ.",
       cta: "Начать учёт расходов",
-      note: "Бесплатно и без регистрации. Без аккаунта записи хранятся на этом устройстве.",
-      featuresTitle: "Расходы записаны вместе с работами",
-      featuresLead:
-        "У каждой суммы есть контекст: что сделали, когда и на каком пробеге.",
-      features: [
-        {
-          title: "Стоимость каждой работы",
-          text: "Укажите стоимость замены, ремонта, покупки или осмотра. В записи также можно сохранить дату, пробег и комментарий — например, артикул или название сервиса.",
-        },
-        {
-          title: "Итог по машине",
-          text: "Отчёт суммирует записи с указанной стоимостью и показывает, сколько записей вошло в расчёт.",
-        },
-        {
-          title: "Разные валюты",
-          text: "Можно выбрать рубли, тенге, гривны, белорусские рубли, доллары или евро. Суммы не пересчитываются по курсу: для каждой валюты показывается свой итог.",
-        },
-        {
-          title: "Повтор без перепечатки",
-          text: "При повторной замене той же детали приложение заполнит стоимость из прошлой записи. Если цена изменилась, её можно исправить.",
-        },
-        {
-          title: "Отчёт в PDF",
-          text: "Сохраните историю работ в PDF. В отчёте можно показать расходы или скрыть их.",
-        },
-        {
-          title: "Несколько машин",
-          text: "Расходы записываются отдельно для каждого автомобиля.",
-        },
-      ],
-      howTitle: "Как вести учёт",
+      howTitle: "Как записывать расходы",
       steps: [
-        { title: "Добавьте автомобиль", text: "Укажите марку, модель и тип кузова." },
-        { title: "Записывайте работы", text: "Для ремонта, замены или покупки укажите дату, пробег и стоимость, если хотите её учитывать." },
-        { title: "Откройте отчёт", text: "В нём показана сумма записанных расходов отдельно по каждой валюте." },
+        { title: "Берите сумму из чека", text: "Запишите, сколько заплатили фактически. Если восстанавливаете старую историю, используйте суммы из чеков и заказ-нарядов." },
+        { title: "Учитывайте каждую оплату один раз", text: "Если деталь и установку оплатили отдельно, сложите суммы и внесите итог в запись о замене. Если покупку уже записали, добавьте только стоимость работы." },
+        { title: "Добавляйте пояснение", text: "Название сервиса, артикул или номер заказ-наряда помогут найти нужный документ при следующем обслуживании." },
       ],
-      faqTitle: "Вопросы и ответы",
+      featuresTitle: "Расходы в Carvisio",
+      features: [
+        { title: "Цена рядом с работой", text: "Внесите стоимость покупки, ремонта, замены или осмотра. В истории она будет видна вместе с датой и пробегом." },
+        { title: "Итог по автомобилю", text: "Отчёт в карточке машины суммирует работы, для которых указана стоимость. У каждого автомобиля свой отчёт." },
+        { title: "Цена из прошлой замены", text: "При повторной замене Carvisio подставит указанную ранее стоимость. Её можно исправить перед сохранением записи." },
+      ],
+      faqTitle: "Частые вопросы",
       faq: [
-        {
-          q: "Можно учитывать расходы на топливо?",
-          a: "Нет. В приложении можно записывать стоимость ремонта, замены, покупки и осмотра. Учёта заправок пока нет.",
-        },
-        {
-          q: "Что, если цену работы я не помню?",
-          a: "Запись сохранится и без стоимости. Она не попадёт в сумму расходов.",
-        },
-        {
-          q: "Как посчитаются расходы в разных валютах?",
-          a: "Отдельно. Например, рубли суммируются с рублями, а евро — с евро. Пересчёта по курсу нет.",
-        },
+        { q: "Что делать, если стоимость неизвестна?", a: "Оставьте поле пустым. Работа останется в истории и будет учтена в расходах, когда добавите сумму." },
+        { q: "Как передать историю без цен?", a: "В настройках отчёта отключите показ расходов и сохраните PDF. Стоимость останется в записях гаража." },
       ],
     },
     parts: {
       navTitle: "Срок замены деталей",
       title: "Срок замены деталей автомобиля по пробегу и времени",
       description:
-        "Запишите дату и пробег замены, затем укажите интервал по пробегу или времени. Приложение покажет расчётный остаток срока до следующей замены.",
-      eyebrow: "Ресурс деталей",
-      lead: "Для каждой замены укажите дату, пробег и интервал службы детали. Приложение рассчитает остаток по пробегу, времени или обоим параметрам.",
+        "Как отсчитать срок от последней замены и учесть результаты осмотра. Carvisio рассчитывает остаток по заданным интервалам и показывает, что требует внимания.",
+      lead: "Для планового обслуживания ориентируйтесь на регламент своей машины. Для деталей, которые меняют по состоянию, учитывайте результаты осмотра.",
       cta: "Открыть гараж",
-      note: "Начать можно без регистрации. Интервал замены укажите по сервисной книжке, рекомендации мастера или своему опыту.",
-      featuresTitle: "Расчёт по указанным интервалам",
-      featuresLead:
-        "Приложение не выбирает интервал за вас. Если для расчёта не хватает данных, это будет указано в списке деталей.",
-      features: [
-        {
-          title: "По пробегу и по времени",
-          text: "Можно задать интервал по пробегу, по времени или оба. Если указаны оба, статус определяется по тому, какой срок наступит раньше.",
-        },
-        {
-          title: "Что скоро менять",
-          text: "При остатке менее 20% появляется статус «Скоро замена». После окончания интервала — «Просрочено» с превышением в километрах или днях. Эти записи видны в списке «Требует внимания».",
-        },
-        {
-          title: "Осмотр важнее расчёта",
-          text: "Результат осмотра детали заменяет расчётный статус. Например, если колодки изношены раньше срока, отметьте это в записи осмотра.",
-        },
-        {
-          title: "Жидкости и колёса",
-          text: "Для масел и технических жидкостей есть готовые пункты. Для колодок, амортизаторов и шин можно указать ось и сторону установки.",
-        },
-        {
-          title: "Повторная замена",
-          text: "При повторной замене срок службы, стоимость и заметка заполняются по прошлой записи. Предыдущая замена остаётся в истории.",
-        },
-        {
-          title: "Обновите пробег — остальное пересчитается",
-          text: "Расчёт использует текущий пробег автомобиля. После его обновления остаток по пробегу пересчитывается.",
-        },
-      ],
-      howTitle: "Как начать следить за ресурсом",
+      howTitle: "Как определить срок следующей замены",
       steps: [
-        { title: "Добавьте автомобиль", text: "Укажите текущий пробег — он нужен для расчёта по километрам." },
-        { title: "Запишите последнюю замену", text: "Укажите дату, пробег и интервал до следующей замены." },
-        { title: "Проверяйте статусы", text: "Список «Требует внимания» показывает детали с подходящим сроком замены или просроченным интервалом." },
+        { title: "Возьмите интервал из регламента", text: "Сверьтесь с руководством для вашей модели. Для одной работы может быть указан пробег, срок по времени или оба ограничения." },
+        { title: "Найдите последнюю замену", text: "Отсчитывайте от даты работы и показаний одометра в тот день. Если есть заказ-наряд, возьмите эти данные из него." },
+        { title: "Сверьте пробег и время", text: "Если регламент задаёт два ограничения для одной работы, ориентируйтесь на то, которое наступит раньше." },
       ],
-      faqTitle: "Вопросы и ответы",
+      featuresTitle: "Ресурс деталей в Carvisio",
+      features: [
+        { title: "Расчёт остатка", text: "Введите интервал сами. По дате замены и записанному пробегу Carvisio покажет, сколько времени или километров осталось." },
+        { title: "Список «Требует внимания»", text: "В карточке машины видны детали, срок замены которых близок или уже прошёл. Там же отображаются детали с замечаниями по осмотру." },
+        { title: "Результат осмотра", text: "Если мастер обнаружил износ раньше срока, сохраните результат осмотра. Статус детали будет учитывать этот результат." },
+      ],
+      faqTitle: "Частые вопросы",
       faq: [
-        {
-          q: "Carvisio знает интервалы замены для моей машины?",
-          a: "Нет. Интервал замены нужно указать самостоятельно — например, по сервисной книжке или рекомендации мастера.",
-        },
-        {
-          q: "Приложение пришлёт уведомление, когда пора менять?",
-          a: "Нет. Статусы «Скоро замена» и «Просрочено» отображаются в приложении на карточке автомобиля и в списке деталей.",
-        },
-        {
-          q: "Это измерение износа?",
-          a: "Нет. Приложение рассчитывает срок по пробегу и времени с момента замены. Фактическое состояние детали можно указать по результатам осмотра.",
-        },
+        { q: "Что делать, если история детали неизвестна?", a: "Если нет записи о прошлой замене, начните с осмотра. Для расчёта используйте данные следующей подтверждённой замены." },
+        { q: "Можно считать срок только по времени?", a: "Да. Для расчёта по времени нужны дата замены и интервал. Актуальное показание одометра понадобится для расчёта по километрам." },
       ],
     },
   } satisfies Record<string, Landing>,
@@ -233,10 +137,10 @@ const en: SeoMessages = {
   },
   features: [
     "Service history: replacements, repairs, purchases and inspections",
+    "Interactive diagram of vehicle systems",
     "Part service life by mileage and time",
-    "Expense tracking per currency",
+    "Expense tracking for each car",
     "Service history report as PDF",
-    "Several cars, with VIN or chassis number",
   ],
   brandAria: "carvisio: to the garage",
   openGarage: "Open garage",
@@ -248,168 +152,75 @@ const en: SeoMessages = {
       navTitle: "Maintenance log",
       title: "Online car maintenance log",
       description:
-        "Record mileage, replacements and repairs. Carvisio keeps the service history of every car and helps you keep track of part life.",
-      eyebrow: "Car maintenance",
-      lead: "Log services, repairs and inspections. For each job you can record the date, mileage and cost, and add a comment.",
-      cta: "Go to the garage",
-      note: "No sign-up needed to start. Without an account, your data stays on this device.",
-      featuresTitle: "Every car keeps its own history",
-      featuresLead:
-        "Add repairs, replacements and inspections as you do them. The date and mileage stay in the history so you can come back to them later.",
-      features: [
-        {
-          title: "Work and costs",
-          text: "Add a service, repair or inspection. Each record can carry the date, mileage, cost and a comment.",
-        },
-        {
-          title: "Parts and their life",
-          text: "Note which part went in and when. Set its service life and Carvisio works out what's left by mileage or time.",
-        },
-        {
-          title: "Part condition",
-          text: "Flag parts that need attention. If no service life is set, the app says there isn't enough data yet.",
-        },
-      ],
-      howTitle: "How to start",
+        "What to record after servicing, repairs and inspections. Keep a history for each car, find work by vehicle system and save a PDF report.",
+      lead: "A maintenance log helps you remember what was done, when parts were replaced and what to bring up at the next workshop visit. Start with the most recent job you have a record of.",
+      cta: "Open garage",
+      howTitle: "What to record after servicing",
       steps: [
-        { title: "Add a car", text: "Enter the make, model and body type. You can add the current mileage later." },
-        { title: "Log the work", text: "Add recent and known past jobs. You can start with the latest one." },
-        { title: "Add parts", text: "List the installed components and their service life, if you know it." },
+        { title: "Date and odometer reading", text: "Copy them from the service invoice. The reading at replacement gives you a starting point for the next interval." },
+        { title: "Work completed", text: "Record what was replaced or repaired. For a new part, keep the part number and fitting position if they matter." },
+        { title: "Inspection findings", text: "Note what the inspection found and what needs another look at the next visit." },
       ],
-      faqTitle: "Questions and answers",
+      featuresTitle: "The Carvisio maintenance log",
+      features: [
+        { title: "Add a car", text: "Enter the make, model and body type. You can add the year, fuel type, mileage and VIN or chassis number later." },
+        { title: "History by system", text: "Open an area of the car diagram, such as the brakes, to find its parts and their work history." },
+        { title: "PDF report", text: "Save the service history for a workshop or buyer. Choose whether to include costs and part condition in the report." },
+      ],
+      faqTitle: "Common questions",
       faq: [
-        {
-          q: "Does Carvisio determine the car's technical condition?",
-          a: "No. The app doesn't read data from the car and doesn't replace diagnostics. Part status and remaining life are based on what you've entered.",
-        },
-        {
-          q: "Can I keep several cars?",
-          a: "Yes. Each car has its own work history and list of installed parts.",
-        },
-        {
-          q: "Do I need to sign up?",
-          a: "No, you can start without an account. Later you can move the garage into an account and open it on other devices.",
-        },
+        { q: "Can I log an observation without a repair?", a: "Yes. Choose “Note”. You can save it without entering a part or an odometer reading." },
+        { q: "Do I need an account?", a: "You can start without one. Your service history is saved in your browser. To open it on another device, sign in and move the garage to your account." },
       ],
     },
     costs: {
       navTitle: "Expense tracking",
       title: "Car expense tracker online",
       description:
-        "Record what repairs, parts and servicing cost. Carvisio keeps the expenses of each car and totals them in the report, separately for each currency.",
-      eyebrow: "Car expenses",
-      lead: "How much has the car cost you so far? Record the price of every job (replacements, repairs, purchases) and the total is always at hand.",
+        "How to record the cost of servicing, repairs and parts. In Carvisio, each price sits alongside the work, with totals in the car's report.",
+      lead: "Keep the amount alongside the job it paid for. That makes it easier to check invoices and compare what similar work cost over time.",
       cta: "Start tracking expenses",
-      note: "Free and no sign-up. Without an account, records stay on this device.",
-      featuresTitle: "Costs next to the work, not in a separate spreadsheet",
-      featuresLead:
-        "The cost is part of the work record: you see not just the amount but what it was for, when, and at what mileage.",
-      features: [
-        {
-          title: "The cost of every job",
-          text: "A replacement, repair, purchase or inspection has a cost field. Next to it: date, mileage, part and a comment for the part number, shop or warranty.",
-        },
-        {
-          title: "Totals per car",
-          text: "The car's report adds up every recorded cost. If some jobs have no price, the report says how many records the total covers.",
-        },
-        {
-          title: "Several currencies",
-          text: "Roubles, tenge, hryvnia, Belarusian roubles, dollars and euros. Amounts in different currencies never mix: each is totalled on its own.",
-        },
-        {
-          title: "Repeat without retyping",
-          text: "Next time you replace the same part, the cost is filled in from the previous record. Just adjust the price if it changed.",
-        },
-        {
-          title: "PDF report",
-          text: "Save the work history with costs as a PDF: for yourself, the garage, or a buyer when you sell the car. Costs can be hidden in the report.",
-        },
-        {
-          title: "Several cars",
-          text: "Each car keeps its own books: one car's costs never mix with another's.",
-        },
-      ],
-      howTitle: "How to track",
+      howTitle: "How to record car expenses",
       steps: [
-        { title: "Add a car", text: "Enter the make, model and body type." },
-        { title: "Log work with its cost", text: "Replacement, repair or purchase: enter the date, mileage and what you paid." },
-        { title: "See the total in the report", text: "Open the car's report: costs are added up per currency." },
+        { title: "Use the amount you paid", text: "Check the receipt or invoice for the final amount, including when you are filling in older work." },
+        { title: "Count each payment once", text: "If you paid for the part and fitting separately, combine the amounts in one replacement record. If the purchase is already recorded, enter just the fitting cost." },
+        { title: "Leave a reference", text: "A workshop name, part number or invoice number makes it easier to find the paperwork at the next service." },
       ],
-      faqTitle: "Questions and answers",
+      featuresTitle: "Expenses in Carvisio",
+      features: [
+        { title: "Cost alongside each job", text: "Enter the price of a purchase, repair, replacement or inspection. The history keeps it with the date and odometer reading." },
+        { title: "Totals for each car", text: "Open the report from the car's page to see the total for jobs with a recorded price. Each car has its own report." },
+        { title: "Price from the last replacement", text: "When you repeat a replacement, Carvisio fills in the previous price if you recorded one. You can edit it before saving." },
+      ],
+      faqTitle: "Common questions",
       faq: [
-        {
-          q: "Can I track fuel costs?",
-          a: "Not yet. Carvisio records work on the car (replacements, repairs, purchases and inspections) and what it cost. Refuelling isn't tracked separately.",
-        },
-        {
-          q: "What if I don't remember the price?",
-          a: "The cost is optional. A record without a price stays in the history but isn't part of the total; it isn't counted as zero.",
-        },
-        {
-          q: "How are costs in different currencies totalled?",
-          a: "Separately for each currency. Carvisio doesn't convert amounts, so the total doesn't depend on the day's exchange rate.",
-        },
+        { q: "What if I don't know the price?", a: "Leave it blank. The job stays in the history and will count towards expenses when you add the price." },
+        { q: "Can I share the history without showing prices?", a: "Turn off costs in the report options and save the PDF. Prices stay in your garage records." },
       ],
     },
     parts: {
       navTitle: "Part service life",
-      title: "Car part service life: know when the oil and parts are due",
+      title: "When to replace car parts by mileage and time",
       description:
-        "Log oil, brake pad, filter and other part replacements with their service life. Carvisio works out what's left by mileage and time and shows what's due soon.",
-      eyebrow: "Part service life",
-      lead: "Note when a part went in and how long it should last, by mileage, by time or both. Carvisio shows how much is left and what's coming up for replacement.",
+        "How to work out the next replacement from the last one and account for inspection findings. Carvisio tracks the intervals you enter and shows what's due.",
+      lead: "Use your car's maintenance schedule for routine servicing. For parts that are replaced based on wear, use the results of an inspection.",
       cta: "Open garage",
-      note: "Start without signing up. You set the intervals: from the manual, your mechanic's advice or your own experience.",
-      featuresTitle: "Remaining life from your data, not guesses",
-      featuresLead:
-        "Carvisio doesn't fill in “average” intervals. Life is counted only from what you entered, and where there's no data, it says so.",
-      features: [
-        {
-          title: "By mileage and by time",
-          text: "Oil every 10,000 km or once a year, brake fluid every two years. With both set, what's left is whichever runs out first.",
-        },
-        {
-          title: "What's due soon",
-          text: "Under 20% of life left, a part is marked “Due soon”, and after that “Overdue” with the overrun in km or days. Such parts are gathered in the “Needs attention” list.",
-        },
-        {
-          title: "Inspection beats the forecast",
-          text: "If an inspection found the pads worn early, record it: the part's status then comes from the inspection, not the forecast.",
-        },
-        {
-          title: "Fluids and wheels",
-          text: "Engine and transmission oil, coolant and brake fluid come from a ready list. Pads, shock absorbers and tyres can carry an axle and a side.",
-        },
-        {
-          title: "Repeat replacement",
-          text: "Next time, service life, cost and note are filled in from the previous record. The old part stays in the history.",
-        },
-        {
-          title: "Update the mileage, the rest recalculates",
-          text: "What's left is counted from the car's current mileage. Update it now and then and every forecast recalculates.",
-        },
-      ],
-      howTitle: "How to start tracking part life",
+      howTitle: "How to work out when a replacement is due",
       steps: [
-        { title: "Add the car and its mileage", text: "The current mileage is where every forecast starts." },
-        { title: "Log the last replacement", text: "For example, oil: date, mileage and a life of 10,000 km or one year." },
-        { title: "Watch the statuses", text: "Parts that are due soon show up in the “Needs attention” list." },
+        { title: "Check your car's schedule", text: "Look up the interval for your model. A job can be due after a distance, after a period of time, or at either limit." },
+        { title: "Find the last replacement", text: "Use the date and odometer reading when the work was done as your starting point. Check the invoice if you have it." },
+        { title: "Check mileage and time", text: "If the schedule gives both limits for the same job, follow whichever comes first." },
       ],
-      faqTitle: "Questions and answers",
+      featuresTitle: "Part service life in Carvisio",
+      features: [
+        { title: "Remaining distance or time", text: "Enter your own interval. Carvisio uses the replacement date and recorded mileage to show how much time or distance remains." },
+        { title: "“Needs attention” list", text: "The car's page brings together parts that are due soon, overdue or flagged at an inspection." },
+        { title: "Inspection findings", text: "If a mechanic finds early wear, record the inspection. Carvisio uses the finding to display the part's condition." },
+      ],
+      faqTitle: "Common questions",
       faq: [
-        {
-          q: "Does Carvisio know the service intervals for my car?",
-          a: "No, and it doesn't pretend to. You set the intervals, from the service book, your mechanic or experience, so the forecast rests on what you trust.",
-        },
-        {
-          q: "Will the app notify me when something is due?",
-          a: "Not yet: “Due soon” and “Overdue” are shown in the app, on the car's card and in its parts list.",
-        },
-        {
-          q: "Is this a wear measurement?",
-          a: "No. What's left is a forecast from mileage and time since install. Only an inspection shows real wear, and you can record its result.",
-        },
+        { q: "What if I don't know the part's service history?", a: "If there's no record of the last replacement, start with an inspection. Use the next documented replacement as the starting point for the interval." },
+        { q: "Can I track a time interval on its own?", a: "Yes. A time-based forecast uses the replacement date and interval. You need a current odometer reading to track distance remaining." },
       ],
     },
   },

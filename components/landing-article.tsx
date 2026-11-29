@@ -55,16 +55,22 @@ export default function LandingArticle({ page, locale }: { page: LandingPage; lo
 
         <article>
           <section className={styles.hero}>
-            <p className={styles.eyebrow}>{t.eyebrow}</p>
             <h1>{t.title}</h1>
             <p className={styles.lead}>{t.lead}</p>
             <Link href={garage} className={styles.cta}>{t.cta}</Link>
-            <p className={styles.note}>{t.note}</p>
+          </section>
+
+          <section className={styles.section} aria-labelledby="how-title">
+            <h2 id="how-title">{t.howTitle}</h2>
+            <ul className={styles.steps}>
+              {t.steps.map((step) => (
+                <li key={step.title}><strong>{step.title}</strong><span>{step.text}</span></li>
+              ))}
+            </ul>
           </section>
 
           <section className={styles.section} aria-labelledby="features-title">
             <h2 id="features-title">{t.featuresTitle}</h2>
-            <p>{t.featuresLead}</p>
             <div className={styles.cards}>
               {t.features.map((feature) => (
                 <section className={styles.card} key={feature.title}>
@@ -73,15 +79,6 @@ export default function LandingArticle({ page, locale }: { page: LandingPage; lo
                 </section>
               ))}
             </div>
-          </section>
-
-          <section className={styles.section} aria-labelledby="how-title">
-            <h2 id="how-title">{t.howTitle}</h2>
-            <ol className={styles.steps}>
-              {t.steps.map((step) => (
-                <li key={step.title}><strong>{step.title}</strong><span>{step.text}</span></li>
-              ))}
-            </ol>
           </section>
 
           <section className={styles.section} aria-labelledby="faq-title">
