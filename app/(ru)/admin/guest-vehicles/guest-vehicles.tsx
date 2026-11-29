@@ -16,7 +16,7 @@ const messages = {
   ru: {
     title: "Гостевые автомобили",
     received: "Получено",
-    mileage: "Пробег при добавлении",
+    mileage: "Пробег",
     empty: "Гости пока не добавляли автомобили.",
     loading: "Загружаем автомобили…",
     unavailable: "Нет доступа к гостевым автомобилям.",
@@ -26,7 +26,7 @@ const messages = {
   en: {
     title: "Guest vehicles",
     received: "Received",
-    mileage: "Mileage when added",
+    mileage: "Mileage",
     empty: "Guests haven't added any vehicles yet.",
     loading: "Loading vehicles…",
     unavailable: "You don't have access to guest vehicles.",

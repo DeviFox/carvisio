@@ -173,7 +173,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
       savedId = editVehicle.id;
     } else {
       const vehicle = addVehicle(base);
-      recordGuestVehicle(base);
+      recordGuestVehicle(vehicle);
       // Seed the standard set of systems so every zone on the illustration is
       // interactive out of the box. Owner can archive what they don't track.
       // Named in the interface language; from then on the names are the owner's.
