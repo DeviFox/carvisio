@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 import styles from "@/app/page.module.css";
 import { GarageIcon, HelpIcon, MessageIcon, SettingsIcon } from "./icons";
@@ -28,7 +29,7 @@ export default function AppBar({ home, onHelp, bare }: Props) {
   return (
     <div className={styles.appBar}>
       <nav className={styles.brand} aria-label={t.garage.sections}>
-        <span className={styles.brandMark} aria-hidden="true">c</span>
+        <span className={styles.brandMark} aria-hidden="true"><BrandMark /></span>
         <span className={styles.brandName}>carvisio</span>
         {/* Next to the brand, where the eye starts: the way back to the garage. */}
         {home ? (

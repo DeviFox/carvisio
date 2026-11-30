@@ -1,5 +1,6 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
 import Link from "next/link";
 import { ReactNode, forwardRef, useEffect, useId, useRef, useState } from "react";
 import shell from "@/app/page.module.css";
@@ -29,7 +30,7 @@ export default function AuthShell({ title, subtitle, aside, children }: ShellPro
           <Link href="/" className={shell.toolBtn} aria-label={t.auth.toGarage}>
             <ArrowLeftIcon />
           </Link>
-          <div className={shell.brandMark} aria-hidden="true">c</div>
+          <div className={shell.brandMark} aria-hidden="true"><BrandMark /></div>
           <div className={shell.brandName}>carvisio</div>
         </div>
       </header>

@@ -1,0 +1,65 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  visibility: visible;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dial {
+  width: clamp(76px, 14vw, 92px);
+  margin-bottom: 10px;
+  color: #fff;
+}
+
+.tile {
+  fill: #0f172a;
+}
+
+.rim {
+  transform-origin: 16.67px 16px;
+  transform: translate(-.67px, 1px) rotate(90deg) scale(1.6);
+  stroke-width: 1.1;
+}
+
+.needle {
+  transform-origin: 16px 16px;
+  transform: rotate(-55deg);
+}
+
+.name {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rim { animation: turn 760ms cubic-bezier(.45, 0, .2, 1) 180ms both; }
+  .details { animation: appear 240ms ease-out 780ms both; }
+  .needle { animation: sweep 1.8s ease-in-out 1020ms infinite alternate; }
+}
+
+@keyframes turn {
+  from {
+    transform: rotate(0) scale(1);
+    stroke-width: 3.4;
+  }
+  to {
+    transform: translate(-.67px, 1px) rotate(90deg) scale(1.6);
+    stroke-width: 1.1;
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sweep {
+  from { transform: rotate(-55deg); }
+  to { transform: rotate(55deg); }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import GarageLoader from "@/components/garage-loader";
 import {useEffect, useRef, useState} from "react";
 import {useSearchParams, useRouter} from "next/navigation";
 import styles from "./page.module.css";
@@ -172,7 +173,7 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 
 	const waiting = !vehicle && id !== "" && (authStatus === "unknown" || (canLookUp && !result));
 	if (!hydrated || leaving || vanished || waiting) {
-		return <div className={shellStyles.shell} aria-busy="true"/>;
+		return <GarageLoader />;
 	}
 
 	if (!vehicle) {

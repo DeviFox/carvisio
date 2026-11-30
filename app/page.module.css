@@ -421,3 +421,11 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   .footerLinks a { padding-block: 10px; }
   .langLink { padding-block: 10px; }
 }
+
+/* Keep the static garage available when scripting is disabled. */
+.startup { display: none; }
+
+@media (scripting: enabled) {
+  .startup { display: block; }
+  .startup + .shell { display: none; }
+}

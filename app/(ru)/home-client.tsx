@@ -1,5 +1,7 @@
 "use client";
 
+import BrandMark from "@/components/brand-mark";
+import GarageLoader from "@/components/garage-loader";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "@/app/page.module.css";
@@ -126,10 +128,11 @@ export default function HomeClient() {
 
   return (
     <>
+      {!hydrated && <div className={styles.startup}><GarageLoader /></div>}
       <div className={styles.shell}>
         <header className={styles.topBar}>
           <div className={styles.topBrand}>
-            <div className={styles.brandMark} aria-hidden="true">c</div>
+            <div className={styles.brandMark} aria-hidden="true"><BrandMark /></div>
             <div className={styles.brandName}>carvisio</div>
           </div>
           <div className={styles.topActions}>
