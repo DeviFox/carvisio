@@ -95,12 +95,12 @@ export default function IntroCard({ onClose }: { onClose: () => void }) {
   const nextRef = useRef<HTMLButtonElement>(null);
   const showFeedback = useFeedback((st) => st.show);
 
-  function close() {
+  function finishClose() {
     rememberDismissed();
     onClose();
   }
   // Esc and a click outside count as "Пропустить"; focus starts on "Далее".
-  const { overlayClick, trapTab } = useModal(true, close, nextRef);
+  const { overlayClick, trapTab, close, animateClose } = useModal(true, finishClose, dialogRef, { initialFocus: nextRef });
 
   return (
     <div className={d.overlay} onClick={overlayClick} role="presentation">
@@ -140,10 +140,10 @@ export default function IntroCard({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               className={s.writeLink}
-              onClick={() => {
-                close();
+              onClick={() => animateClose(() => {
+                finishClose();
                 showFeedback();
-              }}
+              })}
             >
               {t.feedback.introLink}
             </button>

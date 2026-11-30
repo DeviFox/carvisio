@@ -26,14 +26,14 @@ function ImportOffer({ newCars, accountCars }: { newCars: number; accountCars: n
   const dialogRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
+  // Esc is "not now": the non-destructive answer.
+  const { trapTab, animateClose } = useModal(true, () => { void answerOffer(false); }, dialogRef, { initialFocus: addRef });
 
   const answer = (add: boolean) => {
     if (busy) return;
     setBusy(true);
-    void answerOffer(add);
+    animateClose(() => { void answerOffer(add); });
   };
-  // Esc is "not now": the non-destructive answer.
-  const { trapTab } = useModal(true, () => answer(false), addRef);
 
   return (
     <div className={s.overlay} role="presentation">

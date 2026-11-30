@@ -2,9 +2,7 @@
 
 import {
   FormEvent,
-  KeyboardEvent,
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -13,7 +11,7 @@ import styles from "./add-car-dialog.module.css";
 import DeleteCar from "./delete-car";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useGarage } from "@/lib/store";
-import { lockPageScroll } from "@/lib/use-modal";
+import { useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import { BODY_TYPES, SEED_SYSTEMS, BodyType, Vehicle } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
@@ -68,15 +66,12 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
     setErrors({});
   }, []);
 
-  const close = useCallback(() => {
+  const finishClose = useCallback(() => {
     reset();
     onClose();
   }, [onClose, reset]);
 
-  const closeRef = useRef(close);
-  useEffect(() => {
-    closeRef.current = close;
-  });
+  const { overlayClick, trapTab, close, animateClose } = useModal(open, finishClose, dialogRef, { initialFocus: firstFieldRef });
 
   // Sync fields from editVehicle whenever the dialog opens (or is handed
   // another car while open). Done during render, not in an effect, so the
@@ -100,23 +95,6 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
       setErrors({});
     }
   }
-
-  useEffect(() => {
-    if (!open) return;
-    firstFieldRef.current?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    const unlock = lockPageScroll();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      unlock();
-    };
-  }, [open]);
 
   if (!open) return null;
 
@@ -180,31 +158,10 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
       }
       savedId = vehicle.id;
     }
-    reset();
-    onClose();
-    onSaved?.(savedId);
-  }
-
-  function overlayClick(e: React.MouseEvent) {
-    if (e.target === e.currentTarget) close();
-  }
-
-  function dialogKeyDown(e: KeyboardEvent) {
-    // basic focus trap on Tab
-    if (e.key !== "Tab" || !dialogRef.current) return;
-    const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-      'button, summary, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    animateClose(() => {
+      finishClose();
+      onSaved?.(savedId);
+    });
   }
 
   return (
@@ -219,7 +176,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
         aria-modal="true"
         aria-labelledby={titleId}
         ref={dialogRef}
-        onKeyDown={dialogKeyDown}
+        onKeyDown={(e) => trapTab(e, dialogRef.current)}
       >
         <div className={styles.header}>
           <h2 className={styles.title} id={titleId}>
@@ -413,9 +370,9 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
             </div>
           </details>
 
-          {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={onDelete} /> : null}
+          {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={() => animateClose(onDelete)} /> : null}
 
-          <div className={styles.footer}>
+          <div className={styles.footer} data-modal-footer>
             <div className={styles.footerActions}>
               <button
                 type="button"

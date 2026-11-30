@@ -87,7 +87,6 @@ const ru = {
   currentMileage: (km: string) => `Текущий: ${km}`,
   mileageNotSetYet: "Пробег ещё не указан.",
   newMileage: "Новый пробег",
-  mileageHint: "Значение с одометра. Пробег не может уменьшаться.",
 
   // Validation
   err: {
@@ -207,7 +206,6 @@ const en: RecordMessages = {
   currentMileage: (km) => `Current: ${km}`,
   mileageNotSetYet: "Mileage not set yet.",
   newMileage: "New mileage",
-  mileageHint: "The odometer reading. Mileage can't go down.",
 
   err: {
     name: "Enter a name.",

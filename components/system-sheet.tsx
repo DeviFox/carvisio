@@ -25,7 +25,7 @@ export default function SystemSheet({ group, onClose, onOpenComponent, onAddComp
   const t = useT();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const { overlayClick, trapTab } = useModal(true, onClose, panelRef);
+  const { overlayClick, trapTab, close } = useModal(true, onClose, panelRef);
   const { system, rows, label } = group;
 
   return (
@@ -49,7 +49,7 @@ export default function SystemSheet({ group, onClose, onOpenComponent, onAddComp
               <span className={`${s.count} numeric`}>{countLine(rows)}</span>
             </div>
           </div>
-          <button type="button" className={d.close} onClick={onClose} aria-label={t.common.close}>
+          <button type="button" className={d.close} onClick={close} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </header>

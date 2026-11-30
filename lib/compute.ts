@@ -358,19 +358,6 @@ export function sortComponentsByName(components: Component[]): Component[] {
   );
 }
 
-export function assertNewerMileage(
-  nextMileageKm: number,
-  lastConfirmedMileageKm: number | undefined,
-): string | null {
-  if (!Number.isFinite(nextMileageKm) || nextMileageKm < 0) {
-    return tr().common.mileageDigits;
-  }
-  if (lastConfirmedMileageKm !== undefined && nextMileageKm < lastConfirmedMileageKm) {
-    return tr().common.mileageDecrease(formatKm(lastConfirmedMileageKm));
-  }
-  return null;
-}
-
 // "12.10.2026" (ru) or "12/10/2026" (en) from a stored date. Event dates are
 // calendar days ("2026-10-12"), read as local dates, not UTC midnight.
 export function formatDay(iso: string): string {

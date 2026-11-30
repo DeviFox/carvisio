@@ -1,14 +1,9 @@
 .overlay {
-  position: fixed;
-  inset: 0;
+  composes: gridOverlay from "./modal-viewport.module.css";
   background: var(--overlay);
-  display: grid;
-  place-items: center;
   padding: 24px;
   z-index: 50;
-  animation: overlayIn 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-@keyframes overlayIn { from { opacity: 0 } to { opacity: 1 } }
 /* Over the component sheet the page is already dimmed; a second scrim would
    bury the history the owner is checking against. Phones keep it: there the
    dialog covers the sheet anyway. */
@@ -27,19 +22,14 @@
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
   padding: 28px 32px 24px;
-  animation: dialogIn 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  max-height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .dialog.narrow { max-width: 440px; }
-@keyframes dialogIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 
 .header {
   display: flex;
@@ -81,9 +71,9 @@
 .recordDetails dd { margin: 0; }
 .recordNotes { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
 .field.full { grid-column: 1 / -1; }
 
 .label {
@@ -122,7 +112,7 @@
 
 .input::placeholder, .textarea::placeholder { color: var(--muted); }
 
-.input:focus, .select:focus, .textarea:focus {
+.input:focus, .select:focus, .textarea:focus, .dateControl:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
@@ -131,6 +121,21 @@
   border-color: var(--danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 12%, transparent);
 }
+
+/* iOS can add padding to a native date input's declared width. Keep the
+   spacing and border on its container so it fits the same column as text fields. */
+.dateControl { display: flex; align-items: center; padding-block: 0; }
+.dateInput {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  text-align: start;
+}
+.dateInput::-webkit-date-and-time-value { margin: 0; text-align: start; }
 
 .select {
   appearance: none;
@@ -357,16 +362,16 @@
 .addChipBtn:hover { border-color: var(--accent); color: var(--accent); }
 
 @media (max-width: 560px) {
-  .overlay { padding: 0; align-items: flex-end; }
+  .overlay { padding: 0; --modal-align: end; }
   .dialog {
     max-width: 100%;
     border-radius: var(--r-lg) var(--r-lg) 0 0;
     padding: 20px 20px 16px;
     gap: 20px;
-    max-height: 90vh;
-    max-height: 90dvh;
+    max-height: min(100%, 90vh);
+    max-height: min(100%, 90dvh);
   }
-  .row { grid-template-columns: 1fr; gap: 14px; }
+  .row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .title { font-size: var(--fs-md); }
   /* Clear of the home indicator on phones that have one. */
   .footer {
@@ -381,17 +386,13 @@
 /* Phones on their side: little height, so the dialog takes nearly all of it. */
 @media (min-width: 561px) and (max-height: 520px) {
   .overlay { padding: 8px 24px; }
-  .dialog { max-height: calc(100dvh - 16px); padding-top: 20px; gap: 16px; }
-}
-
-/* Reduced motion: dialogs still fade in, so arrival reads, but don't travel or scale. */
-@media (prefers-reduced-motion: reduce) {
-  .dialog { animation-name: overlayIn; }
+  .dialog { padding-top: 20px; gap: 16px; }
 }
 
 /* Touch: the quiet text links keep their look but get a finger-sized hit
    area (44px tall) without moving anything around them. */
 @media (pointer: coarse) {
+  .input, .select, .textarea { font-size: max(16px, var(--fs-base)); }
   .deleteLink, .subtitleLink { position: relative; }
   .deleteLink::after, .subtitleLink::after {
     content: "";

@@ -44,6 +44,36 @@ export const today = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+export function RecordDateField({ id, value, onChange, inputRef, error, warning }: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  error?: string;
+  warning?: string;
+}) {
+  const t = useT();
+  return (
+    <div className={s.field}>
+      <label className={s.label} htmlFor={id}>{t.records.date}</label>
+      <div className={`${s.input} ${s.dateControl} ${error ? s.invalid : ""}`}>
+        <input
+          id={id}
+          ref={inputRef}
+          type="date"
+          className={s.dateInput}
+          {...errorAttrs(id, error)}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          max={today()}
+        />
+      </div>
+      {error ? <span className={s.error} id={`${id}-error`}>{error}</span>
+        : warning ? <span className={s.warning}>{warning}</span> : null}
+    </div>
+  );
+}
+
 // The same kind of record for this component on this date: likely a double entry.
 export function hasSameDayRecord(
   events: MaintenanceEvent[],

@@ -1,14 +1,13 @@
 /* Component detail: a right-hand sheet on desktop, a bottom sheet on phones. */
 .overlay {
-  position: fixed;
-  inset: 0;
+  composes: overlay from "./modal-viewport.module.css";
   background: var(--overlay);
   z-index: 50;
-  animation: fadeIn 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
 .panel {
+  --modal-enter-x: 10px;
+  --modal-enter-y: 0px;
   position: absolute;
   top: 0;
   right: 0;
@@ -22,10 +21,8 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: slideIn 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
   outline: none;
 }
-@keyframes slideIn { from { transform: translateX(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 
 .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .titleGroup { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
@@ -192,22 +189,18 @@
 
 @media (max-width: 560px) {
   .panel {
+    --modal-enter-x: 0px;
+    --modal-enter-y: 10px;
     top: auto;
     left: 0;
     width: 100%;
-    max-height: 90vh;
-    max-height: 90dvh;
+    max-height: min(100%, 90vh);
+    max-height: min(100%, 90dvh);
     border-radius: var(--r-lg) var(--r-lg) 0 0;
     padding: 20px 20px;
-    animation-name: sheetIn;
   }
-  @keyframes sheetIn { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
   /* Clear of the home indicator on phones that have one. */
   .footer { bottom: -20px; margin-bottom: -20px; padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); }
   .footerActions { flex: 1; }
   .footerActions > button { flex: 1; justify-content: center; padding-inline: 10px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay, .panel { animation: none; }
 }

@@ -110,8 +110,6 @@ const ru = {
   ago: (duration: string) => `${duration} назад`,
 
   mileageDigits: "Введите пробег цифрами.",
-  mileageDecrease: (current: string) =>
-    `Новый пробег меньше текущего (${current}). Пробег не может уменьшаться.`,
 };
 
 export type CommonMessages = typeof ru;
@@ -221,8 +219,6 @@ const en: CommonMessages = {
   ago: (duration) => `${duration} ago`,
 
   mileageDigits: "Enter the mileage in digits.",
-  mileageDecrease: (current) =>
-    `The new mileage is lower than the current one (${current}). Mileage can't go down.`,
 };
 
 export const common = { ru, en };

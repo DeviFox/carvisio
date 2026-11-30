@@ -550,9 +550,8 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 			</div>
 
 			{helpOpen ? <IntroCard onClose={() => setHelpOpen(false)}/> : null}
-			{!remote && (
+			{!remote && mileageOpen && (
 				<UpdateMileageDialog
-					open={mileageOpen}
 					onClose={() => setMileageOpen(false)}
 					vehicle={vehicle}
 				/>

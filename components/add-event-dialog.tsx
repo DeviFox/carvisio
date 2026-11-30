@@ -36,6 +36,7 @@ import {
   FLUID,
   NEW,
   NotesField,
+  RecordDateField,
   ResourceFields,
   TYPES,
   RepeatSummary,
@@ -122,12 +123,14 @@ export default function AddEventDialog({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const requestClose = useConfirmClose(
+  const confirmDismiss = useConfirmClose(
     [type, pick, name, systemId, position, date, mileage, cost, currency, track, lifeKm, lifeDays, condition, notes],
-    onClose,
   );
   // Repeating a job, the price is the one thing to judge, so focus starts there.
-  const { overlayClick, trapTab, stacked } = useModal(open, requestClose, template ? costRef : typeRef);
+  const { overlayClick, trapTab, stacked, dismiss, close } = useModal(open, onClose, dialogRef, {
+    initialFocus: template ? costRef : typeRef,
+    confirmDismiss,
+  });
 
   if (!open) return null;
 
@@ -277,7 +280,7 @@ export default function AddEventDialog({
       setSubmitting(false);
       return;
     }
-    onClose();
+    close();
   }
 
   return (
@@ -308,7 +311,7 @@ export default function AddEventDialog({
                   : t.records.addSubtitle}
             </p>
           </div>
-          <button type="button" className={s.close} onClick={requestClose} aria-label={t.common.close}>
+          <button type="button" className={s.close} onClick={dismiss} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </div>
@@ -431,23 +434,13 @@ export default function AddEventDialog({
           {positioned ? <PositionPicker value={position} onChange={setPosition} /> : null}
 
           <div className={s.row}>
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ar-date">{t.records.date}</label>
-              <input
-                id="ar-date"
-                type="date"
-                className={`${s.input} ${errors.date ? s.invalid : ""}`}
-                {...errorAttrs("ar-date", errors.date)}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                max={today()}
-              />
-              {errors.date ? (
-                <span className={s.error} id="ar-date-error">{errors.date}</span>
-              ) : !isNote && hasSameDayRecord(events, selected?.id, type, date) ? (
-                <span className={s.warning}>{t.records.sameDayRecord}</span>
-              ) : null}
-            </div>
+            <RecordDateField
+              id="ar-date"
+              value={date}
+              onChange={setDate}
+              error={errors.date}
+              warning={!isNote && hasSameDayRecord(events, selected?.id, type, date) ? t.records.sameDayRecord : undefined}
+            />
             <div className={s.field}>
               <label className={s.label} htmlFor="ar-mileage">
                 {t.records.mileage}
@@ -521,8 +514,8 @@ export default function AddEventDialog({
 
           {formError && <span className={s.error} role="alert">{formError}</span>}
 
-          <div className={s.footer}>
-            <button type="button" className={s.ghostBtn} onClick={requestClose}>
+          <div className={s.footer} data-modal-footer>
+            <button type="button" className={s.ghostBtn} onClick={dismiss}>
               {t.common.cancel}
             </button>
             <button type="submit" className={s.primary} disabled={submitting}>

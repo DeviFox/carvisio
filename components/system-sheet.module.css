@@ -1,22 +1,19 @@
 /* System sheet: the phone's answer to tapping a zone on the car. A low
    bottom sheet, so the car with its lit zone stays visible above it. */
 .overlay {
-  position: fixed;
-  inset: 0;
+  composes: overlay from "./modal-viewport.module.css";
   /* Half the usual scrim: the car above is the context, not background. */
   background: color-mix(in srgb, var(--overlay) 45%, transparent);
   z-index: 50;
-  animation: fadeIn 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
 .panel {
+  --modal-enter-y: 10px;
   position: absolute;
   left: max(0px, env(safe-area-inset-left));
   right: max(0px, env(safe-area-inset-right));
   bottom: 0;
-  max-height: 60vh;
-  max-height: 60dvh;
+  max-height: 60%;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--card-raised);
@@ -27,9 +24,7 @@
   flex-direction: column;
   gap: 16px;
   outline: none;
-  animation: sheetIn 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-@keyframes sheetIn { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 
 /* A system row's parts (icon disc, name, pill, count) with the pill moved
    under the name, so a long name never squeezes on a 320px phone. */
@@ -61,8 +56,4 @@
 
 @media (pointer: coarse) {
   .header button { width: 44px; height: 44px; margin-right: -8px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay, .panel { animation: none; }
 }

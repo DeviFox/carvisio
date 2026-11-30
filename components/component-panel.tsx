@@ -54,7 +54,7 @@ export default function ComponentPanel({
   const t = useT();
   const panelRef = useRef<HTMLDivElement>(null);
   // Focus lands on the sheet itself, so opening it doesn't ring the close button.
-  const { overlayClick, trapTab } = useModal(true, onClose, panelRef);
+  const { overlayClick, trapTab, close, animateClose } = useModal(true, onClose, panelRef);
   const [editingLife, setEditingLife] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
@@ -97,7 +97,7 @@ export default function ComponentPanel({
               onAddRecord ? <ComponentPositionField component={component} /> : <PositionBadge value={component} />
             )}
           </div>
-          <button type="button" className={d.close} onClick={onClose} aria-label={t.common.close}>
+          <button type="button" className={d.close} onClick={close} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </header>
@@ -255,7 +255,7 @@ export default function ComponentPanel({
         )}
 
         {onAddRecord && (
-          <footer className={s.footer}>
+          <footer className={s.footer} data-modal-footer>
             {confirmingDelete ? (
               <div
                 className={`${d.deleteConfirm} ${s.confirm}`}
@@ -279,10 +279,10 @@ export default function ComponentPanel({
                   <button
                     type="button"
                     className={d.dangerBtn}
-                    onClick={() => {
+                    onClick={() => animateClose(() => {
                       onClose();
                       deleteComponent(component.id);
-                    }}
+                    })}
                   >
                     {t.car.deletePart}
                   </button>

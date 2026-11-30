@@ -38,9 +38,11 @@ function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const [sendError, setSendError] = useState<string | null>(null);
 
   // Typed text is not thrown away by a stray Esc; once sent, nothing is at stake.
-  const confirmClose = useConfirmClose([message, email], onClose);
-  const dismiss = status === "sent" ? onClose : confirmClose;
-  const { overlayClick, trapTab } = useModal(true, dismiss, messageRef);
+  const confirmClose = useConfirmClose([message, email]);
+  const { overlayClick, trapTab, dismiss, close } = useModal(true, onClose, dialogRef, {
+    initialFocus: messageRef,
+    confirmDismiss: status === "sent" ? undefined : confirmClose,
+  });
 
   const length = [...message].length;
   const over = length > FEEDBACK_MAX;
@@ -111,7 +113,7 @@ function FeedbackDialog({ onClose }: { onClose: () => void }) {
               {email.trim() ? <> {f.sentReply(email.trim())}</> : null}
             </p>
             <div className={s.sentActions}>
-              <button ref={doneRef} type="button" className={d.primary} onClick={onClose}>{f.done}</button>
+              <button ref={doneRef} type="button" className={d.primary} onClick={close}>{f.done}</button>
             </div>
           </div>
         ) : (
@@ -180,7 +182,7 @@ function FeedbackDialog({ onClose }: { onClose: () => void }) {
 
             {sendError ? <p className={s.sendError} role="alert">{sendError}</p> : null}
 
-            <div className={d.footer}>
+            <div className={d.footer} data-modal-footer>
               <button type="button" className={d.ghostBtn} onClick={dismiss}>{t.common.cancel}</button>
               <button type="submit" className={d.primary} disabled={status === "sending"} aria-busy={status === "sending"}>
                 {status === "sending" ? f.sending : f.send}

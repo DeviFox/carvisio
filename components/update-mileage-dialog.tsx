@@ -5,42 +5,39 @@ import s from "./dialog.module.css";
 import { ArrowRightIcon, CloseIcon } from "./icons";
 import { useModal } from "@/lib/use-modal";
 import { useGarage } from "@/lib/store";
-import { assertNewerMileage, formatKm } from "@/lib/compute";
+import { formatKm } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import type { Vehicle } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
 
 type Props = {
-  open: boolean;
   onClose: () => void;
   vehicle: Vehicle;
 };
 
-export default function UpdateMileageDialog({ open, onClose, vehicle }: Props) {
+export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
   const titleId = useId();
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
-  const { overlayClick, trapTab } = useModal(open, onClose, firstFieldRef);
+  const { overlayClick, trapTab, close } = useModal(true, onClose, dialogRef, { initialFocus: firstFieldRef });
 
   const updateMileage = useGarage((s) => s.updateMileage);
 
   const [mileage, setMileage] = useState(intText(vehicle.currentMileageKm));
   const [error, setError] = useState<string | null>(null);
 
-  if (!open) return null;
-
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const n = Number(mileage.replace(/\s/g, ""));
-    const err = assertNewerMileage(n, vehicle.currentMileageKm);
-    if (err) {
-      setError(err);
+    const digits = mileage.replace(/\s/g, "");
+    const n = Number(digits);
+    if (!digits || !Number.isSafeInteger(n) || n < 0) {
+      setError(t.common.mileageDigits);
       return;
     }
     updateMileage(vehicle.id, n);
     setError(null);
-    onClose();
+    close();
   }
 
   return (
@@ -62,7 +59,7 @@ export default function UpdateMileageDialog({ open, onClose, vehicle }: Props) {
                 : t.records.mileageNotSetYet}
             </p>
           </div>
-          <button type="button" className={s.close} onClick={onClose} aria-label={t.common.close}>
+          <button type="button" className={s.close} onClick={close} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </div>
@@ -91,13 +88,13 @@ export default function UpdateMileageDialog({ open, onClose, vehicle }: Props) {
               <span className={s.error} id="mu-err">{error}</span>
             ) : (
               <span className={s.hint}>
-                {t.records.mileageHint}
+                {t.car.mileageHint}
               </span>
             )}
           </div>
 
-          <div className={s.footer}>
-            <button type="button" className={s.ghostBtn} onClick={onClose}>
+          <div className={s.footer} data-modal-footer>
+            <button type="button" className={s.ghostBtn} onClick={close}>
               {t.common.cancel}
             </button>
             <button type="submit" className={s.primary}>

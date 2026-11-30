@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { CloseIcon } from "./icons";
-import { CURRENCIES, errorAttrs, minorToText, toNumber, today } from "./add-event-parts";
+import { CURRENCIES, RecordDateField, errorAttrs, minorToText, toNumber, today } from "./add-event-parts";
 import { groupInt, groupMoney, groupedChange, intText } from "@/lib/number-input";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
 import { useGarage } from "@/lib/store";
@@ -52,8 +52,11 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const requestClose = useConfirmClose([date, mileage, cost, currency, notes], onClose);
-  const { overlayClick, trapTab, stacked } = useModal(true, requestClose, readOnly ? dialogRef : firstFieldRef);
+  const confirmDismiss = useConfirmClose([date, mileage, cost, currency, notes]);
+  const { overlayClick, trapTab, stacked, dismiss, close, animateClose } = useModal(true, onClose, dialogRef, {
+    initialFocus: readOnly ? dialogRef : firstFieldRef,
+    confirmDismiss,
+  });
 
   useEffect(() => {
     if (confirming) cancelDeleteRef.current?.focus();
@@ -95,7 +98,7 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
       setFormError(result.error);
       return;
     }
-    onClose();
+    close();
   }
 
   const effect = deleteEffect(event, installedParts);
@@ -136,12 +139,12 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
               {names ? `: ${names}` : ""}
             </h2>
             {!readOnly && onChangeKind ? (
-              <button type="button" className={s.subtitleLink} onClick={() => onChangeKind(draft())}>
+              <button type="button" className={s.subtitleLink} onClick={() => animateClose(() => onChangeKind(draft()))}>
                 {t.records.changeKind}
               </button>
             ) : null}
           </div>
-          <button type="button" className={s.close} onClick={requestClose} aria-label={t.common.close}>
+          <button type="button" className={s.close} onClick={dismiss} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </div>
@@ -174,20 +177,7 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
         )}
         {!readOnly && <form className={s.form} onSubmit={onSubmit} noValidate>
           <div className={s.row}>
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ev-date">{t.records.date}</label>
-              <input
-                id="ev-date"
-                ref={firstFieldRef}
-                type="date"
-                className={`${s.input} ${errors.date ? s.invalid : ""}`}
-                {...errorAttrs("ev-date", errors.date)}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                max={today()}
-              />
-              {errors.date && <span className={s.error} id="ev-date-error">{errors.date}</span>}
-            </div>
+            <RecordDateField id="ev-date" inputRef={firstFieldRef} value={date} onChange={setDate} error={errors.date} />
             <div className={s.field}>
               <label className={s.label} htmlFor="ev-mileage">
                 {t.records.mileage}
@@ -267,10 +257,10 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
                 <button
                   type="button"
                   className={s.dangerBtn}
-                  onClick={() => {
+                  onClick={() => animateClose(() => {
                     deleteEvent(event.id);
                     onClose();
-                  }}
+                  })}
                 >
                   {t.records.deleteRecord}
                 </button>
@@ -278,7 +268,7 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
             </div>
           ) : null}
 
-          <div className={s.footer}>
+          <div className={s.footer} data-modal-footer>
             {confirming ? (
               <span />
             ) : (
@@ -287,7 +277,7 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
               </button>
             )}
             <div className={s.footerActions}>
-              <button type="button" className={s.ghostBtn} onClick={requestClose}>
+              <button type="button" className={s.ghostBtn} onClick={dismiss}>
                 {t.common.cancel}
               </button>
               <button type="submit" className={s.primary}>
