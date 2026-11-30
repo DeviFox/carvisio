@@ -122,7 +122,7 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
 	const canLookUp = hydrated && !ownedVehicle && !vanished && !!viewerId && id !== "";
-	const backToGuestVehicles = remote?.guest || (legacyGuestLink && !!remote);
+	const backToGuestVehicles = !!remote && (remote.guest || legacyGuestLink || vehicleId !== id.toLowerCase());
 	const backPath = backToGuestVehicles ? "/admin/guest-vehicles/" : "/";
 	const backLabel = backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
 

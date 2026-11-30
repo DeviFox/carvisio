@@ -46,18 +46,26 @@ func (s *Store) load(ctx context.Context, userID string, vehicleID *string) (Gar
 	err := pgx.BeginTxFunc(ctx, s.db, opts, func(tx pgx.Tx) error {
 		if vehicleID != nil {
 			// IDs are only unique within a garage. A direct link cannot
-			// distinguish duplicate IDs across accounts.
-			var ownerID string
+			// distinguish duplicate IDs across accounts. Guest card links can
+			// also resolve to the original ID preserved by account import.
+			var ownerID, resolvedID string
 			err := tx.QueryRow(ctx, `
-				SELECT min(user_id::text) FROM vehicles WHERE id = $1
-				HAVING count(*) = 1`, *vehicleID).Scan(&ownerID)
-			if errors.Is(err, pgx.ErrNoRows) || (err == nil && ownerID == userID) {
+				WITH candidate AS (
+					SELECT CASE
+						WHEN EXISTS (SELECT 1 FROM vehicles WHERE id = $1) THEN $1::uuid
+						ELSE (SELECT submission_id FROM guest_vehicle_submissions WHERE vehicle_id = $1)
+					END AS id
+				)
+				SELECT min(v.user_id::text), min(v.id::text)
+				FROM vehicles v JOIN candidate c ON v.id = c.id
+				HAVING count(*) = 1`, *vehicleID).Scan(&ownerID, &resolvedID)
+			if errors.Is(err, pgx.ErrNoRows) || (err == nil && ownerID == userID && resolvedID == *vehicleID) {
 				return ErrVehicleNotFound
 			}
 			if err != nil {
 				return fmt.Errorf("resolve vehicle owner: %w", err)
 			}
-			userID = ownerID
+			userID, vehicleID = ownerID, &resolvedID
 		}
 		var err error
 		if g.Vehicles, err = loadVehicles(ctx, tx, userID, vehicleID); err != nil {
