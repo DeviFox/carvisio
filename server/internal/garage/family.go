@@ -118,21 +118,34 @@ func (h *Handler) familyInviteStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var active bool
+	var accepted, pending bool
+	var token *string
 	err := h.store.db.QueryRow(r.Context(), `
 		SELECT EXISTS (
-			SELECT 1 FROM family_vehicle_invites
-			WHERE owner_id = $1 AND vehicle_id = $2 AND access_id IS NULL AND expires_at > now()
-			UNION ALL
 			SELECT 1 FROM family_vehicle_access WHERE owner_id = $1 AND vehicle_id = $2
-		)`, auth.UserFrom(r.Context()).ID, id).Scan(&active)
+		), invite.expires_at IS NOT NULL, invite.pending_token
+		FROM (SELECT 1) AS status
+		LEFT JOIN LATERAL (
+			SELECT expires_at, pending_token FROM family_vehicle_invites
+			WHERE owner_id = $1 AND vehicle_id = $2 AND access_id IS NULL AND expires_at > now()
+			ORDER BY (pending_token IS NOT NULL) DESC, expires_at DESC
+			LIMIT 1
+		) invite ON true`, auth.UserFrom(r.Context()).ID, id).Scan(&accepted, &pending, &token)
 	if err != nil {
 		h.familyError(w, err)
 		return
 	}
+	state := "unshared"
+	switch {
+	case accepted:
+		state, token = "shared", nil
+	case pending:
+		state = "pending"
+	}
 	httpx.WriteJSON(w, http.StatusOK, struct {
-		Active bool `json:"active"`
-	}{active})
+		State string  `json:"state"`
+		Token *string `json:"token,omitempty"`
+	}{state, token})
 }
 
 func (h *Handler) familyCreateInvite(w http.ResponseWriter, r *http.Request) {
@@ -151,14 +164,30 @@ func (h *Handler) familyCreateInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hash := sha256.Sum256(raw[:])
+	token := base64.RawURLEncoding.EncodeToString(raw[:])
 	err := pgx.BeginFunc(ctx, h.store.db, func(tx pgx.Tx) error {
 		if err := lockGarage(ctx, tx, user.ID); err != nil {
 			return err
 		}
+		// Retrying an interrupted request or clicking from another tab
+		// returns the same pending link.
+		var existing string
+		err := tx.QueryRow(ctx, `
+			SELECT pending_token FROM family_vehicle_invites
+			WHERE owner_id = $1 AND vehicle_id = $2 AND access_id IS NULL
+			  AND expires_at > now() AND pending_token IS NOT NULL
+			ORDER BY expires_at DESC LIMIT 1`, user.ID, id).Scan(&existing)
+		if err == nil {
+			token = existing
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `
-			INSERT INTO family_vehicle_invites (token_hash, owner_id, vehicle_id)
-			SELECT $1, v.user_id, v.id FROM vehicles v
-			WHERE (v.user_id, v.id) = ($2, $3)`, hash[:], user.ID, id)
+			INSERT INTO family_vehicle_invites (token_hash, owner_id, vehicle_id, pending_token)
+			SELECT $1, v.user_id, v.id, $4 FROM vehicles v
+			WHERE (v.user_id, v.id) = ($2, $3)`, hash[:], user.ID, id, token)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
 		}
@@ -170,7 +199,7 @@ func (h *Handler) familyCreateInvite(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteJSON(w, http.StatusCreated, struct {
 		Token string `json:"token"`
-	}{base64.RawURLEncoding.EncodeToString(raw[:])})
+	}{token})
 }
 
 func readFamilyToken(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
@@ -245,7 +274,7 @@ func (h *Handler) familyAccept(w http.ResponseWriter, r *http.Request) {
 			RETURNING id`, owner, vehicle, user.ID).Scan(&accessID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE family_vehicle_invites SET access_id = $2 WHERE token_hash = $1`, hash, accessID)
+		_, err := tx.Exec(ctx, `UPDATE family_vehicle_invites SET access_id = $2, pending_token = NULL WHERE token_hash = $1`, hash, accessID)
 		return err
 	})
 	if err != nil {

@@ -118,7 +118,7 @@ export const api = {
     request<User>("POST", "/api/auth/password/reset", { token, password }),
   family: () => request<FamilyList>("GET", "/api/family"),
   familyInviteStatus: (vehicleId: ID) =>
-    request<{ active: boolean }>("GET", `/api/family/invites/${encodeURIComponent(vehicleId)}`),
+    request<{ state: "unshared" | "pending" | "shared"; token?: string }>("GET", `/api/family/invites/${encodeURIComponent(vehicleId)}`),
   createFamilyInvite: (vehicleId: ID) => request<{ token: string }>("POST", "/api/family/invites", { vehicleId }),
   previewFamilyInvite: (token: string) =>
     request<{ vehicle: Omit<FamilyCard, "id"> }>("POST", "/api/family/preview", { token }),

@@ -109,17 +109,22 @@ export function FamilyShare({ vehicleId, className }: { vehicleId: string; class
 
 function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () => void }) {
   const text = useFamilyText();
-  const [status, setStatus] = useState<"checking" | "unshared" | "shared" | "failed">("checking");
+  const [status, setStatus] = useState<"checking" | "unshared" | "pending" | "shared" | "failed">("checking");
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<"copied" | "failed">();
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let current = true;
     void api.familyInviteStatus(vehicleId).then(
-      ({ active }) => { if (current) setStatus(active ? "shared" : "unshared"); },
+      ({ state, token }) => {
+        if (!current) return;
+        setStatus(state);
+        setLink(token ? new URL(`/family/#${token}`, location.origin).href : "");
+      },
       () => { if (current) setStatus("failed"); },
     );
     return () => { current = false; };
@@ -132,6 +137,7 @@ function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () 
       await flushBeforeLogout();
       const { token } = await api.createFamilyInvite(vehicleId);
       setLink(new URL(`/family/#${token}`, location.origin).href);
+      setStatus("pending");
     } catch {
       setNotice("failed");
     } finally {
@@ -161,30 +167,37 @@ function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () 
     }
   }
 
-  const title = link ? text.linkReady : status === "shared" ? text.revoke : text.share;
+  const revoking = status === "shared" || confirming;
+  const title = revoking ? text.revoke : status === "pending" ? text.pendingInvite : text.share;
   return (
     <FamilyDialog title={title} onClose={() => { if (!busy) close(); }}>
-      {link ? (
+      {revoking ? (
+        <>
+          <p className={styles.description}>{text.revokeConfirm}</p>
+          <div className={styles.actions}>
+            <button type="button" className={dialog.ghostBtn} onClick={confirming ? () => setConfirming(false) : close} disabled={busy}>{text.cancel}</button>
+            <button type="button" className={dialog.dangerBtn} onClick={revoke} disabled={busy}>{text.revoke}</button>
+          </div>
+        </>
+      ) : status === "pending" && link ? (
         <>
           <p className={styles.description}>{text.linkDescription}</p>
           <input className={`${styles.link} ym-hide-content`} aria-label={text.copy} ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
           <div className={styles.actions}>
+            <button type="button" className={dialog.ghostBtn} onClick={() => { setNotice(undefined); setConfirming(true); }}>{text.cancelInvite}</button>
             <button type="button" className={garage.primaryBtn} onClick={copy}>{text.copy}</button>
           </div>
         </>
-      ) : status === "shared" ? (
+      ) : status === "unshared" || status === "pending" ? (
         <>
-          <p className={styles.description}>{text.revokeConfirm}</p>
+          <p className={styles.description}>{status === "pending" ? text.replaceDescription : text.shareDescription}</p>
           <div className={styles.actions}>
-            <button type="button" className={dialog.ghostBtn} onClick={close} disabled={busy}>{text.cancel}</button>
-            <button type="button" className={dialog.dangerBtn} onClick={revoke} disabled={busy}>{text.revoke}</button>
-          </div>
-        </>
-      ) : status === "unshared" ? (
-        <>
-          <p className={styles.description}>{text.shareDescription}</p>
-          <div className={styles.actions}>
-            <button type="button" className={garage.primaryBtn} onClick={create} disabled={busy}>{text.create}</button>
+            {status === "pending" && (
+              <button type="button" className={dialog.ghostBtn} disabled={busy} onClick={() => { setNotice(undefined); setConfirming(true); }}>{text.cancelInvite}</button>
+            )}
+            <button type="button" className={garage.primaryBtn} onClick={create} disabled={busy}>
+              {status === "pending" ? text.replaceInvite : text.create}
+            </button>
           </div>
         </>
       ) : status === "checking" ? (
