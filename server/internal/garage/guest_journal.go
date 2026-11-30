@@ -90,7 +90,7 @@ func (h *Handler) loadGuestVehicle(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusNotFound, "vehicle not found")
 		return
 	}
-	g, err := h.store.loadGuestVehicle(r.Context(), id)
+	g, err := h.store.loadGuestVehicle(r.Context(), &id, nil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "vehicle not found")
 		return
@@ -103,14 +103,14 @@ func (h *Handler) loadGuestVehicle(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, g)
 }
 
-func (s *Store) loadGuestVehicle(ctx context.Context, id int64) (Garage, error) {
+func (s *Store) loadGuestVehicle(ctx context.Context, rowID *int64, vehicleID *string) (Garage, error) {
 	var g *Garage
 	var row guestVehicleRow
 	var submissionID string
 	err := s.db.QueryRow(ctx, `
 		SELECT submission_id::text, make, model, year, fuel_type, engine, body_type, vin,
 			current_mileage_km, received_at, garage
-		FROM guest_vehicle_submissions WHERE id = $1`, id).
+		FROM guest_vehicle_submissions WHERE id = $1 OR vehicle_id = $2`, rowID, vehicleID).
 		Scan(&submissionID, &row.Make, &row.Model, &row.Year, &row.FuelType, &row.Engine,
 			&row.BodyType, &row.VIN, &row.CurrentMileageKm, &row.ReceivedAt, &g)
 	if err != nil {

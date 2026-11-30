@@ -109,7 +109,7 @@ function GuestVehicleList() {
               {vehicles.map((v) => (
                 <tr key={v.id}>
                   <td>{v.make}</td>
-                  <td><Link className={styles.vehicleLink} href={`/car/?guest=${v.id}`}>{v.model}</Link></td>
+                  <td><Link className={styles.vehicleLink} href={v.vehicleId ? `/car/?id=${encodeURIComponent(v.vehicleId)}` : `/car/?guest=${v.id}`}>{v.model}</Link></td>
                   <td>{v.year ?? "—"}</td>
                   <td>{bodyTypeLabel(v.bodyType) ?? "—"}</td>
                   <td>{fuelLabel(v.fuelType) ?? "—"}</td>

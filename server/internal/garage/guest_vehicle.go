@@ -79,6 +79,7 @@ func (s *Store) saveGuestVehicle(ctx context.Context, g guestVehicleSubmission) 
 
 type guestVehicleRow struct {
 	ID         int64     `json:"id"`
+	VehicleID  string    `json:"vehicleId"`
 	ReceivedAt time.Time `json:"receivedAt"`
 	guestVehicleFields
 }
@@ -114,7 +115,7 @@ func (h *Handler) listGuestVehicles(w http.ResponseWriter, r *http.Request) {
 func (s *Store) listGuestVehicles(ctx context.Context, before *int64) (guestVehiclePage, error) {
 	const pageSize = 100
 	rows, err := s.db.Query(ctx, `
-		SELECT id, make, model, year, fuel_type, engine, body_type, vin, current_mileage_km, received_at
+		SELECT id, vehicle_id::text, make, model, year, fuel_type, engine, body_type, vin, current_mileage_km, received_at
 		FROM guest_vehicle_submissions
 		WHERE id < coalesce($1::bigint, 9223372036854775807)
 		ORDER BY id DESC LIMIT $2`, before, pageSize+1)
@@ -123,7 +124,7 @@ func (s *Store) listGuestVehicles(ctx context.Context, before *int64) (guestVehi
 	}
 	vehicles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (guestVehicleRow, error) {
 		var v guestVehicleRow
-		err := row.Scan(&v.ID, &v.Make, &v.Model, &v.Year, &v.FuelType, &v.Engine, &v.BodyType, &v.VIN, &v.CurrentMileageKm, &v.ReceivedAt)
+		err := row.Scan(&v.ID, &v.VehicleID, &v.Make, &v.Model, &v.Year, &v.FuelType, &v.Engine, &v.BodyType, &v.VIN, &v.CurrentMileageKm, &v.ReceivedAt)
 		return v, err
 	})
 	if err != nil {

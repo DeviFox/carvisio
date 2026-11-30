@@ -37,6 +37,7 @@ export type GarageCollection =
   | "inspections"
   | "reminders";
 export type GarageSnapshot = Pick<GarageData, GarageCollection>;
+export type VehicleView = GarageSnapshot & { guest?: true };
 
 // One batch of writes, applied by the server all or nothing. merge keeps
 // the account's version of any record that already exists there.
@@ -98,7 +99,7 @@ export type GuestJournalSubmission = {
   garage: GarageSnapshot;
 };
 export type GuestVehiclePage = {
-  vehicles: (GuestVehicleFields & { id: number; receivedAt: string })[];
+  vehicles: (GuestVehicleFields & { id: number; vehicleId?: ID; receivedAt: string })[];
   nextBefore?: number;
 };
 
@@ -113,7 +114,7 @@ export const api = {
   resetPassword: (token: string, password: string) =>
     request<User>("POST", "/api/auth/password/reset", { token, password }),
   garage: () => request<GarageSnapshot>("GET", "/api/garage"),
-  otherVehicle: (id: ID) => request<GarageSnapshot>("GET", `/api/garage/vehicles/${encodeURIComponent(id)}`),
+  otherVehicle: (id: ID) => request<VehicleView>("GET", `/api/garage/vehicles/${encodeURIComponent(id)}`),
   submitGuestVehicle: (input: GuestVehicleSubmission) =>
     request<void>("POST", "/api/garage/guest-vehicles", input, undefined, { credentials: "omit", keepalive: true }),
   submitGuestJournal: (input: GuestJournalSubmission) =>

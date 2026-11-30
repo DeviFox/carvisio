@@ -9,6 +9,7 @@ import (
 	"github.com/DeviFox/carfolio/server/internal/auth"
 	"github.com/DeviFox/carfolio/server/internal/httpx"
 	"github.com/DeviFox/carfolio/server/internal/ratelimit"
+	"github.com/jackc/pgx/v5"
 )
 
 // A first import carries a whole browser garage at once.
@@ -51,7 +52,12 @@ func (h *Handler) loadOtherVehicle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	g, err := h.store.LoadOtherVehicle(r.Context(), user.ID, id)
+	guest := false
 	if errors.Is(err, ErrVehicleNotFound) {
+		g, err = h.store.loadGuestVehicle(r.Context(), nil, &id)
+		guest = err == nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, http.StatusNotFound, "vehicle not found")
 		return
 	}
@@ -59,8 +65,11 @@ func (h *Handler) loadOtherVehicle(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, "load other vehicle", err)
 		return
 	}
-	h.log.Info("admin viewed vehicle", "user", user.ID, "vehicle", id)
-	httpx.WriteJSON(w, http.StatusOK, g)
+	h.log.Info("admin viewed vehicle", "user", user.ID, "vehicle", id, "guest", guest)
+	httpx.WriteJSON(w, http.StatusOK, struct {
+		Garage
+		Guest bool `json:"guest,omitempty"`
+	}{g, guest})
 }
 
 func (h *Handler) load(w http.ResponseWriter, r *http.Request) {

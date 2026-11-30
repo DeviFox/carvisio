@@ -26,7 +26,7 @@ import {
 	PencilIcon,
 	ExportIcon,
 } from "@/components/icons";
-import {api, ApiError, type GarageSnapshot} from "@/lib/api";
+import {api, ApiError, type VehicleView} from "@/lib/api";
 import {useAuth} from "@/lib/auth";
 import {useGarage} from "@/lib/store";
 import {useT} from "@/lib/i18n/react";
@@ -48,12 +48,13 @@ import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/type
 
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
-	const guestId = searchParams.get("guest");
-	const id = guestId ?? searchParams.get("id") ?? "";
-	return <CarPage key={guestId === null ? id : `guest:${id}`} id={id} guestView={guestId !== null} initialReportOpen={searchParams.get("view") === "report"}/>;
+	const legacyGuestId = searchParams.get("guest");
+	const id = searchParams.get("id") ?? legacyGuestId ?? "";
+	const legacyGuestLink = legacyGuestId !== null && !searchParams.has("id");
+	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportOpen={searchParams.get("view") === "report"}/>;
 }
 
-function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boolean; initialReportOpen: boolean}) {
+function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGuestLink: boolean; initialReportOpen: boolean}) {
 	const router                        = useRouter();
 	const hydrated                      = useHydrated();
 	const t                             = useT();
@@ -88,7 +89,7 @@ function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boo
 	const [expandedFor, setExpandedFor]     = useState<string | null>(null);
 	const [flashId, setFlashId]             = useState<string | null>(null);
 
-	const ownedVehicle     = useGarage((s) => guestView ? undefined : s.vehicles.find((v) => v.id === id));
+	const ownedVehicle     = useGarage((s) => legacyGuestLink ? undefined : s.vehicles.find((v) => v.id === id));
 	const ownedSystems     = useGarage((s) => s.systems);
 	const ownedComponents  = useGarage((s) => s.components);
 	const ownedParts       = useGarage((s) => s.installedParts);
@@ -103,7 +104,7 @@ function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boo
 	const [lookup, setLookup] = useState<{
 		viewerId: string;
 		attempt: number;
-		garage?: GarageSnapshot;
+		garage?: VehicleView;
 		failed?: boolean;
 	} | null>(null);
 	const result = lookup?.viewerId === viewerId && lookup?.attempt === attempt ? lookup : null;
@@ -120,14 +121,14 @@ function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boo
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
 	const canLookUp = hydrated && !ownedVehicle && !vanished && !!viewerId && id !== "";
-	const backToGuestVehicles = guestView && !!vehicle;
+	const backToGuestVehicles = remote?.guest || (legacyGuestLink && !!remote);
 	const backPath = backToGuestVehicles ? "/admin/guest-vehicles/" : "/";
 	const backLabel = backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
 
 	useEffect(() => {
 		if (!canLookUp || !viewerId) return;
 		let active = true;
-		const load = guestView ? api.guestVehicle : api.otherVehicle;
+		const load = legacyGuestLink ? api.guestVehicle : api.otherVehicle;
 		void load(id).then(
 			(garage) => {
 				if (active) setLookup({viewerId, attempt, garage});
@@ -139,7 +140,7 @@ function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boo
 			},
 		);
 		return () => { active = false; };
-	}, [attempt, canLookUp, guestView, id, viewerId]);
+	}, [attempt, canLookUp, id, legacyGuestLink, viewerId]);
 
 	useEffect(() => {
 		const onPop = () => {

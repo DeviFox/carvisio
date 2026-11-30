@@ -72,12 +72,20 @@ func TestGuestVehicleListRequiresPermission(t *testing.T) {
 
 func TestGuestVehicleCardRequiresPermission(t *testing.T) {
 	h := NewHandler(nil, nil, false)
-	r := httptest.NewRequest(http.MethodGet, "/api/garage/guest-vehicles/42", nil)
-	r.SetPathValue("id", "42")
-	w := httptest.NewRecorder()
-	h.loadGuestVehicle(w, r)
-	if w.Code != http.StatusNotFound || w.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("unexpected response: %d, %v", w.Code, w.Header())
+	mux := http.NewServeMux()
+	h.Routes(mux, func(next http.Handler) http.Handler { return next })
+	for _, path := range []string{
+		"/api/garage/guest-vehicles/42",
+		"/api/garage/vehicles/01234567-89ab-cdef-0123-456789abcdef",
+	} {
+		t.Run(path, func(t *testing.T) {
+			r := httptest.NewRequest(http.MethodGet, path, nil)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, r)
+			if w.Code != http.StatusNotFound || w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatalf("unexpected response: %d, %v", w.Code, w.Header())
+			}
+		})
 	}
 }
 
