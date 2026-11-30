@@ -103,14 +103,17 @@ func (h *Handler) loadGuestVehicle(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, g)
 }
 
-func (s *Store) loadGuestVehicle(ctx context.Context, rowID *int64, vehicleID *string) (Garage, error) {
+func (s *Store) loadGuestVehicle(ctx context.Context, rowID *int64, lookupID *string) (Garage, error) {
 	var g *Garage
 	var row guestVehicleRow
 	var submissionID string
 	err := s.db.QueryRow(ctx, `
 		SELECT submission_id::text, make, model, year, fuel_type, engine, body_type, vin,
 			current_mileage_km, received_at, garage
-		FROM guest_vehicle_submissions WHERE id = $1 OR vehicle_id = $2`, rowID, vehicleID).
+		FROM guest_vehicle_submissions
+		WHERE id = $1 OR vehicle_id = $2 OR submission_id = $2
+		ORDER BY (vehicle_id = $2) DESC NULLS LAST
+		LIMIT 1`, rowID, lookupID).
 		Scan(&submissionID, &row.Make, &row.Model, &row.Year, &row.FuelType, &row.Engine,
 			&row.BodyType, &row.VIN, &row.CurrentMileageKm, &row.ReceivedAt, &g)
 	if err != nil {
