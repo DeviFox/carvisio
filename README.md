@@ -20,7 +20,7 @@ Add your car, list the components installed on it, and keep track of their condi
 - **Your own judgement counts.** You can flag a component as needing attention even if the math says it still has plenty of life left.
 - **Service history.** Replacements, repairs, inspections and other work, each with a date, mileage, cost and notes. When you replace something, the old record stays in the history.
 - **More than one car.** Keep the service history for your whole garage.
-- **No sign-up required.** You can start right away. In guest mode your data stays in the browser; once you register, you can move it to your account and sync it across devices.
+- **No sign-up required.** You can start right away. Vehicle details and journal entries are saved in the browser and sent to the server. After registering, you can move your garage to your account and sync it across devices.
 - **Works on a shaky connection.** Changes are saved locally and synced with the server once you're back online.
 
 ## Tech stack

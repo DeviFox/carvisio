@@ -8,3 +8,4 @@
 .table th { background: var(--surface); color: var(--muted); white-space: nowrap; }
 .table td { min-width: 70px; border-top: 1px solid var(--line); }
 .table time { white-space: nowrap; }
+.vehicleLink { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }

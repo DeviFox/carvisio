@@ -92,6 +92,11 @@ export type GuestVehicleFields = Pick<Vehicle,
   "make" | "model" | "year" | "fuelType" | "engine" | "bodyType" | "vin" | "currentMileageKm"
 >;
 export type GuestVehicleSubmission = GuestVehicleFields & { submissionId: ID };
+export type GuestJournalSubmission = {
+  submissionId: ID;
+  revision: number;
+  garage: GarageSnapshot;
+};
 export type GuestVehiclePage = {
   vehicles: (GuestVehicleFields & { id: number; receivedAt: string })[];
   nextBefore?: number;
@@ -111,8 +116,12 @@ export const api = {
   otherVehicle: (id: ID) => request<GarageSnapshot>("GET", `/api/garage/vehicles/${encodeURIComponent(id)}`),
   submitGuestVehicle: (input: GuestVehicleSubmission) =>
     request<void>("POST", "/api/garage/guest-vehicles", input, undefined, { credentials: "omit", keepalive: true }),
+  submitGuestJournal: (input: GuestJournalSubmission) =>
+    request<void>("POST", "/api/garage/guest-vehicles/snapshot", input, undefined, { credentials: "omit" }),
   guestVehicles: (before?: number) =>
     request<GuestVehiclePage>("GET", `/api/garage/guest-vehicles${before === undefined ? "" : `?before=${before}`}`),
+  guestVehicle: (id: string) =>
+    request<GarageSnapshot>("GET", `/api/garage/guest-vehicles/${encodeURIComponent(id)}`),
   // A first import carries a whole garage: give it longer than a click.
   applyGarageChanges: (changes: GarageChanges, timeoutMs?: number) =>
     request<void>("POST", "/api/garage/changes", changes, timeoutMs),

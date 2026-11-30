@@ -18,8 +18,8 @@ const messages = {
     received: "Получено",
     mileage: "Пробег",
     empty: "Гости пока не добавляли автомобили.",
-    loading: "Загружаем автомобили…",
-    unavailable: "Нет доступа к гостевым автомобилям.",
+    loading: "Загрузка…",
+    unavailable: "Страница недоступна.",
     next: "Более ранние",
     latest: "К последним",
   },
@@ -28,8 +28,8 @@ const messages = {
     received: "Received",
     mileage: "Mileage",
     empty: "Guests haven't added any vehicles yet.",
-    loading: "Loading vehicles…",
-    unavailable: "You don't have access to guest vehicles.",
+    loading: "Loading…",
+    unavailable: "Page unavailable.",
     next: "Older",
     latest: "Back to latest",
   },
@@ -51,7 +51,6 @@ export default function GuestVehicles() {
             <AccountControl />
           </div>
         </div>
-        <h1 className={shell.h1}>{m.title}</h1>
         {status === "unknown" && <p role="status">{m.loading}</p>}
         {status === "guest" && <p>{m.unavailable}</p>}
         {status === "user" && userId && <GuestVehicleList key={userId} />}
@@ -101,6 +100,7 @@ function GuestVehicleList() {
   const headings = [t.car.make, t.car.model, t.car.year, t.car.bodyType, t.car.fuel, t.car.engine, m.mileage, t.car.vin, m.received];
   return (
     <>
+      <h1 className={shell.h1}>{m.title}</h1>
       {vehicles.length === 0 ? <p>{m.empty}</p> : (
         <div className={styles.tableScroll} role="region" aria-label={m.title} tabIndex={0}>
           <table className={styles.table}>
@@ -109,7 +109,7 @@ function GuestVehicleList() {
               {vehicles.map((v) => (
                 <tr key={v.id}>
                   <td>{v.make}</td>
-                  <td>{v.model}</td>
+                  <td><Link className={styles.vehicleLink} href={`/car/?guest=${v.id}`}>{v.model}</Link></td>
                   <td>{v.year ?? "—"}</td>
                   <td>{bodyTypeLabel(v.bodyType) ?? "—"}</td>
                   <td>{fuelLabel(v.fuelType) ?? "—"}</td>

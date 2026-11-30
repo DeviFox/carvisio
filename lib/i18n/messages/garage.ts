@@ -37,6 +37,7 @@ const ru = {
   addFirstReplacement: "Добавьте первую замену",
   cars: (n: number) => plural(n, { one: "автомобиль", few: "автомобиля", many: "автомобилей", other: "автомобиля" }),
   storedLocally: "Машины хранятся на этом устройстве. Войдите, чтобы получить доступ к гаражу на всех устройствах.",
+  toGuestVehicles: "К гостевым автомобилям",
   refused:
     "Часть изменений не сохранена. Они останутся на этом устройстве, попробуем отправить снова при следующем открытии.",
   offline: "Нет связи с сервером. Изменения сохранены локально и будут синхронизированы, когда связь появится.",
@@ -111,6 +112,7 @@ const en: GarageMessages = {
   addFirstReplacement: "Add the first replacement",
   cars: (n) => plural(n, { one: "car", other: "cars" }),
   storedLocally: "Cars are stored on this device. Sign in to reach your garage from any device.",
+  toGuestVehicles: "Back to guest vehicles",
   refused: "Some changes weren't saved. They stay on this device; we'll try sending them again next time.",
   offline: "No connection to the server. Changes are saved locally and will sync when you're back online.",
   synced: "Garage is in sync.",

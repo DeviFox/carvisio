@@ -62,6 +62,7 @@ export default function HomeClient() {
         bodyType: seedBody as never,
         currentMileageKm: 50000,
         units: "km",
+        isDemo: true,
       });
       const names = tr().common.systemName;
       for (const category of SEED_SYSTEMS) g.addSystem({ vehicleId: v.id, name: names[category], category });
@@ -81,6 +82,7 @@ export default function HomeClient() {
           bodyType: "wagon",
           currentMileageKm: 178430,
           units: "km",
+          isDemo: true,
         });
         const sys = g.addSystem({
           vehicleId: v.id,

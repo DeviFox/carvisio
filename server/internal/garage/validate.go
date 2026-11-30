@@ -3,6 +3,7 @@ package garage
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -159,8 +160,9 @@ func (d *IDs) validate(v *checker) {
 
 // checker keeps the first validation error; later checks become no-ops.
 type checker struct {
-	path string
-	err  error
+	path           string
+	err            error
+	allowLegacyIDs bool
 }
 
 func (v *checker) at(format string, args ...any) { v.path = fmt.Sprintf(format, args...) }
@@ -172,7 +174,7 @@ func (v *checker) fail(field, problem string) {
 }
 
 func (v *checker) id(field, s string) {
-	if !isUUID(s) {
+	if !isUUID(s) && !(v.allowLegacyIDs && strings.HasPrefix(s, "id-") && len(s) <= 80) {
 		v.fail(field, "not a UUID")
 	}
 }

@@ -48,11 +48,12 @@ import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/type
 
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
-	const id = searchParams.get("id") ?? "";
-	return <CarPage key={id} id={id} initialReportOpen={searchParams.get("view") === "report"}/>;
+	const guestId = searchParams.get("guest");
+	const id = guestId ?? searchParams.get("id") ?? "";
+	return <CarPage key={guestId === null ? id : `guest:${id}`} id={id} guestView={guestId !== null} initialReportOpen={searchParams.get("view") === "report"}/>;
 }
 
-function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolean}) {
+function CarPage({id, guestView, initialReportOpen}: {id: string; guestView: boolean; initialReportOpen: boolean}) {
 	const router                        = useRouter();
 	const hydrated                      = useHydrated();
 	const t                             = useT();
@@ -87,7 +88,7 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 	const [expandedFor, setExpandedFor]     = useState<string | null>(null);
 	const [flashId, setFlashId]             = useState<string | null>(null);
 
-	const ownedVehicle     = useGarage((s) => s.vehicles.find((v) => v.id === id));
+	const ownedVehicle     = useGarage((s) => guestView ? undefined : s.vehicles.find((v) => v.id === id));
 	const ownedSystems     = useGarage((s) => s.systems);
 	const ownedComponents  = useGarage((s) => s.components);
 	const ownedParts       = useGarage((s) => s.installedParts);
@@ -119,11 +120,15 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
 	const canLookUp = hydrated && !ownedVehicle && !vanished && !!viewerId && id !== "";
+	const backToGuestVehicles = guestView && !!vehicle;
+	const backPath = backToGuestVehicles ? "/admin/guest-vehicles/" : "/";
+	const backLabel = backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
 
 	useEffect(() => {
 		if (!canLookUp || !viewerId) return;
 		let active = true;
-		void api.otherVehicle(id).then(
+		const load = guestView ? api.guestVehicle : api.otherVehicle;
+		void load(id).then(
 			(garage) => {
 				if (active) setLookup({viewerId, attempt, garage});
 			},
@@ -134,7 +139,7 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 			},
 		);
 		return () => { active = false; };
-	}, [attempt, canLookUp, id, viewerId]);
+	}, [attempt, canLookUp, guestView, id, viewerId]);
 
 	useEffect(() => {
 		const onPop = () => {
@@ -177,8 +182,8 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 					<button
 						type="button"
 						className={styles.backBtn}
-						onClick={() => router.push("/")}
-						aria-label={t.garage.toGarage}
+						onClick={() => router.push(backPath)}
+						aria-label={backLabel}
 					>
 						<ArrowLeftIcon/>
 					</button>
@@ -195,10 +200,10 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 						<button
 							type="button"
 							className={`${shellStyles.primaryBtn} ${styles.notFoundBtn}`}
-							onClick={() => result?.failed ? setAttempt(attempt + 1) : router.push("/")}
+							onClick={() => result?.failed ? setAttempt(attempt + 1) : router.push(backPath)}
 						>
 							{!result?.failed && <ArrowLeftIcon/>}
-							{result?.failed ? t.car.retry : t.garage.toGarage}
+							{result?.failed ? t.car.retry : backLabel}
 						</button>
 					</div>
 				</main>
@@ -350,8 +355,8 @@ function CarPage({id, initialReportOpen}: {id: string; initialReportOpen: boolea
 					<button
 						type="button"
 						className={styles.backBtn}
-						onClick={() => router.push("/")}
-						aria-label={t.garage.toGarage}
+						onClick={() => router.push(backPath)}
+						aria-label={backLabel}
 					>
 						<ArrowLeftIcon/>
 					</button>

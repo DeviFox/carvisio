@@ -60,8 +60,8 @@ type AddEventInput = Omit<MaintenanceEvent, "id">;
 
 
 interface GarageState extends GarageData {
-  // The account this garage belongs to; null for a guest's garage, which
-  // lives only in this browser. Set by lib/sync.ts, never by the UI.
+  // The account this garage belongs to; null for a guest's garage.
+  // Set by lib/sync.ts, never by the UI.
   ownerId: ID | null;
 
   addVehicle: (input: AddVehicleInput) => Vehicle;

@@ -15,14 +15,19 @@ import (
 const maxChangesBytes = 16 << 20 // 16 MiB
 
 type Handler struct {
-	store        *Store
-	log          *slog.Logger
-	trustProxy   bool
-	guestLimiter *ratelimit.Limiter
+	store               *Store
+	log                 *slog.Logger
+	trustProxy          bool
+	guestLimiter        *ratelimit.Limiter
+	guestJournalLimiter *ratelimit.Limiter
 }
 
 func NewHandler(store *Store, log *slog.Logger, trustProxy bool) *Handler {
-	return &Handler{store: store, log: log, trustProxy: trustProxy, guestLimiter: ratelimit.New(60, 15*time.Minute)}
+	return &Handler{
+		store: store, log: log, trustProxy: trustProxy,
+		guestLimiter:        ratelimit.New(60, 15*time.Minute),
+		guestJournalLimiter: ratelimit.New(120, time.Minute),
+	}
 }
 
 // Routes registers garage endpoints and the guest vehicle submission endpoint.
@@ -32,6 +37,8 @@ func (h *Handler) Routes(mux *http.ServeMux, requireUser func(http.Handler) http
 	mux.Handle("POST /api/garage/changes", requireUser(http.HandlerFunc(h.apply)))
 	mux.HandleFunc("POST /api/garage/guest-vehicles", h.saveGuestVehicle)
 	mux.Handle("GET /api/garage/guest-vehicles", requireUser(http.HandlerFunc(h.listGuestVehicles)))
+	mux.HandleFunc("POST /api/garage/guest-vehicles/snapshot", h.saveGuestJournal)
+	mux.Handle("GET /api/garage/guest-vehicles/{id}", requireUser(http.HandlerFunc(h.loadGuestVehicle)))
 }
 
 func (h *Handler) loadOtherVehicle(w http.ResponseWriter, r *http.Request) {

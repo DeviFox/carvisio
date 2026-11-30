@@ -10,8 +10,8 @@
 // sign-in and whenever the tab comes back, the store is refreshed from it,
 // with the outbox laid on top.
 //
-// A guest's garage stays in this browser only. On the first sign-in it is
-// added to the account (merged, never overwriting what the account has).
+// On the first sign-in, the browser's guest garage is added to the account
+// (merged, never overwriting what the account has).
 
 import { create } from "zustand";
 import { ApiError, api, type GarageChanges, type GarageCollection, type GarageSnapshot, type User } from "./api";

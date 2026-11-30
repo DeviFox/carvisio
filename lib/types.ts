@@ -81,6 +81,8 @@ export interface Vehicle {
   units: Units;
   createdAt: string;
   updatedAt: string;
+  // Locally seeded sample cars are excluded from the guest admin list.
+  isDemo?: boolean;
 }
 
 export interface VehicleSystem {
