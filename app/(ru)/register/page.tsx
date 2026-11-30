@@ -15,6 +15,7 @@ import {
   passwordLengthError,
   useAuth,
 } from "@/lib/auth";
+import { afterFamilySignIn } from "@/lib/family";
 import { useT } from "@/lib/i18n/react";
 
 type Errors = { email?: string; password?: string };
@@ -39,7 +40,7 @@ export default function RegisterPage() {
   }, []);
 
   useEffect(() => {
-    if (status === "user" && !busy) router.replace("/");
+    if (status === "user" && !busy) router.replace(afterFamilySignIn());
   }, [status, busy, router]);
 
   const clear = (field: keyof Errors) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
@@ -59,7 +60,7 @@ export default function RegisterPage() {
     try {
       const user = await api.register(email.trim(), password);
       signedIn(user, t.auth.register.created(user.email));
-      router.replace("/");
+      router.replace(afterFamilySignIn());
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setFormError(

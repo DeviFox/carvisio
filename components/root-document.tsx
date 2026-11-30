@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { YandexMetrika } from "@/components/yandex-metrika";
@@ -5,6 +6,7 @@ import { GoogleTag } from "@/components/google-tag";
 import GarageSync from "@/components/garage-sync";
 import { LocaleProvider } from "@/lib/i18n/react";
 import { LOCALE_BOOT_SCRIPT, type Locale } from "@/lib/i18n/core";
+import { FAMILY_INVITE_BOOT_SCRIPT } from "@/lib/family-invite-key";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 // The <html> shell shared by the root layouts, one per language: Russian
@@ -17,8 +19,7 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
       {/* A root layout's own <head>; the rule targets pages/_document. */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
-        <script src="https://yandex.ru/ads/system/context.js" async />
-        <script data-page-id="20487741" src="https://yandex.ru/ads/system/ap-loader.js" async />
+        <script dangerouslySetInnerHTML={{ __html: FAMILY_INVITE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
       </head>
@@ -27,6 +28,8 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
           {children}
           <GarageSync />
         </LocaleProvider>
+        <Script src="https://yandex.ru/ads/system/context.js" strategy="afterInteractive" async />
+        <Script data-page-id="20487741" src="https://yandex.ru/ads/system/ap-loader.js" strategy="afterInteractive" async />
         <YandexMetrika />
         <GoogleTag />
       </body>

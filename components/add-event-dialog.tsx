@@ -4,7 +4,7 @@ import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { CloseIcon } from "./icons";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
-import { useGarage } from "@/lib/store";
+import { useCarGarage, useGarageStore } from "@/lib/store";
 import { eventTypeLabel, componentLabel, findActiveInstalledPart, findComponentByName, formatKm } from "@/lib/compute";
 import { sortComponentsByName, systemForCategory, type ComponentPosition } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
@@ -67,18 +67,19 @@ export default function AddEventDialog({
   const typeRef = useRef<HTMLSelectElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
-  const systems = useGarage((st) => st.systems);
-  const components = useGarage((st) => st.components);
-  const installedParts = useGarage((st) => st.installedParts);
-  const allEvents = useGarage((st) => st.events);
-  const inspections = useGarage((st) => st.inspections);
+  const systems = useCarGarage((st) => st.systems);
+  const components = useCarGarage((st) => st.components);
+  const installedParts = useCarGarage((st) => st.installedParts);
+  const allEvents = useCarGarage((st) => st.events);
+  const inspections = useCarGarage((st) => st.inspections);
   // The record being replaced doesn't count against itself ("уже есть").
   const events = useMemo(
     () => (replacing ? allEvents.filter((e) => e.id !== replacing.id) : allEvents),
     [allEvents, replacing],
   );
-  const addRecord = useGarage((st) => st.addRecord);
-  const deleteEvent = useGarage((st) => st.deleteEvent);
+  const garageStore = useGarageStore();
+  const addRecord = useCarGarage((st) => st.addRecord);
+  const deleteEvent = useCarGarage((st) => st.deleteEvent);
   const startComponentId = replacing?.componentIds[0] ?? defaultComponentId;
 
   const vehicleSystems = useMemo(
@@ -246,7 +247,7 @@ export default function AddEventDialog({
     // Replacing: the old record goes first (undoing what it did to the parts),
     // then the new one is added. If the new one is refused, the garage is put
     // back exactly as it was, so a failed save never loses the old record.
-    const before = replacing ? useGarage.getState() : undefined;
+    const before = replacing ? garageStore.getState() : undefined;
     if (replacing) deleteEvent(replacing.id);
     const result = addRecord({
       vehicleId: vehicle.id,
@@ -273,7 +274,7 @@ export default function AddEventDialog({
     if (!result.ok) {
       if (before) {
         const { vehicles, systems, components, installedParts, events, mileageHistory, inspections, reminders } = before;
-        useGarage.setState({ vehicles, systems, components, installedParts, events, mileageHistory, inspections, reminders });
+        garageStore.setState({ vehicles, systems, components, installedParts, events, mileageHistory, inspections, reminders });
       }
       setFormError(result.error);
       submittingRef.current = false;

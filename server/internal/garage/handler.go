@@ -20,6 +20,7 @@ type Handler struct {
 	log                 *slog.Logger
 	trustProxy          bool
 	guestLimiter        *ratelimit.Limiter
+	familyLimiter       *ratelimit.Limiter
 	guestJournalLimiter *ratelimit.Limiter
 }
 
@@ -27,12 +28,14 @@ func NewHandler(store *Store, log *slog.Logger, trustProxy bool) *Handler {
 	return &Handler{
 		store: store, log: log, trustProxy: trustProxy,
 		guestLimiter:        ratelimit.New(60, 15*time.Minute),
+		familyLimiter:       ratelimit.New(30, time.Hour),
 		guestJournalLimiter: ratelimit.New(120, time.Minute),
 	}
 }
 
 // Routes registers garage endpoints and the guest vehicle submission endpoint.
 func (h *Handler) Routes(mux *http.ServeMux, requireUser func(http.Handler) http.Handler) {
+	h.familyRoutes(mux, requireUser)
 	mux.Handle("GET /api/garage", requireUser(http.HandlerFunc(h.load)))
 	mux.Handle("GET /api/garage/vehicles/{id}", requireUser(http.HandlerFunc(h.loadOtherVehicle)))
 	mux.Handle("POST /api/garage/changes", requireUser(http.HandlerFunc(h.apply)))

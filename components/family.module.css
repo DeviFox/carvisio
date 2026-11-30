@@ -1,0 +1,44 @@
+.section { margin-top: 32px; }
+.section h2 { margin-bottom: 12px; font-size: var(--fs-lg); }
+.carName { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.model { color: var(--muted); overflow-wrap: anywhere; }
+
+.miniCard {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.link {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.action {
+  color: var(--accent);
+  font-weight: 550;
+  min-height: 36px;
+  text-align: left;
+}
+.action:hover { text-decoration: underline; }
+
+.status {
+  padding: 10px 16px;
+  background: var(--card);
+  color: var(--body);
+}
+
+.center {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100svh;
+  padding: 16px;
+}

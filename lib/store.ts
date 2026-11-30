@@ -1,6 +1,8 @@
 "use client";
 
-import { create } from "zustand";
+import { create, createStore, useStore, type StateCreator } from "zustand";
+import { createContext, useContext } from "react";
+import type { GarageSnapshot } from "./api";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
   Component,
@@ -112,8 +114,7 @@ interface GarageState extends GarageData {
   reset: () => void;
 }
 
-export const useGarage = create<GarageState>()(
-  persist(
+const garageState: StateCreator<GarageState> =
     (set, get) => ({
       ...emptyGarage(),
       ownerId: null,
@@ -573,8 +574,10 @@ export const useGarage = create<GarageState>()(
       },
 
       reset: () => set(emptyGarage()),
-    }),
-    {
+    });
+
+export const useGarage = create<GarageState>()(
+  persist(garageState, {
       name: "carvisio.garage.v1",
       version: SCHEMA_VERSION,
       storage: createJSONStorage(() => {
@@ -588,6 +591,22 @@ export const useGarage = create<GarageState>()(
     },
   ),
 );
+
+export function createFamilyGarage(snapshot: GarageSnapshot) {
+  const store = createStore<GarageState>()(garageState);
+  store.setState(snapshot);
+  return store;
+}
+
+export const FamilyGarageContext = createContext<ReturnType<typeof createFamilyGarage> | null>(null);
+
+export function useGarageStore() {
+  return useContext(FamilyGarageContext) ?? useGarage;
+}
+
+export function useCarGarage<T>(selector: (state: GarageState) => T): T {
+  return useStore(useGarageStore(), selector);
+}
 
 export function useHydrated(): boolean {
   if (typeof window === "undefined") return false;

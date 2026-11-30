@@ -7,6 +7,7 @@ import AuthShell, { EmailField, FormError, PasswordField, SubmitButton } from "@
 import styles from "@/components/auth.module.css";
 import { ApiError, api } from "@/lib/api";
 import { emailFormatError, commonAuthError, focusOnDesktop, looksLikeEmail, useAuth } from "@/lib/auth";
+import { afterFamilySignIn } from "@/lib/family";
 import { useT } from "@/lib/i18n/react";
 
 type Errors = { email?: string; password?: string };
@@ -32,7 +33,7 @@ export default function LoginPage() {
 
   // Already signed in (opened from a bookmark): nothing to do here.
   useEffect(() => {
-    if (status === "user" && !busy) router.replace("/");
+    if (status === "user" && !busy) router.replace(afterFamilySignIn());
   }, [status, busy, router]);
 
   // A field's message goes away as soon as the owner starts fixing it.
@@ -53,7 +54,7 @@ export default function LoginPage() {
     try {
       const user = await api.login(email.trim(), password);
       signedIn(user, t.auth.login.signedIn(user.email));
-      router.replace("/");
+      router.replace(afterFamilySignIn());
     } catch (err) {
       setFormError(
         err instanceof ApiError && err.status === 401

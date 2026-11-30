@@ -1,6 +1,7 @@
 "use client";
 
 import BrandMark from "@/components/brand-mark";
+import { FamilySection } from "@/components/family-controls";
 import GarageLoader from "@/components/garage-loader";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -235,6 +236,8 @@ export default function HomeClient() {
               )}
             </div>
           </section>
+
+          {hydrated && <FamilySection />}
 
           <div className={styles.statusLine}>
             <span className={styles.statusDot} aria-hidden="true" />

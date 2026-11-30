@@ -9,7 +9,7 @@ import { DaysInput } from "./add-event-parts";
 import { ComponentPositionField, PositionBadge } from "./position-picker";
 import { useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import { componentDeleteEffect } from "@/lib/records";
 import {
   eventTypeLabel,
@@ -58,7 +58,7 @@ export default function ComponentPanel({
   const [editingLife, setEditingLife] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
-  const deleteComponent = useGarage((st) => st.deleteComponent);
+  const deleteComponent = useCarGarage((st) => st.deleteComponent);
   // Land on the safe choice, so a stray Enter doesn't delete.
   useEffect(() => {
     if (confirmingDelete) cancelDeleteRef.current?.focus();
@@ -318,7 +318,7 @@ export default function ComponentPanel({
 // the field saves, Escape puts the old name back without closing the panel.
 function EditableTitle({ id, componentId, name }: { id: string; componentId: string; name: string }) {
   const t = useT();
-  const renameComponent = useGarage((st) => st.renameComponent);
+  const renameComponent = useCarGarage((st) => st.renameComponent);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
@@ -425,7 +425,7 @@ type LifeFormProps = {
 
 function LifeForm({ partId, initialKm, initialDays, unit, onDone, onCancel }: LifeFormProps) {
   const t = useT();
-  const updateInstalledPart = useGarage((st) => st.updateInstalledPart);
+  const updateInstalledPart = useCarGarage((st) => st.updateInstalledPart);
   const [km, setKm] = useState(initialKm ? intText(initialKm) : "");
   const [days, setDays] = useState(initialDays ? String(initialDays) : "");
   const [error, setError] = useState<string | null>(null);

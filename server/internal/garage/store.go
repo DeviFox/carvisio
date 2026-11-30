@@ -67,34 +67,38 @@ func (s *Store) load(ctx context.Context, userID string, vehicleID *string) (Gar
 			}
 			userID, vehicleID = ownerID, &resolvedID
 		}
-		var err error
-		if g.Vehicles, err = loadVehicles(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("vehicles: %w", err)
-		}
-		if g.Systems, err = loadSystems(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("systems: %w", err)
-		}
-		if g.Components, err = loadComponents(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("components: %w", err)
-		}
-		if g.InstalledParts, err = loadInstalledParts(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("installed parts: %w", err)
-		}
-		if g.Events, err = loadEvents(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("events: %w", err)
-		}
-		if g.MileageHistory, err = loadMileage(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("mileage: %w", err)
-		}
-		if g.Inspections, err = loadInspections(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("inspections: %w", err)
-		}
-		if g.Reminders, err = loadReminders(ctx, tx, userID, vehicleID); err != nil {
-			return fmt.Errorf("reminders: %w", err)
-		}
-		return nil
+		return readGarage(ctx, tx, &g, userID, vehicleID)
 	})
 	return g, err
+}
+
+func readGarage(ctx context.Context, tx pgx.Tx, g *Garage, userID string, vehicleID *string) error {
+	var err error
+	if g.Vehicles, err = loadVehicles(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("vehicles: %w", err)
+	}
+	if g.Systems, err = loadSystems(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("systems: %w", err)
+	}
+	if g.Components, err = loadComponents(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("components: %w", err)
+	}
+	if g.InstalledParts, err = loadInstalledParts(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("installed parts: %w", err)
+	}
+	if g.Events, err = loadEvents(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("events: %w", err)
+	}
+	if g.MileageHistory, err = loadMileage(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("mileage: %w", err)
+	}
+	if g.Inspections, err = loadInspections(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("inspections: %w", err)
+	}
+	if g.Reminders, err = loadReminders(ctx, tx, userID, vehicleID); err != nil {
+		return fmt.Errorf("reminders: %w", err)
+	}
+	return nil
 }
 
 // collect runs a query and scans every row with scan. It returns an empty
@@ -236,6 +240,9 @@ func (s *Store) Apply(ctx context.Context, userID string, c Changes) error {
 	}
 
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := lockGarage(ctx, tx, userID); err != nil {
+			return err
+		}
 		return tx.SendBatch(ctx, b).Close()
 	})
 	var pgErr *pgconn.PgError

@@ -1,0 +1,159 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { api, type FamilyCard, type FamilyList } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useFamilyText } from "@/lib/family";
+import { flushBeforeLogout } from "@/lib/sync";
+import { useModal } from "@/lib/use-modal";
+import dialog from "./dialog.module.css";
+import styles from "./family.module.css";
+import garage from "@/app/page.module.css";
+
+export function useFamilyList(previewOnly = false) {
+  const userId = useAuth((s) => s.status === "user" ? s.user?.id : undefined);
+  const [result, setResult] = useState<{ userId: string; data: FamilyList }>();
+  useEffect(() => {
+    if (!userId || (previewOnly && !document.cookie.split(";").some((value) => value.trim() === "family_preview=1"))) return;
+    let active = true;
+    let generation = 0;
+    const load = () => {
+      const request = ++generation;
+      void api.family().then(
+        (data) => { if (active && request === generation) setResult({ userId, data }); },
+        () => { if (active && request === generation) setResult(undefined); },
+      );
+    };
+    const visible = () => { if (document.visibilityState === "visible") load(); };
+    load();
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [userId, previewOnly]);
+  return userId && result?.userId === userId ? result.data : undefined;
+}
+
+export function FamilyCarSummary({ vehicle }: { vehicle: Omit<FamilyCard, "id"> }) {
+  const model = [vehicle.make, vehicle.model].filter(Boolean).join(" ");
+  return (
+    <>
+      <strong className={styles.carName}>{vehicle.name}</strong>
+      {model.toLowerCase() !== vehicle.name.trim().toLowerCase() && <span className={styles.model}>{model}</span>}
+    </>
+  );
+}
+
+export function FamilySection() {
+  const list = useFamilyList();
+  const text = useFamilyText();
+  if (!list?.vehicles.length) return null;
+  return (
+    <section className={styles.section} aria-labelledby="family-vehicles">
+      <h2 id="family-vehicles">{text.section}</h2>
+      <div className={garage.grid}>
+        {list.vehicles.map((vehicle) => (
+          <Link key={vehicle.id} className={garage.carCard} href={`/car/?family=${vehicle.id}`}>
+            <FamilyCarSummary vehicle={vehicle} />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function FamilyDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const text = useFamilyText();
+  const titleId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  const { close, overlayClick, trapTab } = useModal(true, onClose, ref, { initialFocus: ref });
+  return (
+    <div className={dialog.overlay} onClick={overlayClick}>
+      <div className={`${dialog.dialog} ${dialog.narrow}`} ref={ref} tabIndex={-1}
+        role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={(event) => trapTab(event, ref.current)}>
+        <div className={dialog.header}>
+          <h1 id={titleId} className={dialog.title}>{title}</h1>
+          <button className={dialog.close} type="button" onClick={close} aria-label={text.close}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function FamilyShare({ vehicleId }: { vehicleId: string }) {
+  const list = useFamilyList(true);
+  const [open, setOpen] = useState(false);
+  const text = useFamilyText();
+  if (!list?.canInvite) return null;
+  return (
+    <>
+      <button type="button" className={styles.action} onClick={() => setOpen(true)}>{text.share}</button>
+      {open && <FamilyShareDialog vehicleId={vehicleId} close={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () => void }) {
+  const text = useFamilyText();
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState("");
+  const [notice, setNotice] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+
+  async function create() {
+    setBusy(true);
+    setNotice("");
+    try {
+      await flushBeforeLogout();
+      const { token } = await api.createFamilyInvite(vehicleId);
+      setLink(new URL(`/family/#${token}`, location.origin).href);
+    } catch {
+      setNotice(text.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice(text.copied);
+    } catch {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }
+
+  async function revoke() {
+    if (!window.confirm(text.revokeConfirm)) return;
+    setBusy(true);
+    try {
+      await api.revokeFamilyAccess(vehicleId);
+      setLink("");
+      setNotice(text.revoked);
+    } catch {
+      setNotice(text.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FamilyDialog title={text.share} onClose={close}>
+      <p>{text.shareDescription}</p>
+      {link ? (
+        <>
+          <input className={`${styles.link} ym-hide-content`} aria-label={text.copy} ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
+          <button type="button" className={garage.primaryBtn} onClick={copy} disabled={busy}>{text.copy}</button>
+        </>
+      ) : (
+        <button type="button" className={garage.primaryBtn} onClick={create} disabled={busy}>{text.create}</button>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      <button type="button" className={styles.action} onClick={revoke} disabled={busy}>{text.revoke}</button>
+    </FamilyDialog>
+  );
+}

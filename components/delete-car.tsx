@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./dialog.module.css";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import type { Vehicle } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
 
@@ -18,11 +18,11 @@ export default function DeleteCar({ vehicle, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  const events = useGarage((s) => s.events.filter((e) => e.vehicleId === vehicle.id).length);
-  const components = useGarage(
+  const events = useCarGarage((s) => s.events.filter((e) => e.vehicleId === vehicle.id).length);
+  const components = useCarGarage(
     (s) => s.components.filter((c) => c.vehicleId === vehicle.id).length,
   );
-  const mileage = useGarage(
+  const mileage = useCarGarage(
     (s) => s.mileageHistory.filter((m) => m.vehicleId === vehicle.id).length,
   );
 

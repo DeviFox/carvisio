@@ -101,3 +101,23 @@ deploy/         Файлы для развёртывания
 ---
 
 Carvisio — небольшой проект, который вырос из простой идеи: было бы удобно иметь всю историю обслуживания автомобиля под рукой, а не вспоминать её каждый раз заново. 🔧
+
+### Семейный доступ в закрытом пилоте
+
+Миграция `00014_family_access.sql` добавляет права пилота. Для существующих
+аккаунтов выполните в PostgreSQL, подставив их адреса из таблицы `users`:
+
+```sql
+INSERT INTO family_entitlements (user_id, can_invite)
+SELECT id, true FROM users WHERE email = 'owner@example.com'
+ON CONFLICT (user_id) DO UPDATE SET can_invite = excluded.can_invite;
+
+INSERT INTO family_entitlements (user_id, access_until)
+SELECT id, now() + interval '30 days' FROM users WHERE email = 'member@example.com'
+ON CONFLICT (user_id) DO UPDATE SET access_until = excluded.access_until;
+```
+
+В браузере владельца задайте куку `family_preview=1` с путём `/` и обновите
+карточку машины. Получатель открывает приглашение без куки. Ссылку может
+принять один аккаунт в течение семи дней. Открытие ссылки, доступ к машине
+и запись в журнал проверяются API. Семейные правки сохраняются онлайн.

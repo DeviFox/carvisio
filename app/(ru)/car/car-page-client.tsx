@@ -1,5 +1,9 @@
 "use client";
 
+import FamilyCar from "@/components/family-car";
+import {FamilyShare} from "@/components/family-controls";
+import familyStyles from "@/components/family.module.css";
+import {useFamilyText} from "@/lib/family";
 import GarageLoader from "@/components/garage-loader";
 import {useEffect, useRef, useState} from "react";
 import {useSearchParams, useRouter} from "next/navigation";
@@ -29,7 +33,7 @@ import {
 } from "@/components/icons";
 import {api, ApiError, type VehicleView} from "@/lib/api";
 import {useAuth} from "@/lib/auth";
-import {useGarage} from "@/lib/store";
+import {useCarGarage} from "@/lib/store";
 import {useT} from "@/lib/i18n/react";
 import {useHydrated} from "@/lib/use-hydrated";
 import {
@@ -49,16 +53,26 @@ import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/type
 
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
+	const accessId = searchParams.get("family");
+	const initialReportOpen = searchParams.get("view") === "report";
+	if (accessId) {
+		return <FamilyCar accessId={accessId}>{(vehicleId) => (
+			<CarPage id={vehicleId} accessId={accessId} legacyGuestLink={false} initialReportOpen={initialReportOpen}/>
+		)}</FamilyCar>;
+	}
 	const legacyGuestId = searchParams.get("guest");
 	const id = searchParams.get("id") ?? legacyGuestId ?? "";
 	const legacyGuestLink = legacyGuestId !== null && !searchParams.has("id");
-	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportOpen={searchParams.get("view") === "report"}/>;
+	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportOpen={initialReportOpen}/>;
 }
 
-function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGuestLink: boolean; initialReportOpen: boolean}) {
+function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string; accessId?: string; legacyGuestLink: boolean; initialReportOpen: boolean}) {
 	const router                        = useRouter();
 	const hydrated                      = useHydrated();
 	const t                             = useT();
+	const familyText                    = useFamilyText();
+	const [leaveBusy, setLeaveBusy]     = useState(false);
+	const [leaveError, setLeaveError]   = useState(false);
 	// Captured once per visit: "mileage is stale" needs no live clock.
 	const [now]                         = useState(() => Date.now());
 	const [mileageOpen, setMileageOpen] = useState(false);
@@ -90,15 +104,15 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 	const [expandedFor, setExpandedFor]     = useState<string | null>(null);
 	const [flashId, setFlashId]             = useState<string | null>(null);
 
-	const ownedVehicle     = useGarage((s) => legacyGuestLink ? undefined : s.vehicles.find((v) => v.id === id));
-	const ownedSystems     = useGarage((s) => s.systems);
-	const ownedComponents  = useGarage((s) => s.components);
-	const ownedParts       = useGarage((s) => s.installedParts);
-	const ownedInspections = useGarage((s) => s.inspections);
-	const ownedEvents      = useGarage((s) => s.events);
-	const ownedMileage     = useGarage((s) => s.mileageHistory);
-	const setLastViewed    = useGarage((s) => s.setLastViewedVehicle);
-	const deleteVehicle    = useGarage((s) => s.deleteVehicle);
+	const ownedVehicle     = useCarGarage((s) => legacyGuestLink ? undefined : s.vehicles.find((v) => v.id === id));
+	const ownedSystems     = useCarGarage((s) => s.systems);
+	const ownedComponents  = useCarGarage((s) => s.components);
+	const ownedParts       = useCarGarage((s) => s.installedParts);
+	const ownedInspections = useCarGarage((s) => s.inspections);
+	const ownedEvents      = useCarGarage((s) => s.events);
+	const ownedMileage     = useCarGarage((s) => s.mileageHistory);
+	const setLastViewed    = useCarGarage((s) => s.setLastViewedVehicle);
+	const deleteVehicle    = useCarGarage((s) => s.deleteVehicle);
 	const authStatus       = useAuth((s) => s.status);
 	const viewerId         = useAuth((s) => s.user?.id);
 	const [attempt, setAttempt] = useState(0);
@@ -121,7 +135,7 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 	const vehicleId = vehicle?.id;
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
-	const canLookUp = hydrated && !ownedVehicle && !vanished && !!viewerId && id !== "";
+	const canLookUp = hydrated && !accessId && !ownedVehicle && !vanished && !!viewerId && id !== "";
 	const backToGuestVehicles = !!remote && (remote.guest || legacyGuestLink || vehicleId !== id.toLowerCase());
 	const backPath = backToGuestVehicles ? "/admin/guest-vehicles/" : "/";
 	const backLabel = backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
@@ -160,7 +174,7 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 	// them again whenever the page switches to another car.
 	if (hydrated && vehicleId && vehicleId !== expandedFor) {
 		setExpandedFor(vehicleId);
-		setExpanded(remote ? new Set() : readOpen(vehicleId));
+		setExpanded(remote || accessId ? new Set() : readOpen(vehicleId));
 	}
 
 	// The car was on screen and is gone: signed out (the account's garage
@@ -263,7 +277,7 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 	const availableZones = vehicleSystems.map((s) => s.category);
 
 	function persistOpen(next: Set<string>) {
-		if (remote) return;
+		if (remote || accessId) return;
 		try {
 			localStorage.setItem(openKey(vehicle!.id), JSON.stringify([...next]));
 		} catch {
@@ -413,6 +427,8 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 									.join(" · ") || "—"}
 							</p>
 							{remote && <p className={styles.carMeta}>{t.car.adminView}</p>}
+							{accessId && <p className={styles.carMeta}>{familyText.label}</p>}
+							{!accessId && !remote && !vehicle.isDemo && <FamilyShare vehicleId={vehicle.id}/>}
 							{vehicle.vin ? (
 								<p className={styles.carVin}>
 									<span className={styles.carVinLabel}>{t.car.vin}</span>
@@ -608,7 +624,25 @@ function CarPage({id, legacyGuestLink, initialReportOpen}: {id: string; legacyGu
 					open={editOpen}
 					onClose={() => setEditOpen(false)}
 					editVehicle={vehicle}
-					onDelete={() => {
+					footerAction={accessId && (
+						<div>
+							<button className={familyStyles.action} type="button" disabled={leaveBusy} onClick={async () => {
+								if (!window.confirm(familyText.leaveConfirm)) return;
+								setLeaveBusy(true);
+								setLeaveError(false);
+								try {
+									await api.leaveFamilyVehicle(accessId);
+									setLeaving(true);
+									router.replace("/");
+								} catch {
+									setLeaveError(true);
+									setLeaveBusy(false);
+								}
+							}}>{familyText.leave}</button>
+							{leaveError && <p role="alert">{familyText.failed}</p>}
+						</div>
+					)}
+					onDelete={accessId ? undefined : () => {
 						setLeaving(true);
 						setEditOpen(false);
 						deleteVehicle(vehicle.id);

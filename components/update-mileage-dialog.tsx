@@ -4,7 +4,7 @@ import { FormEvent, useId, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { ArrowRightIcon, CloseIcon } from "./icons";
 import { useModal } from "@/lib/use-modal";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import { formatKm } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import type { Vehicle } from "@/lib/types";
@@ -22,7 +22,7 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const { overlayClick, trapTab, close } = useModal(true, onClose, dialogRef, { initialFocus: firstFieldRef });
 
-  const updateMileage = useGarage((s) => s.updateMileage);
+  const updateMileage = useCarGarage((s) => s.updateMileage);
 
   const [mileage, setMileage] = useState(intText(vehicle.currentMileageKm));
   const [error, setError] = useState<string | null>(null);

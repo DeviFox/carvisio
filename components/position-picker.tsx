@@ -1,6 +1,6 @@
 import { useState } from "react";
 import s from "./position-picker.module.css";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import { type ComponentPosition, positionLabel } from "@/lib/compute";
 import { AXLES, SIDES, type Component } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
@@ -73,7 +73,7 @@ export function PositionBadge({ value }: { value: ComponentPosition }) {
 
 // Editable position of an existing component, saved on every press.
 export function ComponentPositionField({ component }: { component: Component }) {
-  const setComponentPosition = useGarage((st) => st.setComponentPosition);
+  const setComponentPosition = useCarGarage((st) => st.setComponentPosition);
   const [error, setError] = useState<string | null>(null);
   return (
     <div className={s.field}>

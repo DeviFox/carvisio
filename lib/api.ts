@@ -37,6 +37,9 @@ export type GarageCollection =
   | "inspections"
   | "reminders";
 export type GarageSnapshot = Pick<GarageData, GarageCollection>;
+export type FamilyCard = Pick<Vehicle, "id" | "name" | "make" | "model">;
+export type FamilyList = { canInvite: boolean; vehicles: FamilyCard[] };
+export type FamilyView = { garage: GarageSnapshot; version: string };
 export type VehicleView = GarageSnapshot & { guest?: true };
 
 // One batch of writes, applied by the server all or nothing. merge keeps
@@ -113,6 +116,16 @@ export const api = {
   forgotPassword: (email: string) => request<void>("POST", "/api/auth/password/forgot", { email }),
   resetPassword: (token: string, password: string) =>
     request<User>("POST", "/api/auth/password/reset", { token, password }),
+  family: () => request<FamilyList>("GET", "/api/family"),
+  createFamilyInvite: (vehicleId: ID) => request<{ token: string }>("POST", "/api/family/invites", { vehicleId }),
+  previewFamilyInvite: (token: string) =>
+    request<{ vehicle: Omit<FamilyCard, "id">; eligible: boolean }>("POST", "/api/family/preview", { token }),
+  acceptFamilyInvite: (token: string) => request<{ id: ID }>("POST", "/api/family/accept", { token }),
+  revokeFamilyAccess: (vehicleId: ID) => request<void>("POST", "/api/family/revoke", { vehicleId }),
+  familyVehicle: (id: ID) => request<FamilyView>("GET", `/api/family/vehicles/${encodeURIComponent(id)}`),
+  applyFamilyChanges: (id: ID, version: string, changes: GarageChanges) =>
+    request<FamilyView>("POST", `/api/family/vehicles/${encodeURIComponent(id)}/changes`, { version, changes }),
+  leaveFamilyVehicle: (id: ID) => request<void>("POST", `/api/family/vehicles/${encodeURIComponent(id)}/leave`),
   garage: () => request<GarageSnapshot>("GET", "/api/garage"),
   otherVehicle: (id: ID) => request<VehicleView>("GET", `/api/garage/vehicles/${encodeURIComponent(id)}`),
   submitGuestVehicle: (input: GuestVehicleSubmission) =>

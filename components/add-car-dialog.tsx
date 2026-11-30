@@ -10,7 +10,7 @@ import {
 import styles from "./add-car-dialog.module.css";
 import DeleteCar from "./delete-car";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "./icons";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import { useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import { BODY_TYPES, SEED_SYSTEMS, BodyType, Vehicle } from "@/lib/types";
@@ -25,15 +25,16 @@ type Props = {
   editVehicle?: Vehicle;
   // Edit mode only: offers "Удалить автомобиль" with an inline confirmation.
   onDelete?: () => void;
+  footerAction?: React.ReactNode;
 };
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDelete }: Props) {
+export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDelete, footerAction }: Props) {
   const t = useT();
-  const addVehicle = useGarage((s) => s.addVehicle);
-  const addSystem = useGarage((s) => s.addSystem);
-  const updateVehicle = useGarage((s) => s.updateVehicle);
+  const addVehicle = useCarGarage((s) => s.addVehicle);
+  const addSystem = useCarGarage((s) => s.addSystem);
+  const updateVehicle = useCarGarage((s) => s.updateVehicle);
   const isEdit = Boolean(editVehicle);
   const dialogRef = useRef<HTMLDivElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -370,6 +371,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
             </div>
           </details>
 
+          {footerAction}
           {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={() => animateClose(onDelete)} /> : null}
 
           <div className={styles.footer} data-modal-footer>

@@ -6,7 +6,7 @@ import { CloseIcon } from "./icons";
 import { CURRENCIES, RecordDateField, errorAttrs, minorToText, toNumber, today } from "./add-event-parts";
 import { groupInt, groupMoney, groupedChange, intText } from "@/lib/number-input";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
-import { useGarage } from "@/lib/store";
+import { useCarGarage } from "@/lib/store";
 import { deleteEffect } from "@/lib/records";
 import { eventTypeLabel, formatDay, formatKm, formatMoney } from "@/lib/compute";
 import { useT } from "@/lib/i18n/react";
@@ -33,9 +33,9 @@ export default function EventDialog({ event, components, readOnly, onClose, onCh
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
-  const installedParts = useGarage((st) => st.installedParts);
-  const updateEvent = useGarage((st) => st.updateEvent);
-  const deleteEvent = useGarage((st) => st.deleteEvent);
+  const installedParts = useCarGarage((st) => st.installedParts);
+  const updateEvent = useCarGarage((st) => st.updateEvent);
+  const deleteEvent = useCarGarage((st) => st.deleteEvent);
 
   const isNote = event.type === "observation";
   const unit = t.common.kmUnit;
