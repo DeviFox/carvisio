@@ -8,6 +8,7 @@ import { useFamilyText } from "@/lib/family";
 import { flushBeforeLogout } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
+import { UsersIcon } from "./icons";
 import dialog from "./dialog.module.css";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -84,7 +85,7 @@ export function FamilyDialog({ title, onClose, children }: { title: string; onCl
   );
 }
 
-export function FamilyShare({ vehicleId }: { vehicleId: string }) {
+export function FamilyShare({ vehicleId, className }: { vehicleId: string; className: string }) {
   const hydrated = useHydrated();
   const signedIn = useAuth((s) => s.status === "user");
   const enabled = hydrated && signedIn &&
@@ -95,7 +96,10 @@ export function FamilyShare({ vehicleId }: { vehicleId: string }) {
   if (!enabled) return null;
   return (
     <>
-      <button type="button" className={styles.action} onClick={() => setOpen(true)}>{text.share}</button>
+      <button type="button" className={className} onClick={() => setOpen(true)}
+        aria-label={text.share} title={text.share} aria-haspopup="dialog">
+        <UsersIcon />
+      </button>
       {open && <FamilyShareDialog vehicleId={vehicleId} close={close} />}
     </>
   );

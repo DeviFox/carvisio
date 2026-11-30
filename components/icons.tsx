@@ -141,6 +141,15 @@ export function UserIcon(p: Props) {
   );
 }
 
+export function UsersIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1M16 5a3 3 0 0 1 0 6m5 8v-1a4 4 0 0 0-3.2-3.9" />
+    </svg>
+  );
+}
+
 export function EyeIcon(p: Props) {
   return (
     <svg {...base} {...p}>

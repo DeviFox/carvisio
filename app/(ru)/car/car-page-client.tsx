@@ -415,6 +415,9 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 								>
 									<ExportIcon/>
 								</button>
+								{!accessId && !remote && !vehicle.isDemo && (
+									<FamilyShare vehicleId={vehicle.id} className={styles.editBtn}/>
+								)}
 							</div>
 							<p className={styles.carMeta}>
 								{[
@@ -428,7 +431,6 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 							</p>
 							{remote && <p className={styles.carMeta}>{t.car.adminView}</p>}
 							{accessId && <p className={styles.carMeta}>{familyText.label}</p>}
-							{!accessId && !remote && !vehicle.isDemo && <FamilyShare vehicleId={vehicle.id}/>}
 							{vehicle.vin ? (
 								<p className={styles.carVin}>
 									<span className={styles.carVinLabel}>{t.car.vin}</span>
