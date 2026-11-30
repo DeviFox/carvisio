@@ -42,3 +42,33 @@
   min-height: 100svh;
   padding: 16px;
 }
+
+.dialog { gap: 16px; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.close { width: 36px; height: 36px; }
+.close svg { width: 18px; height: 18px; }
+
+.description { color: var(--body); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions > button { min-height: 40px; }
+.actions > button:disabled { cursor: wait; opacity: .65; }
+
+@media (pointer: coarse) {
+  .close, .actions > button { min-height: 44px; }
+  .close { width: 44px; }
+}

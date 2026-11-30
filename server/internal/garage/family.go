@@ -46,6 +46,7 @@ func garageVersion(g Garage) string {
 func (h *Handler) familyRoutes(mux *http.ServeMux, requireUser func(http.Handler) http.Handler) {
 	routes := map[string]http.HandlerFunc{
 		"GET /api/family":                        h.familyList,
+		"GET /api/family/invites/{id}":           h.familyInviteStatus,
 		"POST /api/family/invites":               h.familyCreateInvite,
 		"POST /api/family/preview":               h.familyPreview,
 		"POST /api/family/accept":                h.familyAccept,
@@ -110,6 +111,28 @@ func readFamilyVehicleID(w http.ResponseWriter, r *http.Request) (string, bool) 
 		return "", false
 	}
 	return strings.ToLower(input.VehicleID), true
+}
+
+func (h *Handler) familyInviteStatus(w http.ResponseWriter, r *http.Request) {
+	id, ok := familyPathID(w, r)
+	if !ok {
+		return
+	}
+	var active bool
+	err := h.store.db.QueryRow(r.Context(), `
+		SELECT EXISTS (
+			SELECT 1 FROM family_vehicle_invites
+			WHERE owner_id = $1 AND vehicle_id = $2 AND access_id IS NULL AND expires_at > now()
+			UNION ALL
+			SELECT 1 FROM family_vehicle_access WHERE owner_id = $1 AND vehicle_id = $2
+		)`, auth.UserFrom(r.Context()).ID, id).Scan(&active)
+	if err != nil {
+		h.familyError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, struct {
+		Active bool `json:"active"`
+	}{active})
 }
 
 func (h *Handler) familyCreateInvite(w http.ResponseWriter, r *http.Request) {

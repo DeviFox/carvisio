@@ -8,7 +8,7 @@ import { useFamilyText } from "@/lib/family";
 import { flushBeforeLogout } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
-import { UsersIcon } from "./icons";
+import { CloseIcon, UsersIcon } from "./icons";
 import dialog from "./dialog.module.css";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -73,11 +73,13 @@ export function FamilyDialog({ title, onClose, children }: { title: string; onCl
   const { close, overlayClick, trapTab } = useModal(true, onClose, ref, { initialFocus: ref });
   return (
     <div className={dialog.overlay} onClick={overlayClick}>
-      <div className={`${dialog.dialog} ${dialog.narrow}`} ref={ref} tabIndex={-1}
+      <div className={`${dialog.dialog} ${dialog.narrow} ${styles.dialog}`} ref={ref} tabIndex={-1}
         role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={(event) => trapTab(event, ref.current)}>
-        <div className={dialog.header}>
+        <div className={styles.header}>
           <h1 id={titleId} className={dialog.title}>{title}</h1>
-          <button className={dialog.close} type="button" onClick={close} aria-label={text.close}>×</button>
+          <button className={`${dialog.close} ${styles.close}`} type="button" onClick={close} aria-label={text.close}>
+            <CloseIcon />
+          </button>
         </div>
         {children}
       </div>
@@ -107,20 +109,31 @@ export function FamilyShare({ vehicleId, className }: { vehicleId: string; class
 
 function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () => void }) {
   const text = useFamilyText();
+  const [status, setStatus] = useState<"checking" | "unshared" | "shared" | "failed">("checking");
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<"copied" | "failed">();
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let current = true;
+    void api.familyInviteStatus(vehicleId).then(
+      ({ active }) => { if (current) setStatus(active ? "shared" : "unshared"); },
+      () => { if (current) setStatus("failed"); },
+    );
+    return () => { current = false; };
+  }, [vehicleId, attempt]);
 
   async function create() {
     setBusy(true);
-    setNotice("");
+    setNotice(undefined);
     try {
       await flushBeforeLogout();
       const { token } = await api.createFamilyInvite(vehicleId);
       setLink(new URL(`/family/#${token}`, location.origin).href);
     } catch {
-      setNotice(text.failed);
+      setNotice("failed");
     } finally {
       setBusy(false);
     }
@@ -129,7 +142,7 @@ function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setNotice(text.copied);
+      setNotice("copied");
     } catch {
       input.current?.focus();
       input.current?.select();
@@ -137,32 +150,57 @@ function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () 
   }
 
   async function revoke() {
-    if (!window.confirm(text.revokeConfirm)) return;
     setBusy(true);
+    setNotice(undefined);
     try {
       await api.revokeFamilyAccess(vehicleId);
-      setLink("");
-      setNotice(text.revoked);
+      close();
     } catch {
-      setNotice(text.failed);
-    } finally {
+      setNotice("failed");
       setBusy(false);
     }
   }
 
+  const title = link ? text.linkReady : status === "shared" ? text.revoke : text.share;
   return (
-    <FamilyDialog title={text.share} onClose={close}>
-      <p>{text.shareDescription}</p>
+    <FamilyDialog title={title} onClose={() => { if (!busy) close(); }}>
       {link ? (
         <>
+          <p className={styles.description}>{text.linkDescription}</p>
           <input className={`${styles.link} ym-hide-content`} aria-label={text.copy} ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
-          <button type="button" className={garage.primaryBtn} onClick={copy} disabled={busy}>{text.copy}</button>
+          <div className={styles.actions}>
+            <button type="button" className={garage.primaryBtn} onClick={copy}>{text.copy}</button>
+          </div>
         </>
+      ) : status === "shared" ? (
+        <>
+          <p className={styles.description}>{text.revokeConfirm}</p>
+          <div className={styles.actions}>
+            <button type="button" className={dialog.ghostBtn} onClick={close} disabled={busy}>{text.cancel}</button>
+            <button type="button" className={dialog.dangerBtn} onClick={revoke} disabled={busy}>{text.revoke}</button>
+          </div>
+        </>
+      ) : status === "unshared" ? (
+        <>
+          <p className={styles.description}>{text.shareDescription}</p>
+          <div className={styles.actions}>
+            <button type="button" className={garage.primaryBtn} onClick={create} disabled={busy}>{text.create}</button>
+          </div>
+        </>
+      ) : status === "checking" ? (
+        <p className={styles.description} role="status">{text.checking}</p>
       ) : (
-        <button type="button" className={garage.primaryBtn} onClick={create} disabled={busy}>{text.create}</button>
+        <>
+          <p className={dialog.error} role="alert">{text.failed}</p>
+          <div className={styles.actions}>
+            <button type="button" className={garage.primaryBtn} onClick={() => {
+              setStatus("checking");
+              setAttempt(attempt + 1);
+            }}>{text.retry}</button>
+          </div>
+        </>
       )}
-      {notice && <p role="status">{notice}</p>}
-      <button type="button" className={styles.action} onClick={revoke} disabled={busy}>{text.revoke}</button>
+      {notice && <p className={notice === "failed" ? dialog.error : styles.description} role={notice === "failed" ? "alert" : "status"}>{text[notice]}</p>}
     </FamilyDialog>
   );
 }
