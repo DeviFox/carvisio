@@ -38,7 +38,7 @@ export type GarageCollection =
   | "reminders";
 export type GarageSnapshot = Pick<GarageData, GarageCollection>;
 export type FamilyCard = Pick<Vehicle, "id" | "name" | "make" | "model">;
-export type FamilyList = { canInvite: boolean; vehicles: FamilyCard[] };
+export type FamilyList = { vehicles: FamilyCard[] };
 export type FamilyView = { garage: GarageSnapshot; version: string };
 export type VehicleView = GarageSnapshot & { guest?: true };
 
@@ -119,7 +119,7 @@ export const api = {
   family: () => request<FamilyList>("GET", "/api/family"),
   createFamilyInvite: (vehicleId: ID) => request<{ token: string }>("POST", "/api/family/invites", { vehicleId }),
   previewFamilyInvite: (token: string) =>
-    request<{ vehicle: Omit<FamilyCard, "id">; eligible: boolean }>("POST", "/api/family/preview", { token }),
+    request<{ vehicle: Omit<FamilyCard, "id"> }>("POST", "/api/family/preview", { token }),
   acceptFamilyInvite: (token: string) => request<{ id: ID }>("POST", "/api/family/accept", { token }),
   revokeFamilyAccess: (vehicleId: ID) => request<void>("POST", "/api/family/revoke", { vehicleId }),
   familyVehicle: (id: ID) => request<FamilyView>("GET", `/api/family/vehicles/${encodeURIComponent(id)}`),

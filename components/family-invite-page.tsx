@@ -44,7 +44,7 @@ export default function FamilyInvitePage() {
 
 function Invitation({ token, close }: { token: string; close: () => void }) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof api.previewFamilyInvite>>>();
-  const [error, setError] = useState<"invalid" | "plan" | "failed">();
+  const [error, setError] = useState<"invalid" | "failed">();
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const text = useFamilyText();
@@ -69,8 +69,7 @@ function Invitation({ token, close }: { token: string; close: () => void }) {
       rememberFamilyInvite(null);
       router.replace(`/car/?family=${id}`);
     } catch (error) {
-      setError(error instanceof ApiError && error.status === 403 ? "plan" :
-        error instanceof ApiError && error.status === 404 ? "invalid" : "failed");
+      setError(error instanceof ApiError && error.status === 404 ? "invalid" : "failed");
     } finally {
       setBusy(false);
     }
@@ -83,8 +82,7 @@ function Invitation({ token, close }: { token: string; close: () => void }) {
         <>
           <div className={styles.miniCard}><FamilyCarSummary vehicle={preview.vehicle} /></div>
           <p>{text.inviteDescription}</p>
-          {!preview.eligible && <p>{text.plan}</p>}
-          <button type="button" className={garage.primaryBtn} disabled={busy || !preview.eligible || error === "invalid"} onClick={accept}>{text.accept}</button>
+          <button type="button" className={garage.primaryBtn} disabled={busy || error === "invalid"} onClick={accept}>{text.accept}</button>
         </>
       )}
       {error && <p role="alert">{text[error]}</p>}

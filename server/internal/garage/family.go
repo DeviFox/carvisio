@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-var errFamilyPlan = errors.New("family access requires an active plan")
 var errFamilyScope = errors.New("changes outside the shared vehicle")
 
 func lockGarage(ctx context.Context, tx pgx.Tx, owner string) error {
@@ -68,8 +67,6 @@ func (h *Handler) familyError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpx.Error(w, http.StatusNotFound, "family access not found")
-	case errors.Is(err, errFamilyPlan):
-		httpx.Error(w, http.StatusForbidden, errFamilyPlan.Error())
 	case errors.Is(err, errFamilyScope):
 		httpx.Error(w, http.StatusBadRequest, errFamilyScope.Error())
 	case errors.Is(err, ErrConflict), errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolation:
@@ -81,18 +78,10 @@ func (h *Handler) familyError(w http.ResponseWriter, err error) {
 
 func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 	ctx, user := r.Context(), auth.UserFrom(r.Context())
-	var canInvite bool
-	err := h.store.db.QueryRow(ctx, `
-		SELECT coalesce((SELECT can_invite FROM family_entitlements WHERE user_id = $1), false)`, user.ID).Scan(&canInvite)
-	if err != nil {
-		h.familyError(w, err)
-		return
-	}
 	rows, err := h.store.db.Query(ctx, `
 		SELECT a.id, v.name, v.make, v.model
 		FROM family_vehicle_access a
 		JOIN vehicles v ON (v.user_id, v.id) = (a.owner_id, a.vehicle_id)
-		JOIN family_entitlements e ON e.user_id = a.member_id AND e.access_until > now()
 		WHERE a.member_id = $1 ORDER BY v.name, a.id`, user.ID)
 	if err != nil {
 		h.familyError(w, err)
@@ -108,9 +97,8 @@ func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, struct {
-		CanInvite bool         `json:"canInvite"`
-		Vehicles  []familyCard `json:"vehicles"`
-	}{canInvite, emptyIfNil(vehicles)})
+		Vehicles []familyCard `json:"vehicles"`
+	}{emptyIfNil(vehicles)})
 }
 
 func readFamilyVehicleID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -147,7 +135,6 @@ func (h *Handler) familyCreateInvite(w http.ResponseWriter, r *http.Request) {
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO family_vehicle_invites (token_hash, owner_id, vehicle_id)
 			SELECT $1, v.user_id, v.id FROM vehicles v
-			JOIN family_entitlements e ON e.user_id = v.user_id AND e.can_invite
 			WHERE (v.user_id, v.id) = ($2, $3)`, hash[:], user.ID, id)
 		if err == nil && tag.RowsAffected() == 0 {
 			return pgx.ErrNoRows
@@ -184,25 +171,21 @@ func (h *Handler) familyPreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var card familyCard
-	var eligible bool
 	err := h.store.db.QueryRow(r.Context(), `
-		SELECT v.name, v.make, v.model, EXISTS (
-			SELECT 1 FROM family_entitlements e WHERE e.user_id = $2 AND e.access_until > now()
-		)
+		SELECT v.name, v.make, v.model
 		FROM family_vehicle_invites i
 		JOIN vehicles v ON (v.user_id, v.id) = (i.owner_id, i.vehicle_id)
 		LEFT JOIN family_vehicle_access a ON a.id = i.access_id
 		WHERE i.token_hash = $1 AND i.expires_at > now() AND i.owner_id <> $2
 		  AND (i.access_id IS NULL OR a.member_id = $2)`, hash, auth.UserFrom(r.Context()).ID).
-		Scan(&card.Name, &card.Make, &card.Model, &eligible)
+		Scan(&card.Name, &card.Make, &card.Model)
 	if err != nil {
 		h.familyError(w, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, struct {
-		Vehicle  familyCard `json:"vehicle"`
-		Eligible bool       `json:"eligible"`
-	}{card, eligible})
+		Vehicle familyCard `json:"vehicle"`
+	}{card})
 }
 
 func (h *Handler) familyAccept(w http.ResponseWriter, r *http.Request) {
@@ -228,15 +211,6 @@ func (h *Handler) familyAccept(w http.ResponseWriter, r *http.Request) {
 			WHERE i.token_hash = $1 AND i.expires_at > now() AND i.owner_id <> $2
 			  AND (i.access_id IS NULL OR a.member_id = $2)`, hash, user.ID).Scan(&consumed); err != nil {
 			return err
-		}
-		var active bool
-		if err := tx.QueryRow(ctx, `
-			SELECT EXISTS (SELECT 1 FROM family_entitlements WHERE user_id = $1 AND access_until > now())`,
-			user.ID).Scan(&active); err != nil {
-			return err
-		}
-		if !active {
-			return errFamilyPlan
 		}
 		if consumed != nil {
 			accessID = *consumed
@@ -286,7 +260,6 @@ func (h *Handler) familyRevoke(w http.ResponseWriter, r *http.Request) {
 func familyAccess(ctx context.Context, tx pgx.Tx, member, access string) (owner, vehicle string, err error) {
 	err = tx.QueryRow(ctx, `
 		SELECT a.owner_id, a.vehicle_id FROM family_vehicle_access a
-		JOIN family_entitlements e ON e.user_id = a.member_id AND e.access_until > now()
 		WHERE a.id = $1 AND a.member_id = $2`, access, member).Scan(&owner, &vehicle)
 	return
 }

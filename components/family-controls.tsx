@@ -6,16 +6,17 @@ import { api, type FamilyCard, type FamilyList } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useFamilyText } from "@/lib/family";
 import { flushBeforeLogout } from "@/lib/sync";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
 import dialog from "./dialog.module.css";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
 
-export function useFamilyList(previewOnly = false) {
+function useFamilyList() {
   const userId = useAuth((s) => s.status === "user" ? s.user?.id : undefined);
   const [result, setResult] = useState<{ userId: string; data: FamilyList }>();
   useEffect(() => {
-    if (!userId || (previewOnly && !document.cookie.split(";").some((value) => value.trim() === "family_preview=1"))) return;
+    if (!userId) return;
     let active = true;
     let generation = 0;
     const load = () => {
@@ -32,7 +33,7 @@ export function useFamilyList(previewOnly = false) {
       active = false;
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [userId, previewOnly]);
+  }, [userId]);
   return userId && result?.userId === userId ? result.data : undefined;
 }
 
@@ -84,14 +85,18 @@ export function FamilyDialog({ title, onClose, children }: { title: string; onCl
 }
 
 export function FamilyShare({ vehicleId }: { vehicleId: string }) {
-  const list = useFamilyList(true);
+  const hydrated = useHydrated();
+  const signedIn = useAuth((s) => s.status === "user");
+  const enabled = hydrated && signedIn &&
+    document.cookie.split(";").some((value) => value.trim() === "family_preview=1");
   const [open, setOpen] = useState(false);
   const text = useFamilyText();
-  if (!list?.canInvite) return null;
+  const close = () => setOpen(false);
+  if (!enabled) return null;
   return (
     <>
       <button type="button" className={styles.action} onClick={() => setOpen(true)}>{text.share}</button>
-      {open && <FamilyShareDialog vehicleId={vehicleId} close={() => setOpen(false)} />}
+      {open && <FamilyShareDialog vehicleId={vehicleId} close={close} />}
     </>
   );
 }
