@@ -1,14 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import { ScreenLink as Link } from "./screen-navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { api, type FamilyCard, type FamilyList } from "@/lib/api";
+import { api, type FamilyCard, type FamilyList, type FamilyVehicleCard } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { bodyTypeLabel, formatKm } from "@/lib/compute";
 import { useFamilyText } from "@/lib/family";
+import { VEHICLE_IMAGES } from "@/lib/iso/vehicle-images";
 import { flushBeforeLogout } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
-import { CloseIcon, UsersIcon } from "./icons";
+import { ArrowRightIcon, CloseIcon, UsersIcon } from "./icons";
 import dialog from "./dialog.module.css";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -38,12 +41,17 @@ function useFamilyList() {
   return userId && result?.userId === userId ? result.data : undefined;
 }
 
-export function FamilyCarSummary({ vehicle }: { vehicle: Omit<FamilyCard, "id"> }) {
+function distinctModel(vehicle: Omit<FamilyCard, "id">) {
   const model = [vehicle.make, vehicle.model].filter(Boolean).join(" ");
+  return model.toLowerCase() !== vehicle.name.trim().toLowerCase() ? model : null;
+}
+
+export function FamilyCarSummary({ vehicle }: { vehicle: Omit<FamilyCard, "id"> }) {
+  const model = distinctModel(vehicle);
   return (
     <>
       <strong className={styles.carName}>{vehicle.name}</strong>
-      {model.toLowerCase() !== vehicle.name.trim().toLowerCase() && <span className={styles.model}>{model}</span>}
+      {model && <span className={styles.model}>{model}</span>}
     </>
   );
 }
@@ -57,12 +65,34 @@ export function FamilySection() {
       <h2 id="family-vehicles">{text.section}</h2>
       <div className={garage.grid}>
         {list.vehicles.map((vehicle) => (
-          <Link key={vehicle.id} className={garage.carCard} href={`/car/?family=${vehicle.id}`}>
-            <FamilyCarSummary vehicle={vehicle} />
-          </Link>
+          <SharedVehicleCard key={vehicle.id} vehicle={vehicle} openLabel={text.openLog} />
         ))}
       </div>
     </section>
+  );
+}
+
+function SharedVehicleCard({ vehicle, openLabel }: { vehicle: FamilyVehicleCard; openLabel: string }) {
+  const details = [distinctModel(vehicle), vehicle.year, bodyTypeLabel(vehicle.bodyType)].filter(Boolean).join(" · ");
+  const image = VEHICLE_IMAGES[vehicle.bodyType ?? "other"] ?? VEHICLE_IMAGES.other;
+
+  return (
+    <Link className={garage.carCard} href={`/car/?family=${vehicle.id}`}>
+      <div className={styles.cardOverview}>
+        <div className={garage.carCardMain}>
+          <strong className={`${garage.carName} ${styles.sharedName}`}>{vehicle.name}</strong>
+          {details && <span className={`${garage.carMeta} ${styles.sharedName}`}>{details}</span>}
+          {vehicle.currentMileageKm !== undefined && (
+            <span className={`${garage.carMileage} numeric mono`}>{formatKm(vehicle.currentMileageKm)}</span>
+          )}
+        </div>
+        <Image className={styles.cardIllustration} src={image} alt="" width={1536} height={1024} unoptimized />
+      </div>
+      <div className={`${garage.carCardFooter} ${styles.cardAction}`}>
+        {openLabel}
+        <ArrowRightIcon width={16} height={16} />
+      </div>
+    </Link>
   );
 }
 

@@ -32,6 +32,13 @@ type familyCard struct {
 	Model string `json:"model"`
 }
 
+type familyVehicleCard struct {
+	familyCard
+	Year             *int    `json:"year,omitempty"`
+	BodyType         *string `json:"bodyType,omitempty"`
+	CurrentMileageKm *Km     `json:"currentMileageKm,omitempty"`
+}
+
 type familyView struct {
 	Garage  Garage `json:"garage"`
 	Version string `json:"version"`
@@ -80,7 +87,7 @@ func (h *Handler) familyError(w http.ResponseWriter, err error) {
 func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 	ctx, user := r.Context(), auth.UserFrom(r.Context())
 	rows, err := h.store.db.Query(ctx, `
-		SELECT a.id, v.name, v.make, v.model
+		SELECT a.id, v.name, v.make, v.model, v.year, v.body_type, v.current_mileage_km
 		FROM family_vehicle_access a
 		JOIN vehicles v ON (v.user_id, v.id) = (a.owner_id, a.vehicle_id)
 		WHERE a.member_id = $1 ORDER BY v.name, a.id`, user.ID)
@@ -88,9 +95,9 @@ func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 		h.familyError(w, err)
 		return
 	}
-	vehicles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (familyCard, error) {
-		var card familyCard
-		err := row.Scan(&card.ID, &card.Name, &card.Make, &card.Model)
+	vehicles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (familyVehicleCard, error) {
+		var card familyVehicleCard
+		err := row.Scan(&card.ID, &card.Name, &card.Make, &card.Model, &card.Year, &card.BodyType, &card.CurrentMileageKm)
 		return card, err
 	})
 	if err != nil {
@@ -98,7 +105,7 @@ func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, struct {
-		Vehicles []familyCard `json:"vehicles"`
+		Vehicles []familyVehicleCard `json:"vehicles"`
 	}{emptyIfNil(vehicles)})
 }
 

@@ -38,7 +38,8 @@ export type GarageCollection =
   | "reminders";
 export type GarageSnapshot = Pick<GarageData, GarageCollection>;
 export type FamilyCard = Pick<Vehicle, "id" | "name" | "make" | "model">;
-export type FamilyList = { vehicles: FamilyCard[] };
+export type FamilyVehicleCard = FamilyCard & Pick<Vehicle, "year" | "bodyType" | "currentMileageKm">;
+export type FamilyList = { vehicles: FamilyVehicleCard[] };
 export type FamilyView = { garage: GarageSnapshot; version: string };
 export type VehicleView = GarageSnapshot & { guest?: true };
 

@@ -3,6 +3,41 @@
 .carName { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .model { color: var(--muted); overflow-wrap: anywhere; }
 
+.cardOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(42%, 132px);
+  align-items: center;
+  gap: 12px;
+}
+
+.sharedName { overflow-wrap: anywhere; }
+
+.cardIllustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.cardAction {
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.cardAction svg {
+  flex: none;
+  color: var(--muted);
+}
+
+a:hover > .cardAction,
+a:hover > .cardAction svg,
+a:focus-visible > .cardAction,
+a:focus-visible > .cardAction svg {
+  color: var(--accent);
+}
+
 .miniCard {
   display: grid;
   gap: 4px;
