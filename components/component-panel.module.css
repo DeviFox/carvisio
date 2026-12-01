@@ -92,8 +92,7 @@
 /* The overrun reads in the same danger ink as in the ledger row. */
 .summaryOver { color: var(--danger-ink); font-weight: 500; }
 
-.meter { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
-.pct { font-size: var(--fs-xl); font-weight: 700; color: var(--ink); letter-spacing: -0.02em; line-height: 1; }
+.resourceUsed { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
 .bar {
   height: 8px;
   background: color-mix(in srgb, var(--line) 60%, transparent);
@@ -111,7 +110,6 @@
 .fill-ok { background: var(--ok); }
 .fill-attention { background: var(--warn); }
 .fill-critical { background: var(--danger); }
-.fill-unknown { background: var(--line-dash); }
 
 .hint { font-size: var(--fs-xs); color: var(--muted); }
 .empty { font-size: var(--fs-sm); color: var(--muted); }

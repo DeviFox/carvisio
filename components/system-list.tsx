@@ -6,8 +6,8 @@ import { PositionBadge } from "./position-picker";
 import { ChevronDownIcon, PlusIcon } from "./icons";
 import {
   formatKm,
-  formatRatioPercent,
   resourceSummary,
+  resourceUsage,
   type ComponentStatus,
   type ResourceSignal,
   type StatusLabel,
@@ -38,34 +38,17 @@ export function systemStatusWord(label: StatusLabel): string {
 // The system's pill speaks the same word as the parts behind it: when every
 // part at the system's state says it the same way ("Просрочено"), so does
 // the system. Mixed causes fall back to the generic word.
-export function systemStatusText(label: StatusLabel, rows: ComponentRow[]): string {
-  const texts = new Set(rows.filter((r) => r.status.label === label).map((r) => r.status.text));
-  return texts.size === 1 ? [...texts][0] : systemStatusWord(label);
+export function SystemStatusPill({ label, rows }: Pick<SystemGroup, "label" | "rows">) {
+  if (label === "unknown") return null;
+
+  const texts = new Set(rows.filter((row) => row.status.label === label).map((row) => row.status.text));
+  const text = texts.size === 1 ? [...texts][0] : systemStatusWord(label);
+  return <StatusPill label={label} text={text} size="sm" />;
 }
 
-// What a collapsed system says besides its count: problems first, then gaps.
-export function countLine(rows: ComponentRow[]): string {
+export function countLine(count: number): string {
   const t = tr().car;
-  if (rows.length === 0) return t.noComponents;
-  const n = (label: StatusLabel) => rows.filter((r) => r.status.label === label).length;
-  // Overdue by the forecast and critical by an inspection are different facts.
-  const overdue = rows.filter((r) => r.status.label === "critical" && r.status.reason === "computed").length;
-  const critical = n("critical") - overdue;
-  // Likewise "running low" by the forecast vs "needs attention" by an inspection.
-  const soon = rows.filter((r) => r.status.label === "attention" && r.status.reason === "computed").length;
-  const attention = n("attention") - soon;
-  const unknown = n("unknown");
-  // The messages keep each count with its word (no-break space) when the line wraps.
-  return [
-    t.components(rows.length),
-    overdue ? t.countOverdue(overdue) : null,
-    critical ? t.countCritical(critical) : null,
-    soon ? t.countSoon(soon) : null,
-    attention ? t.countAttention(attention) : null,
-    unknown && unknown < rows.length ? t.countUnknown(unknown) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  return count === 0 ? t.noComponents : t.components(count);
 }
 
 type Props = {
@@ -114,10 +97,10 @@ export default function SystemList({
                 </span>
                 <span className={s.systemTitle}>
                   <span className={s.systemName}>{system.name}</span>
-                  <span className={`${s.systemCount} numeric`}>{countLine(rows)}</span>
+                  <span className={`${s.systemCount} numeric`}>{countLine(rows.length)}</span>
                 </span>
                 <span className={s.pillCell}>
-                  <StatusPill label={label} text={systemStatusText(label, rows)} size="sm" />
+                  <SystemStatusPill label={label} rows={rows} />
                 </span>
                 <ChevronDownIcon className={s.chevron} />
               </button>
@@ -166,17 +149,17 @@ export function ComponentLine({
   onOpen: () => void;
 }) {
   const { component, part, resource, status } = row;
-  // Everything about the resource sits under its bar; the bar itself has a
-  // fixed width and start, so text of any length never moves it.
+  const t = tr().car;
+  const usage = resourceUsage(resource);
+  const usedText = usage && !usage.pastDue ? t.resourceUsed(usage.percent) : null;
   const summary =
     resourceSummary(resource) ??
     (resource.kind === "unknown" && resource.reason === "no_expected_life"
-      ? tr().car.lifeNotSetLower
-      : tr().car.noDataToCompute);
-  const over = resource.kind === "known" && resource.overdue;
+      ? t.lifeNotSetLower
+      : t.noDataToCompute);
   const installed =
     part?.installedAtMileageKm !== undefined
-      ? tr().car.installedAt(formatKm(part.installedAtMileageKm))
+      ? t.installedAt(formatKm(part.installedAtMileageKm))
       : null;
   return (
     <li id={`component-${component.id}`} className={s.compItem}>
@@ -189,26 +172,26 @@ export function ComponentLine({
         {installed ? <div className={`${s.compMeta} numeric`}>{installed}</div> : null}
       </div>
       <div className={s.resource}>
-        {/* Past the life the bar is not empty (that's "no data") but used up
-            and then some: a full hatched danger track, and no "0%". */}
-        <div className={`${s.resourceBar} ${over ? s.resourceOver : ""}`} aria-hidden="true">
-          {resource.kind === "known" && !over ? (
-            <div
-              className={`${s.resourceFill} ${s[`rf-${status.label}`]}`}
-              style={{ width: `${Math.round(resource.ratio * 100)}%` }}
-            />
-          ) : null}
-        </div>
+        {usage ? (
+          <div className={`${s.resourceBar} ${usage.pastDue ? s.resourceOver : ""}`} aria-hidden="true">
+            {usage.pastDue ? null : (
+              <div
+                className={`${s.resourceFill} ${s[`rf-${usage.label}`]}`}
+                style={{ width: `${usage.percent}%` }}
+              />
+            )}
+          </div>
+        ) : null}
         <div className={`${s.resourceText} numeric`}>
-          {resource.kind === "known" && !over ? (
-            <span className={`${s.resourcePct} mono`}>{formatRatioPercent(resource.ratio)}</span>
-          ) : null}
-          <span className={over ? s.metaOver : undefined}>{summary}</span>
+          {usedText ? <span className={s.resourcePct}>{usedText}</span> : null}
+          <span className={usage?.label === "critical" ? s.metaOver : undefined}>{summary}</span>
         </div>
       </div>
-      <div className={s.compPill}>
-        <StatusPill label={status.label} text={status.text} size="sm" />
-      </div>
+      {status.label !== "unknown" ? (
+        <div className={s.compPill}>
+          <StatusPill label={status.label} text={status.text} size="sm" />
+        </div>
+      ) : null}
       </button>
     </li>
   );

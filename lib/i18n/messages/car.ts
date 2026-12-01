@@ -29,12 +29,6 @@ const ru = {
   noComponents: "нет компонентов",
   components: (n: number) =>
     `${n} ${plural(n, { one: "компонент", few: "компонента", many: "компонентов", other: "компонента" })}`,
-  countOverdue: (n: number) => `${n} просрочено`,
-  countCritical: (n: number) => `${n} критично`,
-  countSoon: (n: number) => `${n} скоро замена`,
-  countAttention: (n: number) =>
-    `${n} ${plural(n, { one: "требует", few: "требуют", many: "требуют", other: "требуют" })} внимания`,
-  countUnknown: (n: number) => `${n} без данных`,
   lifeNotSetLower: "срок службы не задан",
   noDataToCompute: "нет данных для расчёта",
   installedAt: (km: string) => `установлено на ${km}`,
@@ -50,7 +44,7 @@ const ru = {
 
   // Component sheet
   serviceLife: "Срок службы",
-  forecastHint: "Прогноз по пробегу и времени с установки, а не замер износа.",
+  resourceUsed: (percent: number) => `Использовано ${percent}% ресурса`,
   lifeMissing: "Срок службы не задан. Укажите его, чтобы считать остаток.",
   carMileageMissing: "Не указан текущий пробег автомобиля. Укажите его, чтобы считать остаток.",
   installUnknown: "Неизвестно, когда установлена текущая деталь.",
@@ -137,11 +131,6 @@ const en: CarMessages = {
   addComponent: "Add component",
   noComponents: "no components",
   components: (n) => `${n} ${plural(n, { one: "component", other: "components" })}`,
-  countOverdue: (n) => `${n} overdue`,
-  countCritical: (n) => `${n} critical`,
-  countSoon: (n) => `${n} due soon`,
-  countAttention: (n) => `${n} ${plural(n, { one: "needs", other: "need" })} attention`,
-  countUnknown: (n) => `${n} no data`,
   lifeNotSetLower: "no service life set",
   noDataToCompute: "not enough data",
   installedAt: (km) => `installed at ${km}`,
@@ -155,7 +144,7 @@ const en: CarMessages = {
   recentWork: "Recent work",
 
   serviceLife: "Service life",
-  forecastHint: "A forecast from mileage and time since install, not a wear measurement.",
+  resourceUsed: (percent) => `${percent}% of service life used`,
   lifeMissing: "No service life set. Set it to calculate what's left.",
   carMileageMissing: "The car's current mileage isn't set. Set it to calculate what's left.",
   installUnknown: "It's not known when the current part was installed.",

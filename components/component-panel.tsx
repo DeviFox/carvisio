@@ -16,8 +16,8 @@ import {
   formatDuration,
   formatKm,
   formatMoney,
-  formatRatioPercent,
   resourceSummary,
+  resourceUsage,
   sortEventsByDateDesc,
   statusFromCondition,
 } from "@/lib/compute";
@@ -65,6 +65,7 @@ export default function ComponentPanel({
   }, [confirmingDelete]);
 
   const { component, system, part, resource, status } = row;
+  const usage = resourceUsage(resource);
   const history = sortEventsByDateDesc(events.filter((e) => e.componentIds.includes(component.id)));
   const inspectionStatus = inspection ? statusFromCondition(inspection.condition) : null;
   // What a first record for this component naturally is.
@@ -103,33 +104,30 @@ export default function ComponentPanel({
         </header>
 
         <section className={s.section} aria-label={t.car.serviceLife}>
-          <div className={s.statusRow}>
-            <StatusPill label={status.label} text={status.text} />
-            {resource.kind === "known" ? (
-              <span className={`${s.summary} ${resource.overdue ? s.summaryOver : ""} numeric`}>
-                {resourceSummary(resource)}
-              </span>
-            ) : null}
-          </div>
+          {status.label !== "unknown" || resource.kind === "known" ? (
+            <div className={s.statusRow}>
+              {status.label !== "unknown" ? <StatusPill label={status.label} text={status.text} /> : null}
+              {resource.kind === "known" ? (
+                <span className={`${s.summary} ${resource.overdue ? s.summaryOver : ""} numeric`}>
+                  {resourceSummary(resource)}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
-          {resource.kind === "known" ? (
+          {usage ? (
             <>
-              {/* Past the life: the overrun above already says how far; the
-                  bar is the whole track, hatched, and there is no "0%". */}
-              {resource.overdue ? (
-                <div className={`${s.bar} ${s.barOver}`} aria-hidden="true" />
-              ) : (
-                <div className={s.meter}>
-                  <span className={`${s.pct} mono numeric`}>{formatRatioPercent(resource.ratio)}</span>
-                  <div className={s.bar} aria-hidden="true">
-                    <div
-                      className={`${s.fill} ${s[`fill-${status.label}`]}`}
-                      style={{ width: `${Math.round(resource.ratio * 100)}%` }}
-                    />
-                  </div>
-                </div>
+              <div className={`${s.bar} ${usage.pastDue ? s.barOver : ""}`} aria-hidden="true">
+                {usage.pastDue ? null : (
+                  <div
+                    className={`${s.fill} ${s[`fill-${usage.label}`]}`}
+                    style={{ width: `${usage.percent}%` }}
+                  />
+                )}
+              </div>
+              {usage.pastDue ? null : (
+                <p className={`${s.resourceUsed} numeric`}>{t.car.resourceUsed(usage.percent)}</p>
               )}
-              <p className={s.hint}>{t.car.forecastHint}</p>
             </>
           ) : (
             <p className={s.empty}>

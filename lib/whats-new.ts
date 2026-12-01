@@ -10,6 +10,21 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "part-resource-indicator",
+    publishedAt: "2026-12-01T09:37:27Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Обновили индикатор ресурса деталей",
+        description: "Полоска заполняется по мере расхода ресурса. Рядом видно, сколько ещё осталось по пробегу или времени. Просроченное обслуживание отмечает красная штриховка.",
+      },
+      en: {
+        title: "Updated part service life indicator",
+        description: "The bar fills as the part uses up its service life. The label shows how much mileage or time is left. Red stripes show when service is overdue.",
+      },
+    },
+  },
+  {
     id: "whats-new",
     publishedAt: "2026-12-01T01:03:24Z",
     audience: "everyone",

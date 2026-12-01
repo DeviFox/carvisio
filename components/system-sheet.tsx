@@ -4,9 +4,8 @@ import { useId, useRef } from "react";
 import s from "./system-sheet.module.css";
 import d from "./dialog.module.css";
 import l from "./car-ledger.module.css";
-import StatusPill from "./status-pill";
 import { CloseIcon, PlusIcon } from "./icons";
-import { ComponentLine, countLine, systemIcon, systemStatusText, type SystemGroup } from "./system-list";
+import { ComponentLine, SystemStatusPill, countLine, systemIcon, type SystemGroup } from "./system-list";
 import { useModal } from "@/lib/use-modal";
 import { useT } from "@/lib/i18n/react";
 
@@ -45,8 +44,8 @@ export default function SystemSheet({ group, onClose, onOpenComponent, onAddComp
             <h2 className={s.title} id={titleId}>{system.name}</h2>
             {/* Under the name, not beside it: the name keeps the full width. */}
             <div className={s.meta}>
-              <StatusPill label={label} text={systemStatusText(label, rows)} size="sm" />
-              <span className={`${s.count} numeric`}>{countLine(rows)}</span>
+              <SystemStatusPill label={label} rows={rows} />
+              <span className={`${s.count} numeric`}>{countLine(rows.length)}</span>
             </div>
           </div>
           <button type="button" className={d.close} onClick={close} aria-label={t.common.close}>

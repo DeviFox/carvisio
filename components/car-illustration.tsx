@@ -70,6 +70,7 @@ function ZonePaths({ id, polygons, inset, lit, handlers }: {
   lit: boolean;
   handlers: React.DOMAttributes<SVGPathElement>;
 }) {
+  const clipId = useId();
   const { target, outline } = useMemo(() => ({
     target: polygons.map(polyPathOf).join(" "),
     outline: polygons.map((polygon) => roundedZonePathOf(polygon, inset)).join(" "),
@@ -77,10 +78,16 @@ function ZonePaths({ id, polygons, inset, lit, handlers }: {
 
   return (
     <g data-zone={id}>
+      <defs>
+        <clipPath id={clipId}>
+          <path d={outline} clipRule="evenodd" />
+        </clipPath>
+      </defs>
       <path className={styles.zoneTarget} d={target} {...handlers} />
       <path
         className={styles.zone}
         d={outline}
+        clipPath={`url("#${clipId}")`}
         data-lit={lit ? "" : undefined}
         vectorEffect="non-scaling-stroke"
       />

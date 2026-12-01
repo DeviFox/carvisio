@@ -348,8 +348,14 @@ export function formatKm(n: number): string {
   return tr().common.km(formatNumber(n));
 }
 
-export function formatRatioPercent(ratio: number): string {
-  return `${Math.round(ratio * 100)}%`;
+export function resourceUsage(resource: ResourceSignal) {
+  if (resource.kind !== "known") return null;
+
+  const pastDue = (resource.overKm ?? 0) > 0 || (resource.overDays ?? 0) > 0;
+  const used = 1 - resource.ratio;
+  const percent = resource.overdue ? 100 : Math.min(99, Math.round(used * 100));
+  const label = resource.overdue ? "critical" : used >= 0.75 ? "attention" : "ok";
+  return { percent, label, pastDue };
 }
 
 const CURRENCY_SIGN: Record<string, string> = { RUB: "₽", USD: "$", EUR: "€", KZT: "₸", UAH: "₴", BYN: "Br" };
