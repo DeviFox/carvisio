@@ -99,10 +99,8 @@ export default function CarIllustration(props: Props) {
   return raster ? <RasterCarIllustration {...props} raster={raster} /> : <VectorCarIllustration {...props} />;
 }
 
-// A body type with a picture: the picture is an <img>, the zones are an SVG
-// in the picture's own pixels, and the dots and the label are HTML on top,
-// placed in percent. They keep their real size and shape at any width,
-// where SVG text and circles would be stretched with the picture.
+// The picture and zones share the picture's pixel coordinates. The HTML
+// dots and labels keep their size at any width.
 function RasterCarIllustration({
   raster,
   activeZone = null,
@@ -111,9 +109,12 @@ function RasterCarIllustration({
   onZoneClick,
 }: Props & { raster: RasterCar }) {
   const titleId = useId();
+  const edgeFilterId = `${titleId}-edge`;
   const t = useT();
   const { hovered, handlersFor } = useZoneHandlers(onZoneClick);
   const { crop } = raster;
+  const edgeTrim = raster.darkEdgeTrim;
+  const viewBox = `${crop.x} ${crop.y} ${crop.w} ${crop.h}`;
   const at = ([x, y]: Flat) => ({
     left: `${((x - crop.x) / crop.w) * 100}%`,
     top: `${((y - crop.y) / crop.h) * 100}%`,
@@ -130,23 +131,26 @@ function RasterCarIllustration({
       style={{ "--car-ratio": `${crop.w} / ${crop.h}`, "--car-aspect": crop.w / crop.h } as React.CSSProperties}
     >
       {/* Only the picture is cropped; the label may pass the box's edge. */}
-      <div className={styles.pictureClip}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimizer */}
-        <img
+      <svg className={styles.pictureClip} viewBox={viewBox} aria-hidden="true" focusable="false">
+        {edgeTrim && (
+          <defs>
+            <filter id={edgeFilterId}>
+              <feMorphology in="SourceAlpha" operator="erode" radius={edgeTrim} result="trimmedAlpha" />
+              <feComposite in="SourceGraphic" in2="trimmedAlpha" operator="in" />
+            </filter>
+          </defs>
+        )}
+        <image
           className={styles.picture}
-          src={raster.src}
-          alt=""
-          decoding="async"
-          style={{
-            width: `${(raster.width / crop.w) * 100}%`,
-            left: `${(-crop.x / crop.w) * 100}%`,
-            top: `${(-crop.y / crop.h) * 100}%`,
-          }}
+          href={raster.src}
+          width={raster.width}
+          height={raster.height}
+          style={edgeTrim ? { "--car-dark-filter": `url("#${edgeFilterId}")` } as React.CSSProperties : undefined}
         />
-      </div>
+      </svg>
       <svg
         className={styles.rasterZones}
-        viewBox={`${crop.x} ${crop.y} ${crop.w} ${crop.h}`}
+        viewBox={viewBox}
         role="img"
         aria-labelledby={titleId}
         focusable="false"

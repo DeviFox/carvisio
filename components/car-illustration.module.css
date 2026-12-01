@@ -113,16 +113,13 @@
 .pictureClip {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   pointer-events: none;
 }
-/* The pictures are cut out with an alpha ground shadow in slate ink, so they
-   sit on any card in either theme as they are; no blend mode. */
-.picture {
-  position: absolute;
-  max-width: none;
-  height: auto;
-  pointer-events: none;
+:global(:root[data-theme="dark"]) .picture {
+  filter: var(--car-dark-filter, none);
 }
 .rasterZones {
   position: absolute;
