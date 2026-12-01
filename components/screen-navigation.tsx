@@ -55,11 +55,13 @@ function PendingLink() {
   return null;
 }
 
-export function ScreenLink({ children, ...props }: Omit<ComponentProps<typeof Link>, "legacyBehavior">) {
+export function ScreenLink({ children, loadingIndicator = "navigation", ...props }: Omit<ComponentProps<typeof Link>, "legacyBehavior"> & {
+  loadingIndicator?: "navigation" | "page";
+}) {
   return (
     <Link {...props}>
       {children}
-      <PendingLink />
+      {loadingIndicator === "navigation" && <PendingLink />}
     </Link>
   );
 }
