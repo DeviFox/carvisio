@@ -257,7 +257,19 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 10%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 8%, transparent);
   transform: translateY(-1px);
 }
-.carCardMain { display: flex; flex-direction: column; gap: 4px; }
+.carCardOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(42%, 132px);
+  align-items: center;
+  gap: 12px;
+}
+.carCardMain { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.carCardIllustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
 .carName {
   font-weight: 600;
   font-size: var(--fs-md);

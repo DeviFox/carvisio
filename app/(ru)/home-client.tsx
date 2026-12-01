@@ -3,6 +3,7 @@
 import BrandMark from "@/components/brand-mark";
 import { FamilySection } from "@/components/family-controls";
 import GarageLoader from "@/components/garage-loader";
+import VehicleCardOverview from "@/components/vehicle-card-overview";
 import { useEffect, useRef, useState } from "react";
 import { useScreenRouter } from "@/components/screen-navigation";
 import styles from "@/app/page.module.css";
@@ -190,7 +191,7 @@ export default function HomeClient() {
                           className={styles.carCard}
                           onClick={() => router.push(`/car?id=${encodeURIComponent(v.id)}`)}
                         >
-                          <div className={styles.carCardMain}>
+                          <VehicleCardOverview bodyType={v.bodyType}>
                             <div className={styles.carName}>{v.name}</div>
                             <div className={styles.carMeta}>
                               {[v.year, v.fuelType && fuelLabel(v.fuelType), v.engine]
@@ -202,7 +203,7 @@ export default function HomeClient() {
                             ) : (
                               <div className={styles.carMileageMissing}>{t.garage.mileageMissing}</div>
                             )}
-                          </div>
+                          </VehicleCardOverview>
                           {/* The car's state, not its bookkeeping: worst status, then what it is about. */}
                           <div className={styles.carCardFooter}>
                             <StatusPill label={health.label} text={health.text ?? systemStatusWord(health.label)} size="sm" />

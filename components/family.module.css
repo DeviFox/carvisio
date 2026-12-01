@@ -3,22 +3,6 @@
 .carName { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .model { color: var(--muted); overflow-wrap: anywhere; }
 
-.cardOverview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(42%, 132px);
-  align-items: center;
-  gap: 12px;
-}
-
-.sharedName { overflow-wrap: anywhere; }
-
-.cardIllustration {
-  display: block;
-  width: 100%;
-  height: auto;
-  pointer-events: none;
-}
-
 .cardAction {
   justify-content: space-between;
   color: var(--ink);

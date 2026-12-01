@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { ScreenLink as Link } from "./screen-navigation";
+import VehicleCardOverview from "./vehicle-card-overview";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, type FamilyCard, type FamilyList, type FamilyVehicleCard } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { bodyTypeLabel, formatKm } from "@/lib/compute";
 import { useFamilyText } from "@/lib/family";
-import { VEHICLE_IMAGES } from "@/lib/iso/vehicle-images";
 import { flushBeforeLogout } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
@@ -74,20 +73,16 @@ export function FamilySection() {
 
 function SharedVehicleCard({ vehicle, openLabel }: { vehicle: FamilyVehicleCard; openLabel: string }) {
   const details = [distinctModel(vehicle), vehicle.year, bodyTypeLabel(vehicle.bodyType)].filter(Boolean).join(" · ");
-  const image = VEHICLE_IMAGES[vehicle.bodyType ?? "other"] ?? VEHICLE_IMAGES.other;
 
   return (
     <Link className={garage.carCard} href={`/car/?family=${vehicle.id}`}>
-      <div className={styles.cardOverview}>
-        <div className={garage.carCardMain}>
-          <strong className={`${garage.carName} ${styles.sharedName}`}>{vehicle.name}</strong>
-          {details && <span className={`${garage.carMeta} ${styles.sharedName}`}>{details}</span>}
-          {vehicle.currentMileageKm !== undefined && (
-            <span className={`${garage.carMileage} numeric mono`}>{formatKm(vehicle.currentMileageKm)}</span>
-          )}
-        </div>
-        <Image className={styles.cardIllustration} src={image} alt="" width={1536} height={1024} unoptimized />
-      </div>
+      <VehicleCardOverview bodyType={vehicle.bodyType}>
+        <strong className={garage.carName}>{vehicle.name}</strong>
+        {details && <span className={garage.carMeta}>{details}</span>}
+        {vehicle.currentMileageKm !== undefined && (
+          <span className={`${garage.carMileage} numeric mono`}>{formatKm(vehicle.currentMileageKm)}</span>
+        )}
+      </VehicleCardOverview>
       <div className={`${garage.carCardFooter} ${styles.cardAction}`}>
         {openLabel}
         <ArrowRightIcon width={16} height={16} />

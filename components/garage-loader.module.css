@@ -32,6 +32,11 @@
   margin: 0;
 }
 
+/* A screen can start loading before the router has cleared its pending state. */
+:global(body):has(.screen) .navigation {
+  display: none;
+}
+
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
   .navigation {
     top: 50%;
