@@ -1,16 +1,17 @@
 "use client";
 
 import { ScreenLink as Link } from "./screen-navigation";
+import VehicleCardHealth from "./vehicle-card-health";
 import VehicleCardOverview from "./vehicle-card-overview";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, type FamilyCard, type FamilyList, type FamilyVehicleCard } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { bodyTypeLabel, formatKm } from "@/lib/compute";
+import { bodyTypeLabel, formatKm, summarizeVehicleHealth } from "@/lib/compute";
 import { useFamilyText } from "@/lib/family";
 import { flushBeforeLogout } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
-import { ArrowRightIcon, CloseIcon, UsersIcon } from "./icons";
+import { CloseIcon, UsersIcon } from "./icons";
 import dialog from "./dialog.module.css";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -64,18 +65,19 @@ export function FamilySection() {
       <h2 id="family-vehicles">{text.section}</h2>
       <div className={garage.grid}>
         {list.vehicles.map((vehicle) => (
-          <SharedVehicleCard key={vehicle.id} vehicle={vehicle} openLabel={text.openLog} />
+          <SharedVehicleCard key={vehicle.id} vehicle={vehicle} />
         ))}
       </div>
     </section>
   );
 }
 
-function SharedVehicleCard({ vehicle, openLabel }: { vehicle: FamilyVehicleCard; openLabel: string }) {
+function SharedVehicleCard({ vehicle }: { vehicle: FamilyVehicleCard }) {
   const details = [distinctModel(vehicle), vehicle.year, bodyTypeLabel(vehicle.bodyType)].filter(Boolean).join(" · ");
+  const health = vehicle.healthInputs && summarizeVehicleHealth(vehicle, vehicle.healthInputs);
 
   return (
-    <Link className={garage.carCard} href={`/car/?family=${vehicle.id}`}>
+    <Link className={health ? garage.carCard : `${garage.carCard} ${styles.sharedCard}`} href={`/car/?family=${vehicle.id}`}>
       <VehicleCardOverview bodyType={vehicle.bodyType}>
         <strong className={garage.carName}>{vehicle.name}</strong>
         {details && <span className={garage.carMeta}>{details}</span>}
@@ -83,10 +85,7 @@ function SharedVehicleCard({ vehicle, openLabel }: { vehicle: FamilyVehicleCard;
           <span className={`${garage.carMileage} numeric mono`}>{formatKm(vehicle.currentMileageKm)}</span>
         )}
       </VehicleCardOverview>
-      <div className={`${garage.carCardFooter} ${styles.cardAction}`}>
-        {openLabel}
-        <ArrowRightIcon width={16} height={16} />
-      </div>
+      {health && <VehicleCardHealth health={health} />}
     </Link>
   );
 }

@@ -34,9 +34,10 @@ type familyCard struct {
 
 type familyVehicleCard struct {
 	familyCard
-	Year             *int    `json:"year,omitempty"`
-	BodyType         *string `json:"bodyType,omitempty"`
-	CurrentMileageKm *Km     `json:"currentMileageKm,omitempty"`
+	Year             *int            `json:"year,omitempty"`
+	BodyType         *string         `json:"bodyType,omitempty"`
+	CurrentMileageKm *Km             `json:"currentMileageKm,omitempty"`
+	HealthInputs     json.RawMessage `json:"healthInputs"`
 }
 
 type familyView struct {
@@ -87,9 +88,38 @@ func (h *Handler) familyError(w http.ResponseWriter, err error) {
 func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 	ctx, user := r.Context(), auth.UserFrom(r.Context())
 	rows, err := h.store.db.Query(ctx, `
-		SELECT a.id, v.name, v.make, v.model, v.year, v.body_type, v.current_mileage_km
+		SELECT a.id, v.name, v.make, v.model, v.year, v.body_type, v.current_mileage_km, h.inputs
 		FROM family_vehicle_access a
 		JOIN vehicles v ON (v.user_id, v.id) = (a.owner_id, a.vehicle_id)
+		CROSS JOIN LATERAL (
+			SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+				'name', c.name,
+				'condition', i.condition,
+				'part', p.resource
+			)) ORDER BY c.system_id, c.name, c.id), '[]'::jsonb) AS inputs
+			FROM components c
+			LEFT JOIN LATERAL (
+				SELECT jsonb_build_object(
+					'installedAtMileageKm', p.installed_at_mileage_km,
+					'installedAtDate', p.installed_at_date::text,
+					'expectedLifeKm', p.expected_life_km,
+					'expectedLifeDays', p.expected_life_days
+				) AS resource
+				FROM installed_parts p
+				WHERE p.user_id = c.user_id AND p.component_id = c.id
+				  AND p.removed_at_date IS NULL AND COALESCE(p.removed_at_mileage_km, 0) = 0
+				ORDER BY COALESCE(p.installed_at_mileage_km, 0) DESC, p.installed_at_date DESC NULLS LAST, p.id
+				LIMIT 1
+			) p ON true
+			LEFT JOIN LATERAL (
+				SELECT i.condition
+				FROM inspections i
+				WHERE i.user_id = c.user_id AND i.component_id = c.id
+				ORDER BY i.date DESC, i.id
+				LIMIT 1
+			) i ON true
+			WHERE c.user_id = a.owner_id AND c.vehicle_id = a.vehicle_id AND NOT c.is_archived
+		) h
 		WHERE a.member_id = $1 ORDER BY v.name, a.id`, user.ID)
 	if err != nil {
 		h.familyError(w, err)
@@ -97,7 +127,7 @@ func (h *Handler) familyList(w http.ResponseWriter, r *http.Request) {
 	}
 	vehicles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (familyVehicleCard, error) {
 		var card familyVehicleCard
-		err := row.Scan(&card.ID, &card.Name, &card.Make, &card.Model, &card.Year, &card.BodyType, &card.CurrentMileageKm)
+		err := row.Scan(&card.ID, &card.Name, &card.Make, &card.Model, &card.Year, &card.BodyType, &card.CurrentMileageKm, &card.HealthInputs)
 		return card, err
 	})
 	if err != nil {

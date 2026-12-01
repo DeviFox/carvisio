@@ -1,3 +1,4 @@
+import type { VehicleHealthInput } from "./compute";
 import type { GarageData, ID, Vehicle } from "./types";
 
 // Client for the Go API (server/). The API lives on its own domain
@@ -38,7 +39,9 @@ export type GarageCollection =
   | "reminders";
 export type GarageSnapshot = Pick<GarageData, GarageCollection>;
 export type FamilyCard = Pick<Vehicle, "id" | "name" | "make" | "model">;
-export type FamilyVehicleCard = FamilyCard & Pick<Vehicle, "year" | "bodyType" | "currentMileageKm">;
+export type FamilyVehicleCard = FamilyCard & Pick<Vehicle, "year" | "bodyType" | "currentMileageKm"> & {
+  healthInputs?: VehicleHealthInput[];
+};
 export type FamilyList = { vehicles: FamilyVehicleCard[] };
 export type FamilyView = { garage: GarageSnapshot; version: string };
 export type VehicleView = GarageSnapshot & { guest?: true };

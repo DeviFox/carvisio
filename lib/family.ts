@@ -28,7 +28,6 @@ export function afterFamilySignIn() {
 const messages = {
   ru: {
     section: "Машины в семейном доступе",
-    openLog: "Открыть журнал",
     label: "Семейный доступ",
     share: "Поделиться с семьёй",
     shareDescription: "Другой участник сможет добавить машину в свой гараж и вести её журнал. Ссылка действует 7 дней.",
@@ -65,7 +64,6 @@ const messages = {
   },
   en: {
     section: "Shared family vehicles",
-    openLog: "Open maintenance log",
     label: "Family access",
     share: "Share with family",
     shareDescription: "A family member can add this car to their garage and keep its log. The link expires after 7 days.",

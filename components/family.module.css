@@ -3,23 +3,8 @@
 .carName { font-size: var(--fs-md); overflow-wrap: anywhere; }
 .model { color: var(--muted); overflow-wrap: anywhere; }
 
-.cardAction {
-  justify-content: space-between;
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-
-.cardAction svg {
-  flex: none;
-  color: var(--muted);
-}
-
-a:hover > .cardAction,
-a:hover > .cardAction svg,
-a:focus-visible > .cardAction,
-a:focus-visible > .cardAction svg {
-  color: var(--accent);
+.section .sharedCard {
+  justify-content: center;
 }
 
 .miniCard {

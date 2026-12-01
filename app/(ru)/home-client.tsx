@@ -3,6 +3,7 @@
 import BrandMark from "@/components/brand-mark";
 import { FamilySection } from "@/components/family-controls";
 import GarageLoader from "@/components/garage-loader";
+import VehicleCardHealth from "@/components/vehicle-card-health";
 import VehicleCardOverview from "@/components/vehicle-card-overview";
 import { useEffect, useRef, useState } from "react";
 import { useScreenRouter } from "@/components/screen-navigation";
@@ -22,8 +23,6 @@ import { formatKm, fuelLabel, vehicleHealth } from "@/lib/compute";
 import { useT } from "@/lib/i18n/react";
 import { tr } from "@/lib/i18n";
 import { SEED_SYSTEMS } from "@/lib/types";
-import StatusPill from "@/components/status-pill";
-import { systemStatusWord } from "@/components/system-list";
 
 export default function HomeClient() {
   const router = useScreenRouter();
@@ -204,19 +203,7 @@ export default function HomeClient() {
                               <div className={styles.carMileageMissing}>{t.garage.mileageMissing}</div>
                             )}
                           </VehicleCardOverview>
-                          {/* The car's state, not its bookkeeping: worst status, then what it is about. */}
-                          <div className={styles.carCardFooter}>
-                            <StatusPill label={health.label} text={health.text ?? systemStatusWord(health.label)} size="sm" />
-                            <span className={styles.carHealth}>
-                              {health.flagged.length > 0
-                                ? health.flagged.join(", ")
-                                : health.known > 0
-                                  ? t.garage.tracking(health.known)
-                                  : health.total > 0
-                                    ? t.garage.noLifeSet
-                                    : t.garage.addFirstReplacement}
-                            </span>
-                          </div>
+                          <VehicleCardHealth health={health} />
                         </button>
                       );
                     })}

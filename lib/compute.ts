@@ -26,9 +26,12 @@ export type ResourceSignal =
       overdue: boolean;
     };
 
+type ResourcePart = Pick<InstalledPart, "installedAtMileageKm" | "installedAtDate" | "expectedLifeKm" | "expectedLifeDays">;
+type VehicleMileage = Pick<Vehicle, "currentMileageKm">;
+
 export function computeResource(
-  part: InstalledPart | undefined,
-  vehicle: Vehicle,
+  part: ResourcePart | undefined,
+  vehicle: VehicleMileage,
   nowDate: Date = new Date(),
 ): ResourceSignal {
   if (!part) return { kind: "unknown", reason: "no_part" };
@@ -124,7 +127,7 @@ export function statusFromCondition(condition: Condition): ComponentStatus | nul
 
 export function componentStatus(
   resource: ResourceSignal,
-  latestInspection?: ComponentInspection,
+  latestInspection?: Pick<ComponentInspection, "condition">,
 ): ComponentStatus {
   if (latestInspection) {
     const fromInspection = statusFromCondition(latestInspection.condition);
@@ -176,6 +179,12 @@ export type VehicleHealth = {
   total: number;
 };
 
+export type VehicleHealthInput = {
+  name: string;
+  part?: ResourcePart;
+  condition?: Condition;
+};
+
 export function vehicleHealth(
   vehicle: Vehicle,
   components: Component[],
@@ -183,13 +192,26 @@ export function vehicleHealth(
   inspections: ComponentInspection[],
   nowDate: Date = new Date(),
 ): VehicleHealth {
-  const rows = components
+  const inputs = components
     .filter((c) => c.vehicleId === vehicle.id && !c.isArchived)
-    .map((c) => {
-      const resource = computeResource(findActiveInstalledPart(c.id, installedParts), vehicle, nowDate);
-      const status = componentStatus(resource, latestInspectionFor(c.id, inspections));
-      return { name: c.name, label: status.label, text: status.text };
-    });
+    .map((c) => ({
+      name: c.name,
+      part: findActiveInstalledPart(c.id, installedParts),
+      condition: latestInspectionFor(c.id, inspections)?.condition,
+    }));
+  return summarizeVehicleHealth(vehicle, inputs, nowDate);
+}
+
+export function summarizeVehicleHealth(
+  vehicle: VehicleMileage,
+  inputs: VehicleHealthInput[],
+  nowDate: Date = new Date(),
+): VehicleHealth {
+  const rows = inputs.map(({ name, part, condition }) => {
+    const resource = computeResource(part, vehicle, nowDate);
+    const { label, text } = componentStatus(resource, condition && { condition });
+    return { name, label, text };
+  });
   const label = rollupStatus(rows.map((r) => r.label));
   const texts = new Set(rows.filter((r) => r.label === label).map((r) => r.text));
   const flagged = rows
