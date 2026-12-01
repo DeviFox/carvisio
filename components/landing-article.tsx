@@ -1,5 +1,5 @@
-import Link from "next/link";
-import LanguageSwitch from "@/components/language-switch";
+import { ScreenLink as Link } from "./screen-navigation";
+import SettingsMenu from "@/components/settings-menu";
 import { LOCALIZED_PATHS, type Locale } from "@/lib/i18n/core";
 import { seo, type LandingPage } from "@/lib/i18n/messages/seo";
 import { LocaleProvider } from "@/lib/i18n/react";
@@ -48,8 +48,8 @@ export default function LandingArticle({ page, locale }: { page: LandingPage; lo
             <span>carvisio</span>
           </Link>
           <div className={styles.headerActions}>
-            <LanguageSwitch />
             <Link href={garage} className={styles.headerLink}>{s.openGarage}</Link>
+            <SettingsMenu />
           </div>
         </header>
 

@@ -1,0 +1,64 @@
+.label {
+  display: none;
+}
+
+@media (min-width: 821px) {
+  button.trigger {
+    display: inline-flex;
+    width: auto;
+    gap: 6px;
+    align-items: center;
+    padding-inline: 8px;
+  }
+
+  .label {
+    display: inline;
+    font-size: var(--fs-sm);
+  }
+}
+
+.unread {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+.unread svg {
+  color: var(--warn-ink);
+}
+
+.notes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.notes li {
+  display: grid;
+  gap: 4px;
+}
+
+.notes li + li {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.notes time {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.notes h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.notes p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--body);
+  line-height: 1.5;
+}

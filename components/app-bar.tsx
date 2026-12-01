@@ -1,12 +1,12 @@
 "use client";
 
 import BrandMark from "@/components/brand-mark";
-import Link from "next/link";
+import { ScreenLink as Link } from "./screen-navigation";
 import styles from "@/app/page.module.css";
-import { GarageIcon, HelpIcon, MessageIcon, SettingsIcon } from "./icons";
+import { GarageIcon, HelpIcon, MessageIcon } from "./icons";
 import AccountControl from "./account-control";
-import ThemeToggle from "./theme-toggle";
-import LanguageSwitch from "./language-switch";
+import SettingsMenu from "./settings-menu";
+import WhatsNew from "./whats-new";
 import FeedbackHost from "./feedback-dialog";
 import { APP_VERSION, useFeedback } from "@/lib/feedback";
 import { useLocale, useT } from "@/lib/i18n/react";
@@ -17,8 +17,7 @@ type Props = {
   home?: boolean;
   // Opens the "how carvisio works" story.
   onHelp?: () => void;
-  // Auth pages: "Войти" would only point at the page you are on, and the
-  // "скоро" settings gear is noise next to a form. Brand and the way home stay.
+  // Auth pages keep just the way home and appearance settings.
   bare?: boolean;
 };
 
@@ -43,30 +42,20 @@ export default function AppBar({ home, onHelp, bare }: Props) {
         )}
       </nav>
       <div className={styles.appTools}>
+        {bare ? null : <WhatsNew />}
         {onHelp ? (
           <button type="button" className={styles.toolBtn} onClick={onHelp} aria-label={t.garage.howItWorks} title={t.garage.howItWorks}>
             <HelpIcon />
           </button>
         ) : null}
-        {/* Kept on auth pages too: a dark-room visitor should not get a white form. */}
-        <LanguageSwitch />
-        <ThemeToggle />
-        {bare ? null : (
-          <>
-            <AccountControl />
-            <span className={styles.settingsSoon} role="img" aria-label={t.garage.settingsSoon} title={t.garage.settingsSoonTitle}>
-              <SettingsIcon />
-              <span className={styles.soonBadge} aria-hidden="true">{t.garage.soon}</span>
-            </span>
-          </>
-        )}
+        {bare ? null : <AccountControl />}
+        <SettingsMenu />
       </div>
     </div>
   );
 }
 
-// Page footer: the journal article, feedback, the language on phones, the
-// version. It also hosts the feedback dialog, as every screen has a footer.
+// The footer also hosts the feedback dialog.
 export function VersionTag() {
   const t = useT();
   const locale = useLocale();
@@ -83,7 +72,6 @@ export function VersionTag() {
         <MessageIcon width={16} height={16} />
         {t.feedback.link}
       </button>
-      <LanguageSwitch variant="link" />
       <span className={styles.versionNumber}>v{APP_VERSION}</span>
       <FeedbackHost />
     </footer>

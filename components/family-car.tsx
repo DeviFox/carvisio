@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link } from "./screen-navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type FamilyView, type GarageChanges, type GarageCollection, type GarageSnapshot } from "@/lib/api";
 import { useAuth } from "@/lib/auth";

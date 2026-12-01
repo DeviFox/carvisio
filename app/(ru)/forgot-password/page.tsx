@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link } from "@/components/screen-navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import AuthShell, { EmailField, FormError, FormSuccess, SubmitButton } from "@/components/auth-shell";
 import styles from "@/components/auth.module.css";

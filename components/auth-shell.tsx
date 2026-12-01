@@ -1,12 +1,13 @@
 "use client";
 
 import BrandMark from "@/components/brand-mark";
-import Link from "next/link";
+import { ScreenLink as Link } from "./screen-navigation";
 import { ReactNode, forwardRef, useEffect, useId, useRef, useState } from "react";
 import shell from "@/app/page.module.css";
 import form from "./dialog.module.css";
 import styles from "./auth.module.css";
 import AppBar, { VersionTag } from "./app-bar";
+import SettingsMenu from "./settings-menu";
 import { ArrowLeftIcon, CheckIcon, EyeIcon, EyeOffIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
 
@@ -33,6 +34,7 @@ export default function AuthShell({ title, subtitle, aside, children }: ShellPro
           <div className={shell.brandMark} aria-hidden="true"><BrandMark /></div>
           <div className={shell.brandName}>carvisio</div>
         </div>
+        <SettingsMenu />
       </header>
       <AppBar home bare />
 

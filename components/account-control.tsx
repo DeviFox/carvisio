@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link } from "./screen-navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import shell from "@/app/page.module.css";
 import styles from "./account-control.module.css";

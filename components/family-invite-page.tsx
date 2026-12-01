@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { ScreenLink as Link, useScreenRouter } from "./screen-navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,7 +14,7 @@ export default function FamilyInvitePage() {
   const status = useAuth((s) => s.status);
   const userId = useAuth((s) => s.user?.id);
   const [token, setToken] = useState<string | null>();
-  const router = useRouter();
+  const router = useScreenRouter();
   const text = useFamilyText();
 
   useEffect(() => {
@@ -48,7 +47,7 @@ function Invitation({ token, close }: { token: string; close: () => void }) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const text = useFamilyText();
-  const router = useRouter();
+  const router = useScreenRouter();
 
   useEffect(() => {
     let active = true;

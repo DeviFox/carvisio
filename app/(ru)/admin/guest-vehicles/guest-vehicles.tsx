@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link } from "@/components/screen-navigation";
 import { useEffect, useState } from "react";
 import shell from "@/app/page.module.css";
 import AccountControl from "@/components/account-control";
-import ThemeToggle from "@/components/theme-toggle";
+import SettingsMenu from "@/components/settings-menu";
 import { api, ApiError, type GuestVehiclePage } from "@/lib/api";
 import { commonAuthError, useAuth } from "@/lib/auth";
 import { bodyTypeLabel, formatKm, fuelLabel } from "@/lib/compute";
@@ -47,8 +47,8 @@ export default function GuestVehicles() {
         <div className={styles.top}>
           <Link href="/">{t.garage.toGarage}</Link>
           <div className={styles.actions}>
-            <ThemeToggle />
             <AccountControl />
+            <SettingsMenu />
           </div>
         </div>
         {status === "unknown" && <p role="status">{m.loading}</p>}

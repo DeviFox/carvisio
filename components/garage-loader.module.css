@@ -9,6 +9,33 @@
   color: var(--ink);
 }
 
+.navigation {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card-raised);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  visibility: hidden;
+  animation: showNavigationLoader 0s 200ms forwards;
+}
+
+.navigation .dial {
+  width: 36px;
+  margin: 0;
+}
+
+@keyframes showNavigationLoader {
+  to { visibility: visible; }
+}
+
 .dial {
   width: clamp(76px, 14vw, 92px);
   margin-bottom: 10px;

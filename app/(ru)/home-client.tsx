@@ -4,12 +4,13 @@ import BrandMark from "@/components/brand-mark";
 import { FamilySection } from "@/components/family-controls";
 import GarageLoader from "@/components/garage-loader";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useScreenRouter } from "@/components/screen-navigation";
 import styles from "@/app/page.module.css";
 import AddCarDialog from "@/components/add-car-dialog";
 import AppBar, { VersionTag } from "@/components/app-bar";
 import AccountControl from "@/components/account-control";
-import ThemeToggle from "@/components/theme-toggle";
+import SettingsMenu from "@/components/settings-menu";
+import WhatsNew from "@/components/whats-new";
 import AuthNotice from "@/components/auth-notice";
 import IntroCard, { introDismissed } from "@/components/intro-card";
 import { HelpIcon, PlusIcon } from "@/components/icons";
@@ -24,7 +25,7 @@ import StatusPill from "@/components/status-pill";
 import { systemStatusWord } from "@/components/system-list";
 
 export default function HomeClient() {
-  const router = useRouter();
+  const router = useScreenRouter();
   const t = useT();
   const [open, setOpen] = useState(false);
   const hydrated = useHydrated();
@@ -137,11 +138,12 @@ export default function HomeClient() {
             <div className={styles.brandName}>carvisio</div>
           </div>
           <div className={styles.topActions}>
+            <WhatsNew />
             <button type="button" className={styles.toolBtn} onClick={() => setShowIntro(true)} aria-label={t.garage.howItWorks}>
               <HelpIcon />
             </button>
-            <ThemeToggle />
             <AccountControl compact />
+            <SettingsMenu />
           </div>
         </header>
         <AppBar onHelp={() => setShowIntro(true)} />

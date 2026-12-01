@@ -4,10 +4,10 @@ import { BrandOutline } from "./brand-mark";
 import { useLocale } from "@/lib/i18n/react";
 import styles from "./garage-loader.module.css";
 
-export default function GarageLoader() {
+export default function GarageLoader({ variant = "screen" }: { variant?: "screen" | "navigation" }) {
   const locale = useLocale();
   return (
-    <div className={styles.screen} role="status" aria-label={locale === "en" ? "Loading" : "Загрузка"}>
+    <div className={styles[variant]} role="status" aria-label={locale === "en" ? "Loading" : "Загрузка"}>
       <svg className={styles.dial} viewBox="-1 -1 34 34" fill="none" aria-hidden="true">
         <rect className={styles.tile} width="32" height="32" rx="9" />
         <BrandOutline className={styles.rim} />
@@ -21,7 +21,7 @@ export default function GarageLoader() {
           </g>
         </g>
       </svg>
-      <span className={styles.name} aria-hidden="true">carvisio</span>
+      {variant === "screen" && <span className={styles.name} aria-hidden="true">carvisio</span>}
     </div>
   );
 }

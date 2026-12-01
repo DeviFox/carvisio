@@ -7,22 +7,16 @@ const ru = {
   garage: "Гараж",
   toGarage: "В гараж",
   howItWorks: "Как это работает",
-  settingsSoon: "Настройки — скоро",
-  settingsSoonTitle: "Настройки — в разработке",
-  soon: "скоро",
+  settings: {
+    title: "Настройки",
+    language: "Язык",
+    theme: "Тема",
+    themes: { system: "Как в системе", light: "Светлая", dark: "Тёмная" },
+  },
   journalLink: "Как вести журнал обслуживания",
   aboutNav: "О carvisio",
   costsLink: "Расходы на автомобиль",
   partsLink: "Срок замены деталей",
-
-  theme: {
-    now: { system: "как в системе", light: "светлая", dark: "тёмная" },
-    next: { system: "включить светлую", light: "включить тёмную", dark: "вернуть как в системе" },
-    label: (now: string, next: string) => `Тема: ${now}. Нажмите, чтобы ${next}`,
-  },
-  language: {
-    switchTo: "Switch to English",
-  },
 
   title: "Мой гараж",
   addCar: "Добавить автомобиль",
@@ -83,22 +77,16 @@ const en: GarageMessages = {
   garage: "Garage",
   toGarage: "To the garage",
   howItWorks: "How it works",
-  settingsSoon: "Settings: coming soon",
-  settingsSoonTitle: "Settings: in development",
-  soon: "soon",
+  settings: {
+    title: "Settings",
+    language: "Language",
+    theme: "Theme",
+    themes: { system: "System", light: "Light", dark: "Dark" },
+  },
   journalLink: "How to keep a maintenance log",
   aboutNav: "About carvisio",
   costsLink: "Car expense tracking",
   partsLink: "Part service life",
-
-  theme: {
-    now: { system: "system", light: "light", dark: "dark" },
-    next: { system: "switch to light", light: "switch to dark", dark: "follow the system" },
-    label: (now, next) => `Theme: ${now}. Press to ${next}`,
-  },
-  language: {
-    switchTo: "Переключить на русский",
-  },
 
   title: "My garage",
   addCar: "Add a car",

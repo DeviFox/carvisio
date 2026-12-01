@@ -49,6 +49,23 @@ export function HistoryIcon(p: Props) {
   );
 }
 
+export function NewsIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="M8 9h8M8 13h8M8 17h4" />
+    </svg>
+  );
+}
+
+export function LightbulbIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M9 17v-1.2c0-1-.5-1.7-1.2-2.5a6 6 0 1 1 8.4 0c-.7.8-1.2 1.5-1.2 2.5V17zM10 20h4M11 22h2" />
+    </svg>
+  );
+}
+
 export function SettingsIcon(p: Props) {
   return (
     <svg {...base} {...p}>

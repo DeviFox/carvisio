@@ -6,13 +6,15 @@ import familyStyles from "@/components/family.module.css";
 import {useFamilyText} from "@/lib/family";
 import GarageLoader from "@/components/garage-loader";
 import {useEffect, useRef, useState} from "react";
-import {useSearchParams, useRouter} from "next/navigation";
+import {useSearchParams} from "next/navigation";
+import {useScreenRouter} from "@/components/screen-navigation";
 import styles from "./page.module.css";
 import shellStyles from "@/app/page.module.css";
 import CarIllustration from "@/components/car-illustration";
 import AppBar, { VersionTag } from "@/components/app-bar";
+import WhatsNew from "@/components/whats-new";
 import AccountControl from "@/components/account-control";
-import ThemeToggle from "@/components/theme-toggle";
+import SettingsMenu from "@/components/settings-menu";
 import IntroCard from "@/components/intro-card";
 import AttentionList from "@/components/attention-list";
 import ComponentPanel from "@/components/component-panel";
@@ -67,7 +69,7 @@ export default function CarPageClient() {
 }
 
 function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string; accessId?: string; legacyGuestLink: boolean; initialReportOpen: boolean}) {
-	const router                        = useRouter();
+	const router                        = useScreenRouter();
 	const hydrated                      = useHydrated();
 	const t                             = useT();
 	const familyText                    = useFamilyText();
@@ -204,8 +206,9 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 						<ArrowLeftIcon/>
 					</button>
 					<div className={shellStyles.topActions}>
-						<ThemeToggle/>
+						<WhatsNew/>
 						<AccountControl compact/>
+						<SettingsMenu/>
 					</div>
 				</header>
 				<AppBar home/>
@@ -377,11 +380,12 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 						<ArrowLeftIcon/>
 					</button>
 					<div className={shellStyles.topActions}>
+						<WhatsNew/>
 						<button type="button" className={shellStyles.toolBtn} onClick={() => setHelpOpen(true)} aria-label={t.garage.howItWorks}>
 							<HelpIcon/>
 						</button>
-						<ThemeToggle/>
 						<AccountControl compact/>
+						<SettingsMenu/>
 					</div>
 				</header>
 

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link, useScreenRouter } from "@/components/screen-navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import AuthShell, { EmailField, FormError, PasswordField, SubmitButton } from "@/components/auth-shell";
 import styles from "@/components/auth.module.css";
 import { ApiError, api } from "@/lib/api";
@@ -21,7 +20,7 @@ import { useT } from "@/lib/i18n/react";
 type Errors = { email?: string; password?: string };
 
 export default function RegisterPage() {
-  const router = useRouter();
+  const router = useScreenRouter();
   const t = useT();
   const status = useAuth((s) => s.status);
   const signedIn = useAuth((s) => s.signedIn);

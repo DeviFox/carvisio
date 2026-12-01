@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { ScreenLink as Link, useScreenRouter } from "@/components/screen-navigation";
 import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import AuthShell, { FormError, PasswordField, SubmitButton } from "@/components/auth-shell";
 import styles from "@/components/auth.module.css";
 import { ApiError, api } from "@/lib/api";
@@ -21,7 +21,7 @@ export default function ResetPasswordPage() {
 }
 
 function ResetPassword() {
-  const router = useRouter();
+  const router = useScreenRouter();
   const t = useT();
   const token = useSearchParams().get("token") ?? "";
   const signedIn = useAuth((s) => s.signedIn);
