@@ -116,6 +116,9 @@ export const api = {
     request<User>("POST", "/api/auth/register", { email, password }),
   login: (email: string, password: string) =>
     request<User>("POST", "/api/auth/login", { email, password }),
+  googleSignInStatus: () => request<{ enabled: boolean }>("GET", "/api/auth/google/status"),
+  linkGoogle: (email: string, password: string) =>
+    request<User>("POST", "/api/auth/google/link", { email, password }),
   logout: () => request<void>("POST", "/api/auth/logout"),
   forgotPassword: (email: string) => request<void>("POST", "/api/auth/password/forgot", { email }),
   resetPassword: (token: string, password: string) =>

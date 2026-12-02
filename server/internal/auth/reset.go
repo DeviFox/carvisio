@@ -56,12 +56,15 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) sendResetEmail(ctx context.Context, email string) error {
-	user, _, err := h.store.UserByEmail(ctx, email)
+	user, hash, err := h.store.UserByEmail(ctx, email)
 	if errors.Is(err, ErrNotFound) {
 		return nil // nothing to send; the client already got the same 204
 	}
 	if err != nil {
 		return fmt.Errorf("find user: %w", err)
+	}
+	if hash == "" {
+		return nil // Google-only accounts authenticate through Google.
 	}
 
 	token, tokenHash, err := newToken()

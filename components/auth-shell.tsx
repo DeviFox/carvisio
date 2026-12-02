@@ -3,6 +3,8 @@
 import BrandMark from "@/components/brand-mark";
 import { ScreenLink as Link } from "./screen-navigation";
 import { ReactNode, forwardRef, useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import shell from "@/app/page.module.css";
 import form from "./dialog.module.css";
 import styles from "./auth.module.css";
@@ -10,6 +12,7 @@ import AppBar, { VersionTag } from "./app-bar";
 import SettingsMenu from "./settings-menu";
 import { ArrowLeftIcon, CheckIcon, EyeIcon, EyeOffIcon } from "./icons";
 import { useT } from "@/lib/i18n/react";
+import { API_URL, api } from "@/lib/api";
 
 type ShellProps = {
   title: string;
@@ -80,11 +83,40 @@ export function FormSuccess({ children }: { children: ReactNode }) {
 
 // Busy is not disabled: a disabled button drops focus to <body> and turns
 // grey. The forms ignore a second submit while busy instead.
-export function SubmitButton({ busy, children, busyText }: { busy: boolean; children: ReactNode; busyText: string }) {
+export function SubmitButton({ busy, children, busyText, value }: { busy: boolean; children: ReactNode; busyText: string; value?: string }) {
   return (
-    <button type="submit" className={`${form.primary} ${styles.submit}`} aria-busy={busy}>
+    <button type="submit" value={value} className={`${form.primary} ${styles.submit}`} aria-busy={busy}>
       {busy ? busyText : children}
     </button>
+  );
+}
+
+export function GoogleSignIn({ busy }: { busy: boolean }) {
+  const t = useT();
+  const requested = useSearchParams().get("showGoogle") === "1";
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!requested) return;
+    let active = true;
+    api.googleSignInStatus().then(
+      (status) => { if (active) setEnabled(status?.enabled === true); },
+      () => { if (active) setEnabled(false); },
+    );
+    return () => { active = false; };
+  }, [requested]);
+
+  if (!requested || !enabled) return null;
+  return (
+    <a
+      className={styles.googleSignIn}
+      href={API_URL + "/api/auth/google/start"}
+      aria-disabled={busy || undefined}
+      onClick={(event) => { if (busy) event.preventDefault(); }}
+    >
+      <Image src="/google-g.png" width={18} height={18} alt="" unoptimized />
+      {t.auth.google.continue}
+    </a>
   );
 }
 

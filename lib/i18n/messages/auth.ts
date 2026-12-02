@@ -13,6 +13,17 @@ const ru = {
   closeNotice: "Закрыть уведомление",
   backToLogin: "Вернуться ко входу",
   signIn: "Войти",
+  google: {
+    continue: "Продолжить с Google",
+    error: "Не удалось войти через Google. Попробуйте ещё раз.",
+    linkPrompt: "Аккаунт с этой почтой уже есть. Введите его почту и пароль, чтобы привязать Google.",
+    linkSubmit: "Привязать Google и войти",
+    linkBusy: "Привязываем Google…",
+    linkSkip: "Войти только по паролю",
+    linkExpired: "Время на привязку истекло. Нажмите «Продолжить с Google», чтобы начать заново.",
+    linkConflict: "Не удалось привязать Google. Войдите по паролю или повторите вход через Google.",
+    linked: "Google привязан. Теперь можно входить через Google или по паролю.",
+  },
 
   login: {
     title: "Вход",
@@ -108,6 +119,17 @@ const en: AuthMessages = {
   closeNotice: "Dismiss notice",
   backToLogin: "Back to sign in",
   signIn: "Sign in",
+  google: {
+    continue: "Continue with Google",
+    error: "Couldn't sign in with Google. Try again.",
+    linkPrompt: "An account with this email already exists. Enter its email and password to link Google.",
+    linkSubmit: "Link Google and sign in",
+    linkBusy: "Linking Google…",
+    linkSkip: "Sign in with password only",
+    linkExpired: "The linking request expired. Select “Continue with Google” to start again.",
+    linkConflict: "Couldn't link Google. Sign in with your password or try signing in with Google again.",
+    linked: "Google is linked. You can now sign in with Google or your password.",
+  },
 
   login: {
     title: "Sign in",

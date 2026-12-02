@@ -28,6 +28,10 @@ type Options struct {
 	SecureCookie bool   // false only for local http development
 	TrustProxy   bool   // read the client IP from X-Real-IP (set by nginx)
 	AppURL       string // frontend base URL for links in emails
+
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURI  string
 }
 
 type Handler struct {
@@ -35,6 +39,7 @@ type Handler struct {
 	mailer mailer.Mailer
 	log    *slog.Logger
 	opts   Options
+	google *googleLogin
 
 	ipLimiter    *ratelimit.Limiter
 	emailLimiter *ratelimit.Limiter // failed logins per email
@@ -55,6 +60,7 @@ func NewHandler(store *Store, m mailer.Mailer, log *slog.Logger, opts Options) (
 		mailer:       m,
 		log:          log,
 		opts:         opts,
+		google:       newGoogleLogin(opts),
 		ipLimiter:    ratelimit.New(50, 15*time.Minute),
 		emailLimiter: ratelimit.New(10, 15*time.Minute),
 		resetLimiter: ratelimit.New(3, 15*time.Minute),
@@ -68,6 +74,12 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
 	mux.HandleFunc("POST /api/auth/password/forgot", h.forgotPassword)
 	mux.HandleFunc("POST /api/auth/password/reset", h.resetPassword)
+	mux.HandleFunc("GET /api/auth/google/status", h.googleStatus)
+	if h.google != nil {
+		mux.HandleFunc("GET /api/auth/google/start", h.googleStart)
+		mux.HandleFunc("GET /api/auth/google/callback", h.googleCallback)
+		mux.HandleFunc("POST /api/auth/google/link", h.googleLink)
+	}
 	mux.Handle("GET /api/me", h.RequireUser(http.HandlerFunc(h.me)))
 }
 
@@ -126,39 +138,46 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := normalizeEmail(in.Email)
-
-	if !h.ipLimiter.Allow(h.clientIP(r)) || !h.emailLimiter.Allow(email) {
-		httpx.Error(w, http.StatusTooManyRequests, "too many attempts, try again later")
-		return
-	}
-
-	user, hash, err := h.store.UserByEmail(r.Context(), email)
-	if errors.Is(err, ErrNotFound) {
-		_, _ = password.Verify(in.Password, h.dummyHash)
-		httpx.Error(w, http.StatusUnauthorized, "invalid email or password")
-		return
-	}
-	if err != nil {
-		h.serverError(w, "find user", err)
-		return
-	}
-
-	ok, err := password.Verify(in.Password, hash)
-	if err != nil {
-		h.serverError(w, "verify password", err)
-		return
-	}
+	user, _, ok := h.verifyPasswordLogin(w, r, email, in.Password)
 	if !ok {
-		httpx.Error(w, http.StatusUnauthorized, "invalid email or password")
 		return
 	}
-
-	h.emailLimiter.Reset(email)
 	if err := h.startSession(w, r, user.ID); err != nil {
 		h.serverError(w, "start session", err)
 		return
 	}
+	h.emailLimiter.Reset(email)
+	h.clearGoogleLinkCookie(w, r)
 	httpx.WriteJSON(w, http.StatusOK, user)
+}
+
+func (h *Handler) verifyPasswordLogin(w http.ResponseWriter, r *http.Request, email, passwordText string) (User, string, bool) {
+	if !h.ipLimiter.Allow(h.clientIP(r)) || !h.emailLimiter.Allow(email) {
+		httpx.Error(w, http.StatusTooManyRequests, "too many attempts, try again later")
+		return User{}, "", false
+	}
+
+	user, hash, err := h.store.UserByEmail(r.Context(), email)
+	if errors.Is(err, ErrNotFound) || (err == nil && hash == "") {
+		_, _ = password.Verify(passwordText, h.dummyHash)
+		httpx.Error(w, http.StatusUnauthorized, "invalid email or password")
+		return User{}, "", false
+	}
+	if err != nil {
+		h.serverError(w, "find user", err)
+		return User{}, "", false
+	}
+
+	ok, err := password.Verify(passwordText, hash)
+	if err != nil {
+		h.serverError(w, "verify password", err)
+		return User{}, "", false
+	}
+	if !ok {
+		httpx.Error(w, http.StatusUnauthorized, "invalid email or password")
+		return User{}, "", false
+	}
+	return user, hash, true
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -169,6 +188,7 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	clearSessionCookie(w, h.opts.SecureCookie)
+	h.clearGoogleLinkCookie(w, r)
 	w.WriteHeader(http.StatusNoContent)
 }
 

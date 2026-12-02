@@ -50,6 +50,24 @@
 /* Busy keeps the accent (not the grey of a disabled .primary): "Входим…" is
    the only sign the request is running, so it must stay readable. */
 .submit[aria-busy="true"] { cursor: progress; opacity: 0.8; }
+.linkSkip { align-self: center; }
+
+.googleSignIn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #747775;
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px "Google Sans", Arial, sans-serif;
+}
+.googleSignIn img { object-fit: contain; }
+.googleSignIn:hover { background: #f2f2f2; }
+.googleSignIn[aria-disabled="true"] { cursor: default; opacity: 0.6; }
 
 /* Password field as a grid: label and its aside share the first row, but the
    aside comes after the input in the DOM (tab order: input first). */

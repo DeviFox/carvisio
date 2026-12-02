@@ -11,8 +11,9 @@ import (
 )
 
 var (
-	ErrNotFound   = errors.New("not found")
-	ErrEmailTaken = errors.New("email already registered")
+	ErrNotFound           = errors.New("not found")
+	ErrEmailTaken         = errors.New("email already registered")
+	ErrGoogleLinkConflict = errors.New("Google account could not be linked")
 )
 
 // Postgres error code for a UNIQUE constraint violation.
@@ -50,12 +51,12 @@ func (s *Store) CreateUser(ctx context.Context, email, passwordHash string) (Use
 	return u, err
 }
 
-// UserByEmail returns the user and their password hash.
+// UserByEmail returns the user and their password hash, or an empty hash for a Google-only account.
 func (s *Store) UserByEmail(ctx context.Context, email string) (User, string, error) {
 	var u User
 	var hash string
 	err := s.db.QueryRow(ctx, `
-		SELECT id, email, created_at, password_hash
+		SELECT id, email, created_at, coalesce(password_hash, '')
 		FROM users
 		WHERE email = $1`,
 		email,
@@ -65,6 +66,59 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (User, string, er
 		return User{}, "", ErrNotFound
 	}
 	return u, hash, err
+}
+
+// UserByGoogle signs in by Google's stable subject or creates a Google-only account.
+// An email owned by an existing account requires separate proof of ownership.
+func (s *Store) UserByGoogle(ctx context.Context, subject, email string) (User, error) {
+	const bySubject = `
+		SELECT id, email, created_at
+		FROM users
+		WHERE google_subject = $1`
+	var u User
+	err := s.db.QueryRow(ctx, bySubject, subject).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return u, err
+	}
+
+	err = s.db.QueryRow(ctx, `
+		INSERT INTO users (email, email_verified_at, google_subject)
+		VALUES ($1, now(), $2)
+		ON CONFLICT DO NOTHING
+		RETURNING id, email, created_at`, email, subject).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return u, err
+	}
+
+	// If another callback registered this subject concurrently, use its account.
+	err = s.db.QueryRow(ctx, bySubject, subject).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrEmailTaken
+	}
+	return u, err
+}
+
+// LinkGoogle attaches a Google subject to the existing account. Recheck the
+// password hash in the update in case the password has changed since verification.
+func (s *Store) LinkGoogle(ctx context.Context, user User, passwordHash, subject string) error {
+	result, err := s.db.Exec(ctx, `
+		UPDATE users
+		SET google_subject = $4, updated_at = now()
+		WHERE id = $1 AND email = $2 AND password_hash = $3
+			AND (google_subject IS NULL OR google_subject = $4)`,
+		user.ID, user.Email, passwordHash, subject,
+	)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+			return ErrGoogleLinkConflict
+		}
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return ErrGoogleLinkConflict
+	}
+	return nil
 }
 
 func (s *Store) CreateSession(ctx context.Context, tokenHash []byte, userID string) error {

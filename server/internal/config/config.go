@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -20,6 +21,10 @@ type Config struct {
 	CookieSecure   bool     // set the Secure flag on the session cookie
 	TrustProxy     bool     // take the client IP from X-Real-IP
 	AllowedOrigins []string // frontend origins allowed to call the API (CORS + CSRF check)
+
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURI  string
 
 	// Document recognition through OpenRouter. Off while the key is empty.
 	OpenRouterAPIKey string
@@ -47,6 +52,10 @@ func Load() (Config, error) {
 		AppURL:         strings.TrimRight(os.Getenv("APP_URL"), "/"),
 		AllowedOrigins: splitList(os.Getenv("ALLOWED_ORIGINS")),
 
+		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GoogleRedirectURI:  os.Getenv("GOOGLE_REDIRECT_URI"),
+
 		OpenRouterAPIKey: os.Getenv("OPENROUTER_API_KEY"),
 		OpenRouterModel:  getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5"),
 		OpenRouterEffort: os.Getenv("OPENROUTER_REASONING_EFFORT"),
@@ -62,6 +71,24 @@ func Load() (Config, error) {
 	}
 	if cfg.AppURL == "" {
 		return Config{}, errors.New("APP_URL is required")
+	}
+	if (cfg.GoogleClientID == "") != (cfg.GoogleClientSecret == "") {
+		return Config{}, errors.New("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together")
+	}
+	if cfg.GoogleClientID != "" {
+		if cfg.GoogleRedirectURI == "" {
+			switch cfg.AppURL {
+			case "https://carvisio.pro", "https://www.carvisio.pro":
+				cfg.GoogleRedirectURI = "https://api.carvisio.pro/api/auth/google/callback"
+			case "http://localhost:3017":
+				cfg.GoogleRedirectURI = "http://localhost:8080/api/auth/google/callback"
+			}
+		}
+		uri, err := url.Parse(cfg.GoogleRedirectURI)
+		if err != nil || uri.Hostname() == "" || uri.User != nil || uri.ForceQuery || uri.RawQuery != "" || uri.Fragment != "" ||
+			uri.Path != "/api/auth/google/callback" || (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.Hostname() == "localhost")) {
+			return Config{}, errors.New("GOOGLE_REDIRECT_URI must be the API's /api/auth/google/callback URL (HTTPS or localhost HTTP)")
+		}
 	}
 
 	switch cfg.OpenRouterEffort {

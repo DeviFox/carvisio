@@ -63,9 +63,12 @@ func run(log *slog.Logger) error {
 	}
 
 	authHandler, err := auth.NewHandler(auth.NewStore(pool), mail, log, auth.Options{
-		SecureCookie: cfg.CookieSecure,
-		TrustProxy:   cfg.TrustProxy,
-		AppURL:       cfg.AppURL,
+		SecureCookie:       cfg.CookieSecure,
+		TrustProxy:         cfg.TrustProxy,
+		AppURL:             cfg.AppURL,
+		GoogleClientID:     cfg.GoogleClientID,
+		GoogleClientSecret: cfg.GoogleClientSecret,
+		GoogleRedirectURI:  cfg.GoogleRedirectURI,
 	})
 	if err != nil {
 		return err

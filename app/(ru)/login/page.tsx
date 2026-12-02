@@ -1,8 +1,9 @@
 "use client";
 
 import { ScreenLink as Link, useScreenRouter } from "@/components/screen-navigation";
-import { FormEvent, useEffect, useRef, useState } from "react";
-import AuthShell, { EmailField, FormError, PasswordField, SubmitButton } from "@/components/auth-shell";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import AuthShell, { EmailField, FormError, GoogleSignIn, PasswordField, SubmitButton } from "@/components/auth-shell";
 import styles from "@/components/auth.module.css";
 import { ApiError, api } from "@/lib/api";
 import { emailFormatError, commonAuthError, focusOnDesktop, looksLikeEmail, useAuth } from "@/lib/auth";
@@ -10,6 +11,35 @@ import { afterFamilySignIn } from "@/lib/family";
 import { useT } from "@/lib/i18n/react";
 
 type Errors = { email?: string; password?: string };
+const googleLinkSubmitValue = "google-link";
+
+function GoogleLoginNotice() {
+  const t = useT();
+  const result = useSearchParams().get("google");
+  if (result === "email_taken") return <p className={styles.subtitle} role="status">{t.auth.google.linkPrompt}</p>;
+  if (result === "error") return <FormError>{t.auth.google.error}</FormError>;
+  return null;
+}
+
+function LoginSubmit({ busy, onSkip }: { busy: boolean; onSkip: () => void }) {
+  const t = useT();
+  if (useSearchParams().get("google") !== "email_taken") {
+    return <SubmitButton busy={busy} busyText={t.auth.login.busy}>{t.auth.signIn}</SubmitButton>;
+  }
+  return (
+    <>
+      <SubmitButton busy={busy} busyText={t.auth.google.linkBusy} value={googleLinkSubmitValue}>
+        {t.auth.google.linkSubmit}
+      </SubmitButton>
+      <Link href="/login/" className={`${styles.link} ${styles.linkSkip}`} onClick={(event) => {
+        if (busy) event.preventDefault();
+        else onSkip();
+      }}>
+        {t.auth.google.linkSkip}
+      </Link>
+    </>
+  );
+}
 
 export default function LoginPage() {
   const router = useScreenRouter();
@@ -27,7 +57,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     useAuth.getState().load();
-    focusOnDesktop(emailRef.current);
+    if (!new URLSearchParams(window.location.search).has("google")) {
+      focusOnDesktop(emailRef.current);
+    }
   }, []);
 
   // Already signed in (opened from a bookmark): nothing to do here.
@@ -41,25 +73,34 @@ export default function LoginPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const linkGoogle = submitter instanceof HTMLButtonElement && submitter.value === googleLinkSubmitValue;
     const next: Errors = {};
     if (!looksLikeEmail(email)) next.email = emailFormatError();
     if (!password) next.password = t.auth.login.enterPassword;
     setErrors(next);
     setFormError("");
+    const url = new URL(window.location.href);
+    if (!linkGoogle && url.searchParams.has("google")) {
+      url.searchParams.delete("google");
+      window.history.replaceState(window.history.state, "", url);
+    }
     if (next.email) return emailRef.current?.focus();
     if (next.password) return passwordRef.current?.focus();
 
     setBusy(true);
     try {
-      const user = await api.login(email.trim(), password);
-      signedIn(user, t.auth.login.signedIn(user.email));
+      const signIn = linkGoogle ? api.linkGoogle : api.login;
+      const user = await signIn(email.trim(), password);
+      signedIn(user, linkGoogle ? t.auth.google.linked : t.auth.login.signedIn(user.email));
       router.replace(afterFamilySignIn());
     } catch (err) {
-      setFormError(
-        err instanceof ApiError && err.status === 401
-          ? t.auth.login.wrong
-          : commonAuthError(err),
-      );
+      const statusCode = err instanceof ApiError ? err.status : undefined;
+      let message = commonAuthError(err);
+      if (statusCode === 401) message = t.auth.login.wrong;
+      if (linkGoogle && statusCode === 410) message = t.auth.google.linkExpired;
+      if (linkGoogle && statusCode === 409) message = t.auth.google.linkConflict;
+      setFormError(message);
       setBusy(false);
     }
   }
@@ -73,7 +114,9 @@ export default function LoginPage() {
       aside={<>{t.auth.login.noAccount} <Link href="/register/" className={styles.link}>{t.auth.login.register}</Link></>}
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
-        <FormError>{formError}</FormError>
+        {formError ? <FormError>{formError}</FormError> : (
+          <Suspense fallback={null}><GoogleLoginNotice /></Suspense>
+        )}
         <EmailField
           ref={emailRef}
           value={email}
@@ -89,8 +132,11 @@ export default function LoginPage() {
           error={errors.password}
           labelAside={<Link href="/forgot-password/" className={styles.labelLink}>{t.auth.login.forgot}</Link>}
         />
-        <SubmitButton busy={busy} busyText={t.auth.login.busy}>{t.auth.signIn}</SubmitButton>
+        <Suspense fallback={<SubmitButton busy={busy} busyText={t.auth.login.busy}>{t.auth.signIn}</SubmitButton>}>
+          <LoginSubmit busy={busy} onSkip={() => setFormError("")} />
+        </Suspense>
       </form>
+      <Suspense fallback={null}><GoogleSignIn busy={busy} /></Suspense>
     </AuthShell>
   );
 }

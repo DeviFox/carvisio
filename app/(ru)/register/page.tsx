@@ -1,8 +1,8 @@
 "use client";
 
 import { ScreenLink as Link, useScreenRouter } from "@/components/screen-navigation";
-import { FormEvent, useEffect, useRef, useState } from "react";
-import AuthShell, { EmailField, FormError, PasswordField, SubmitButton } from "@/components/auth-shell";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import AuthShell, { EmailField, FormError, GoogleSignIn, PasswordField, SubmitButton } from "@/components/auth-shell";
 import styles from "@/components/auth.module.css";
 import { ApiError, api } from "@/lib/api";
 import {
@@ -102,6 +102,7 @@ export default function RegisterPage() {
         />
         <SubmitButton busy={busy} busyText={t.auth.register.busy}>{t.auth.register.submit}</SubmitButton>
       </form>
+      <Suspense fallback={null}><GoogleSignIn busy={busy} /></Suspense>
     </AuthShell>
   );
 }
