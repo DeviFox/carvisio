@@ -1,4 +1,4 @@
-import type { Locale } from "./i18n/core";
+import type { Locale } from "@/lib/i18n";
 
 type ReleaseNote = {
   id: string;
@@ -9,6 +9,21 @@ type ReleaseNote = {
 
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
+  {
+    id: "email-code-sign-in",
+    publishedAt: "2026-12-02T05:03:49Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Вход по коду из письма",
+        description: "Добавлена возможность входа по одноразовому коду из письма.",
+      },
+      en: {
+        title: "Sign in with an email code",
+        description: "You can now sign in with a one-time code sent by email.",
+      },
+    },
+  },
   {
     id: "part-resource-indicator",
     publishedAt: "2026-12-01T09:37:27Z",
