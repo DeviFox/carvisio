@@ -133,8 +133,8 @@ type FieldProps = {
 
 // "username" by default: paired with a password field, it is what password
 // managers save the login under. Forgot-password passes "email".
-export const EmailField = forwardRef<HTMLInputElement, Omit<FieldProps, "label" | "autoComplete"> & { autoComplete?: string }>(
-  function EmailField({ error, value, onChange, autoComplete = "username" }, ref) {
+export const EmailField = forwardRef<HTMLInputElement, Omit<FieldProps, "label" | "autoComplete"> & { autoComplete?: string; readOnly?: boolean }>(
+  function EmailField({ error, value, onChange, autoComplete = "username", readOnly }, ref) {
     const id = useId();
     const t = useT();
     return (
@@ -148,6 +148,7 @@ export const EmailField = forwardRef<HTMLInputElement, Omit<FieldProps, "label" 
           autoComplete={autoComplete}
           autoCapitalize="none"
           spellCheck={false}
+          readOnly={readOnly}
           className={`${form.input} ${error ? form.invalid : ""}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}

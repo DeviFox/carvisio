@@ -51,6 +51,33 @@
    the only sign the request is running, so it must stay readable. */
 .submit[aria-busy="true"] { cursor: progress; opacity: 0.8; }
 .linkSkip { align-self: center; }
+.loginActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.loginActions .submit, .requestCode {
+  height: auto;
+  min-height: 42px;
+  margin-top: 0;
+  padding: 8px 10px;
+  text-align: center;
+  line-height: 1.2;
+}
+.loginActions .linkSkip { grid-column: 1 / -1; justify-self: center; }
+.requestCode {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  color: var(--accent);
+  background: var(--card);
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+.requestCode:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--line) 45%, var(--card)); }
+.requestCode[aria-disabled="true"] { opacity: 0.65; cursor: default; }
+.requestCode[aria-busy="true"] { cursor: progress; }
+.codeForm { padding-top: 20px; border-top: 1px solid var(--line); }
 
 .googleSignIn {
   display: flex;
@@ -108,6 +135,7 @@
   border-radius: var(--r-xs);
 }
 .link:hover { text-decoration: underline; }
+button.link:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
 
 .labelLink {
   font-size: var(--fs-sm);

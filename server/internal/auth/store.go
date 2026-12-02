@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
 	"errors"
 	"time"
 
@@ -26,7 +27,7 @@ type User struct {
 	CanViewOtherVehicles bool      `json:"-"`
 }
 
-// Store is the database access for users, sessions and password resets.
+// Store is the database access for users, sessions and email authentication.
 type Store struct {
 	db *pgxpool.Pool
 }
@@ -121,12 +122,10 @@ func (s *Store) LinkGoogle(ctx context.Context, user User, passwordHash, subject
 	return nil
 }
 
+const insertSession = `INSERT INTO sessions (token_hash, user_id) VALUES ($1, $2)`
+
 func (s *Store) CreateSession(ctx context.Context, tokenHash []byte, userID string) error {
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO sessions (token_hash, user_id)
-		VALUES ($1, $2)`,
-		tokenHash, userID,
-	)
+	_, err := s.db.Exec(ctx, insertSession, tokenHash, userID)
 	return err
 }
 
@@ -155,6 +154,66 @@ func (s *Store) UserBySession(ctx context.Context, tokenHash []byte) (User, erro
 func (s *Store) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, tokenHash)
 	return err
+}
+
+func (s *Store) createEmailLoginCode(ctx context.Context, email string, challengeHash, codeDigest []byte) error {
+	result, err := s.db.Exec(ctx, `
+		WITH expired AS (DELETE FROM email_login_codes WHERE expires_at <= now())
+		INSERT INTO email_login_codes (challenge_hash, user_id, code_digest, expires_at)
+		SELECT $2, id, $3, now() + $4 * interval '1 second'
+		FROM users WHERE email = $1`,
+		email, challengeHash, codeDigest, int64(emailCodeTTL.Seconds()),
+	)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// redeemEmailLoginCode commits wrong attempts and consumes a correct code
+// in the same transaction that creates the login session.
+func (s *Store) redeemEmailLoginCode(ctx context.Context, challengeHash, codeDigest, sessionHash []byte) (User, error) {
+	var user User
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		// UPDATE holds a row lock while comparing the digest and consuming
+		// the code, so concurrent requests cannot each start a session.
+		var userID string
+		var expected []byte
+		err := tx.QueryRow(ctx, `
+			UPDATE email_login_codes
+			SET attempts = attempts + 1
+			WHERE challenge_hash = $1 AND attempts < $2 AND expires_at > clock_timestamp()
+			RETURNING user_id, code_digest`,
+			challengeHash, emailCodeMaxAttempts,
+		).Scan(&userID, &expected)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !hmac.Equal(expected, codeDigest) {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM email_login_codes WHERE challenge_hash = $1`, challengeHash); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, insertSession, sessionHash, userID); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT id, email, created_at FROM users WHERE id = $1`, userID).
+			Scan(&user.ID, &user.Email, &user.CreatedAt)
+	})
+	if err != nil {
+		return User{}, err
+	}
+	if user.ID == "" {
+		return User{}, ErrNotFound
+	}
+	return user, nil
 }
 
 // CreatePasswordReset stores a new reset token and invalidates the user's

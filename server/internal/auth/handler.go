@@ -41,9 +41,12 @@ type Handler struct {
 	opts   Options
 	google *googleLogin
 
-	ipLimiter    *ratelimit.Limiter
-	emailLimiter *ratelimit.Limiter // failed logins per email
-	resetLimiter *ratelimit.Limiter // reset emails per address
+	ipLimiter            *ratelimit.Limiter
+	emailLimiter         *ratelimit.Limiter // failed password logins per email
+	resetLimiter         *ratelimit.Limiter // reset emails per address
+	emailCodeRequestIP   *ratelimit.Limiter
+	emailCodeRequestAddr *ratelimit.Limiter
+	emailCodeVerifyIP    *ratelimit.Limiter
 
 	// Hash of a throwaway password. Login verifies against it when the email
 	// is unknown, so both cases take the same time.
@@ -56,15 +59,18 @@ func NewHandler(store *Store, m mailer.Mailer, log *slog.Logger, opts Options) (
 		return nil, err
 	}
 	return &Handler{
-		store:        store,
-		mailer:       m,
-		log:          log,
-		opts:         opts,
-		google:       newGoogleLogin(opts),
-		ipLimiter:    ratelimit.New(50, 15*time.Minute),
-		emailLimiter: ratelimit.New(10, 15*time.Minute),
-		resetLimiter: ratelimit.New(3, 15*time.Minute),
-		dummyHash:    dummy,
+		store:                store,
+		mailer:               m,
+		log:                  log,
+		opts:                 opts,
+		google:               newGoogleLogin(opts),
+		ipLimiter:            ratelimit.New(50, 15*time.Minute),
+		emailLimiter:         ratelimit.New(10, 15*time.Minute),
+		resetLimiter:         ratelimit.New(3, 15*time.Minute),
+		emailCodeRequestIP:   ratelimit.New(15, 15*time.Minute),
+		emailCodeRequestAddr: ratelimit.New(3, 15*time.Minute),
+		emailCodeVerifyIP:    ratelimit.New(50, 15*time.Minute),
+		dummyHash:            dummy,
 	}, nil
 }
 
@@ -74,6 +80,8 @@ func (h *Handler) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
 	mux.HandleFunc("POST /api/auth/password/forgot", h.forgotPassword)
 	mux.HandleFunc("POST /api/auth/password/reset", h.resetPassword)
+	mux.HandleFunc("POST /api/auth/email-code/request", h.requestEmailCode)
+	mux.HandleFunc("POST /api/auth/email-code/verify", h.verifyEmailCode)
 	mux.HandleFunc("GET /api/auth/google/status", h.googleStatus)
 	if h.google != nil {
 		mux.HandleFunc("GET /api/auth/google/start", h.googleStart)

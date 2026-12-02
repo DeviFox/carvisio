@@ -63,7 +63,7 @@ func Load() (Config, error) {
 		SMTPHost:   os.Getenv("SMTP_HOST"),
 		SMTPUser:   os.Getenv("SMTP_USER"),
 		SMTPPass:   os.Getenv("SMTP_PASS"),
-		SMTPFrom:   getenv("SMTP_FROM", os.Getenv("SMTP_USER")),
+		SMTPFrom:   os.Getenv("SMTP_FROM"),
 		FeedbackTo: os.Getenv("FEEDBACK_TO"),
 	}
 	if cfg.DatabaseURL == "" {
@@ -101,7 +101,10 @@ func Load() (Config, error) {
 	if cfg.SMTPPort, err = getint("SMTP_PORT", 465); err != nil {
 		return Config{}, err
 	}
-	if cfg.SMTPHost != "" && (cfg.SMTPUser == "" || cfg.SMTPPass == "" || cfg.SMTPFrom == "") {
+	if cfg.SMTPFrom == "" {
+		cfg.SMTPFrom = cfg.SMTPUser
+	}
+	if cfg.SMTPHost != "" && (cfg.SMTPUser == "" || cfg.SMTPPass == "") {
 		return Config{}, errors.New("SMTP_HOST is set: SMTP_USER and SMTP_PASS are required too")
 	}
 
