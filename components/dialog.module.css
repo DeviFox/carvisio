@@ -29,7 +29,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.dialog.narrow { max-width: 440px; }
+.dialog.narrow { max-width: 440px; max-height: 600px; }
 
 .header {
   display: flex;
