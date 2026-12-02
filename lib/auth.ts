@@ -11,7 +11,7 @@ type AuthState = {
   status: "unknown" | "guest" | "user";
   user: User | null;
   load: () => void;
-  signedIn: (user: User, notice?: string) => void;
+  signedIn: (user: User, notice?: string, placement?: "inline" | "toast") => void;
   logout: () => Promise<void>;
   // The server stopped accepting the session (signed out elsewhere, password
   // reset): from now on this is a guest.
@@ -21,6 +21,8 @@ type AuthState = {
   notice: string | null;
   clearNotice: () => void;
   setNotice: (notice: string) => void;
+  signInNotice: string | null;
+  clearSignInNotice: () => void;
 };
 
 let loading: Promise<void> | null = null;
@@ -74,14 +76,21 @@ export const useAuth = create<AuthState>((set) => ({
   notice: null,
   clearNotice: () => set({ notice: null }),
   setNotice: (notice) => set({ notice }),
+  signInNotice: null,
+  clearSignInNotice: () => set({ signInNotice: null }),
   sessionLost: () => {
     rememberUser(null);
     set({ status: "guest", user: null });
   },
 
-  signedIn: (user, notice) => {
+  signedIn: (user, notice, placement = "inline") => {
     rememberUser(user);
-    set({ status: "user", user, notice: notice ?? null });
+    set({
+      status: "user",
+      user,
+      notice: placement === "inline" ? notice ?? null : null,
+      signInNotice: placement === "toast" ? notice ?? null : null,
+    });
   },
 
   logout: async () => {

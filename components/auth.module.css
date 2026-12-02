@@ -50,7 +50,6 @@
 /* Busy keeps the accent (not the grey of a disabled .primary): "Входим…" is
    the only sign the request is running, so it must stay readable. */
 .submit[aria-busy="true"] { cursor: progress; opacity: 0.8; }
-.linkSkip { align-self: center; }
 .loginActions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
@@ -65,7 +64,6 @@
   text-align: center;
   line-height: 1.2;
 }
-.loginActions .linkSkip { grid-column: 1 / -1; justify-self: center; }
 .requestCode {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
@@ -77,7 +75,8 @@
 .requestCode:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--line) 45%, var(--card)); }
 .requestCode[aria-disabled="true"] { opacity: 0.65; cursor: default; }
 .requestCode[aria-busy="true"] { cursor: progress; }
-.codeForm { padding-top: 20px; border-top: 1px solid var(--line); }
+.loginLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+.loginLinks .link { font-size: var(--fs-sm); }
 
 .googleSignIn {
   display: flex;
@@ -185,10 +184,35 @@ button.link:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
    controls, so no focus ring. */
 .formError:focus, .actions:focus { outline: none; }
 
-/* Garage: a one-time line after sign-in, register or reset. The success card
-   with a close button; it stays until dismissed or until the garage is left. */
 .notice { align-items: center; padding-right: 6px; margin-top: 12px; max-width: 560px; }
 .notice > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.noticeOverlay {
+  position: fixed;
+  z-index: 70;
+  inset: calc(12px + env(safe-area-inset-top)) 12px auto;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.noticeToast {
+  margin: 0;
+  max-width: min(100%, 560px);
+  pointer-events: auto;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 15%, transparent);
+  animation: noticeIn 260ms ease-out both;
+}
+.noticeToast[data-leaving="true"] { animation: noticeOut 220ms ease-in both; }
+@keyframes noticeIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes noticeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noticeToast, .noticeToast[data-leaving="true"] { animation-duration: 1ms; }
+}
 .noticeClose {
   flex-shrink: 0;
   width: 28px;

@@ -6,30 +6,54 @@ import { CheckIcon, CloseIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n/react";
 
-// The end of a sign-in, register or reset flow, or the garage moving into the
-// account: one quiet line on the garage instead of a silent change. Taken from
-// the store as it arrives, so it is shown once; the close button or leaving
-// the garage ends it.
-export default function AuthNotice() {
+const toastDuration = 4500;
+
+export default function AuthNotice({ floating = false }: { floating?: boolean }) {
   const t = useT();
   const [text, setText] = useState<string | null>(null);
-  const notice = useAuth((s) => s.notice);
+  const [leaving, setLeaving] = useState(false);
+  const notice = useAuth((s) => floating ? s.signInNotice : s.notice);
+  const clearNotice = useAuth((s) => floating ? s.clearSignInNotice : s.clearNotice);
 
   useEffect(() => {
     if (!notice) return;
-    useAuth.getState().clearNotice();
     // The live region below mounts empty and fills a frame later: text that is
     // already there when a region appears is not announced by screen readers.
-    requestAnimationFrame(() => setText(notice));
-  }, [notice]);
+    const frame = requestAnimationFrame(() => {
+      setText(notice);
+      setLeaving(false);
+      if (!floating) clearNotice();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [notice, clearNotice, floating]);
+
+  useEffect(() => {
+    if (!floating || !text || leaving) return;
+    const timer = window.setTimeout(() => setLeaving(true), toastDuration);
+    return () => window.clearTimeout(timer);
+  }, [floating, text, leaving]);
+
+  function dismiss() {
+    if (floating) setLeaving(true);
+    else setText(null);
+  }
 
   return (
-    <div role="status">
+    <div role="status" className={floating ? styles.noticeOverlay : undefined}>
       {text ? (
-        <div className={`${styles.success} ${styles.notice}`}>
+        <div
+          className={`${styles.success} ${styles.notice}${floating ? ` ${styles.noticeToast}` : ""}`}
+          data-leaving={leaving || undefined}
+          onAnimationEnd={(event) => {
+            if (leaving && event.target === event.currentTarget) {
+              setText(null);
+              clearNotice();
+            }
+          }}
+        >
           <CheckIcon className={styles.successIcon} />
           <div>{text}</div>
-          <button type="button" className={styles.noticeClose} onClick={() => setText(null)} aria-label={t.auth.closeNotice}>
+          <button type="button" className={styles.noticeClose} onClick={dismiss} aria-label={t.auth.closeNotice}>
             <CloseIcon />
           </button>
         </div>
