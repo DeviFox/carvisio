@@ -5,9 +5,9 @@ import {FamilyShare} from "@/components/family-controls";
 import familyStyles from "@/components/family.module.css";
 import {useFamilyText} from "@/lib/family";
 import GarageLoader from "@/components/garage-loader";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {useSearchParams} from "next/navigation";
-import {useScreenRouter} from "@/components/screen-navigation";
+import {ScreenLink, useScreenRouter} from "@/components/screen-navigation";
 import styles from "./page.module.css";
 import shellStyles from "@/app/page.module.css";
 import CarIllustration from "@/components/car-illustration";
@@ -15,7 +15,8 @@ import AppBar, { VersionTag } from "@/components/app-bar";
 import WhatsNew from "@/components/whats-new";
 import AccountControl from "@/components/account-control";
 import SettingsMenu from "@/components/settings-menu";
-import IntroCard from "@/components/intro-card";
+import HelpReference from "@/components/intro-card";
+import VehicleSetup from "@/components/vehicle-setup";
 import AttentionList from "@/components/attention-list";
 import ComponentPanel from "@/components/component-panel";
 import EventDialog from "@/components/event-dialog";
@@ -35,7 +36,9 @@ import {
 } from "@/components/icons";
 import {api, ApiError, type VehicleView} from "@/lib/api";
 import {useAuth} from "@/lib/auth";
-import {useCarGarage} from "@/lib/store";
+import {GarageStoreContext, useCarGarage} from "@/lib/store";
+import {createDemoGarage, readDemoHelpTopic, type DemoHelpTopic} from "@/lib/demo-garage";
+import {DELOREAN_RASTER} from "@/lib/iso/raster-cars";
 import {useT} from "@/lib/i18n/react";
 import {useHydrated} from "@/lib/use-hydrated";
 import {
@@ -53,6 +56,18 @@ import {
 } from "@/lib/compute";
 import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/types";
 
+const DESKTOP_LAYOUT = "(min-width: 821px)";
+
+function subscribeToDesktopLayout(callback: () => void) {
+	const media = window.matchMedia(DESKTOP_LAYOUT);
+	media.addEventListener("change", callback);
+	return () => media.removeEventListener("change", callback);
+}
+
+function hasDesktopLayout() {
+	return window.matchMedia(DESKTOP_LAYOUT).matches;
+}
+
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
 	const accessId = searchParams.get("family");
@@ -68,11 +83,48 @@ export default function CarPageClient() {
 	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportOpen={initialReportOpen}/>;
 }
 
-function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string; accessId?: string; legacyGuestLink: boolean; initialReportOpen: boolean}) {
+export function DemoCarClient() {
+	const hydrated = useHydrated();
+	const searchParams = useSearchParams();
+	if (!hydrated) return <GarageLoader />;
+	return <DemoCar initialReportOpen={searchParams.get("view") === "report"} practiceTopic={readDemoHelpTopic(searchParams.get("try"))} />;
+}
+
+function DemoCar({initialReportOpen, practiceTopic}: {initialReportOpen: boolean; practiceTopic?: DemoHelpTopic}) {
+	const t = useT();
+	const [{store, vehicle, oilComponentId, tyreComponentId}] = useState(() => createDemoGarage(t));
+	return (
+		<GarageStoreContext.Provider value={store}>
+			<CarPage id={vehicle.id} demoMode legacyGuestLink={false} initialReportOpen={initialReportOpen}
+				practiceTopic={practiceTopic} demoOilComponentId={oilComponentId} demoTyreComponentId={tyreComponentId}/>
+		</GarageStoreContext.Provider>
+	);
+}
+
+function DemoPracticeEntry({topic, onTry}: {topic: DemoHelpTopic; onTry: (topic: DemoHelpTopic) => void}) {
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => {
+			const url = new URL(window.location.href);
+			if (url.searchParams.get("try") !== topic) return;
+			url.searchParams.delete("try");
+			window.history.replaceState(window.history.state, "", url);
+			onTry(topic);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [topic, onTry]);
+	return null;
+}
+
+function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
+	id: string; accessId?: string; legacyGuestLink: boolean; initialReportOpen: boolean; demoMode?: boolean;
+	practiceTopic?: DemoHelpTopic; demoOilComponentId?: string; demoTyreComponentId?: string;
+}) {
 	const router                        = useScreenRouter();
 	const hydrated                      = useHydrated();
+	const desktopLayout                 = useSyncExternalStore(subscribeToDesktopLayout, hasDesktopLayout, () => false);
 	const t                             = useT();
 	const familyText                    = useFamilyText();
+	const demoText                      = t.garage.demo;
 	const [leaveBusy, setLeaveBusy]     = useState(false);
 	const [leaveError, setLeaveError]   = useState(false);
 	// Captured once per visit: "mileage is stale" needs no live clock.
@@ -137,10 +189,10 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 	const vehicleId = vehicle?.id;
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
-	const canLookUp = hydrated && !accessId && !ownedVehicle && !vanished && !!viewerId && id !== "";
+	const canLookUp = hydrated && !demoMode && !accessId && !ownedVehicle && !vanished && !!viewerId && id !== "";
 	const backToGuestVehicles = !!remote && (remote.guest || legacyGuestLink || vehicleId !== id.toLowerCase());
 	const backPath = backToGuestVehicles ? "/admin/guest-vehicles/" : "/";
-	const backLabel = backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
+	const backLabel = demoMode ? demoText.back : backToGuestVehicles ? t.garage.toGuestVehicles : t.garage.toGarage;
 
 	useEffect(() => {
 		if (!canLookUp || !viewerId) return;
@@ -176,7 +228,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 	// them again whenever the page switches to another car.
 	if (hydrated && vehicleId && vehicleId !== expandedFor) {
 		setExpandedFor(vehicleId);
-		setExpanded(remote || accessId ? new Set() : readOpen(vehicleId));
+		setExpanded(remote || accessId || demoMode ? new Set() : readOpen(vehicleId));
 	}
 
 	// The car was on screen and is gone: signed out (the account's garage
@@ -280,7 +332,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 	const availableZones = vehicleSystems.map((s) => s.category);
 
 	function persistOpen(next: Set<string>) {
-		if (remote || accessId) return;
+		if (remote || accessId || demoMode) return;
 		try {
 			localStorage.setItem(openKey(vehicle!.id), JSON.stringify([...next]));
 		} catch {
@@ -351,7 +403,10 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 		// Bring the top of the report into view if the page was scrolled past it.
 		requestAnimationFrame(() => {
 			const el = document.getElementById("car-ledger");
-			if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({block: "start"});
+			if (demoMode) {
+				el?.focus({preventScroll: true});
+				el?.scrollIntoView({block: "nearest"});
+			} else if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({block: "start"});
 		});
 	}
 
@@ -366,22 +421,85 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 		}
 	}
 
+	function openHelp() {
+		setHelpOpen(true);
+	}
+
+	function tryDemoAction(topic: DemoHelpTopic) {
+		const engine = vehicleSystems.find((system) => system.category === "engine");
+		switch (topic) {
+			case "systems":
+				focusSystem("engine");
+				if (engine && !carScrollsAway()) requestAnimationFrame(() => {
+					document.getElementById(`system-${engine.id}`)?.querySelector("button")?.focus({preventScroll: true});
+				});
+				break;
+			case "replacement":
+				setRecord({});
+				break;
+			case "mileage":
+				setMileageOpen(true);
+				break;
+			case "repeat": {
+				const template = demoOilComponentId ? vehicleEvents.find((event) =>
+					event.type === "replacement" && event.componentIds.includes(demoOilComponentId)
+				) : undefined;
+				setRecord({type: "replacement", componentId: template ? demoOilComponentId : undefined, systemId: engine?.id, template});
+				break;
+			}
+			case "report":
+				if (!reportOpen) openReport();
+				else document.getElementById("car-ledger")?.focus();
+				break;
+			case "inspection": {
+				const tyres = groups.find(({system}) => system.category === "tires");
+				const component = tyres?.rows.find(({component}) => component.id === demoTyreComponentId)?.component;
+				setRecord({type: "inspection", systemId: tyres?.system.id, componentId: component?.id});
+				break;
+			}
+		}
+	}
+
+	const mileageButton = (
+		<button
+			type="button"
+			className={styles.ghostAction}
+			onClick={() => setMileageOpen(true)}
+		>
+			{vehicle.currentMileageKm === undefined ? t.car.setMileage : t.car.updateMileage}
+		</button>
+	);
+	const vehicleSetup = !reportOpen && !remote && !accessId && !vehicle.isDemo ? (
+		<VehicleSetup
+			key={vehicle.id}
+			vehicleId={vehicle.id}
+			hasMileage={vehicle.currentMileageKm !== undefined}
+			hasService={vehicleEvents.some((event) => event.type !== "observation")}
+			onMileage={() => setMileageOpen(true)}
+			onService={() => setRecord({})}
+		/>
+	) : null;
+
 	return (
 		<>
 			<div className={shellStyles.shell}>
 				{/* Same tools as the garage's top bar, with the way back in place of the brand. */}
-				<header className={shellStyles.topBar}>
-					<button
-						type="button"
-						className={styles.backBtn}
-						onClick={() => router.push(backPath)}
-						aria-label={backLabel}
-					>
-						<ArrowLeftIcon/>
-					</button>
-					<div className={shellStyles.topActions}>
+				<header className={`${shellStyles.topBar} ${demoMode ? styles.demoTopBar : ""}`}>
+					{demoMode ? (
+						<ScreenLink href="/" className={styles.demoBack}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
+					) : (
+						<button
+							type="button"
+							className={styles.backBtn}
+							onClick={() => router.push(backPath)}
+							aria-label={backLabel}
+						>
+							<ArrowLeftIcon/>
+						</button>
+					)}
+					<div className={`${shellStyles.topActions} ${demoMode ? styles.demoTopTools : ""}`}>
 						<WhatsNew/>
-						<button type="button" className={shellStyles.toolBtn} onClick={() => setHelpOpen(true)} aria-label={t.garage.howItWorks}>
+						<button type="button" className={shellStyles.toolBtn} onClick={openHelp} aria-label={t.garage.howItWorks}>
 							<HelpIcon/>
 						</button>
 						<AccountControl compact/>
@@ -389,16 +507,23 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 					</div>
 				</header>
 
-				<AppBar home onHelp={() => setHelpOpen(true)}/>
+				<AppBar home onHelp={openHelp}/>
 
 				<main className={styles.main}>
+					{demoMode && (
+						<div className={styles.demoBanner}>
+							<strong>{demoText.title}</strong>
+							<ScreenLink href="/" className={`${styles.demoBack} ${styles.demoBannerExit}`}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
+							<p>{demoText.intro}</p>
+						</div>
+					)}
 					<header className={styles.heroHead}>
 						<div>
 							{/* The edit button sits beside the heading, not in it, so
 							    the heading's accessible name is just the car. */}
 							<div className={styles.carTitle}>
 								<h1 className={styles.carName}>{vehicle.name}</h1>
-								{!remote && (
+								{!remote && !demoMode && (
 									<button
 										type="button"
 										className={styles.editBtn}
@@ -454,86 +579,85 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 						)}
 					</header>
 
-					<div className={`${styles.layout} ${reportOpen ? styles.reporting : ""}`}>
-						<aside className={styles.stage} id="car-stage" aria-label={t.car.carState}>
-							<div className={styles.carCol}>
-								<div className={styles.illustration}>
-									<CarIllustration
-										bodyType={vehicle.bodyType}
-										availableZones={availableZones as never}
-										zoneStates={zoneStates as never}
-										activeZone={sheetGroup?.system.category ?? hoveredSystem}
-										onZoneClick={focusSystem}
-									/>
-								</div>
-								{flagged.length > 0 ? (
-									// Names the dots on the car, and carries "Прочее", which has no zone.
-									<ul className={styles.zoneChips} aria-label={t.car.flaggedSystems}>
-										{flagged.map((g) => (
-											<li key={g.system.id}>
-												<button
-													type="button"
-													className={styles.zoneChip}
-													onClick={() => focusSystem(g.system.category)}
-													onMouseEnter={() => setHoveredSystem(g.system.category)}
-													onMouseLeave={() => setHoveredSystem(null)}
-													onFocus={() => setHoveredSystem(g.system.category)}
-													onBlur={() => setHoveredSystem(null)}
-												>
-													<span className={`${styles.zoneDot} ${styles[`zd-${g.label}`]}`} aria-hidden="true"/>
-													{g.system.name}
-												</button>
-											</li>
-										))}
-									</ul>
-								) : null}
-							</div>
-							<div className={styles.stageSide}>
-								<div className={styles.mileage}>
-									<div>
-										<div className={styles.mileageLabel}>{t.car.currentMileage}</div>
-										{vehicle.currentMileageKm !== undefined ? (
-											<div className={`${styles.mileageValue} numeric mono`}>
-												{digitGroups(vehicle.currentMileageKm)}
-												<span className={styles.mileageUnit}>{t.common.kmUnit}</span>
-											</div>
-										) : (
-											<div className={styles.mileageMissing}>{t.car.mileageNotSet}</div>
-										)}
-										{vehicle.currentMileageKm === undefined ? (
-											<div className={styles.mileageAge}>{t.car.mileageNeeded}</div>
-										) : mileageAt ? (
-											// Every forecast is measured from this number, so say how fresh it is.
-											<div className={`${styles.mileageAge} ${mileageStale ? styles.mileageStale : ""}`}>
-												{t.car.mileageUpdated(formatAgo(mileageAt))}
-											</div>
-										) : null}
-									</div>
-									{!remote && (
-										<button
-											type="button"
-											className={styles.ghostAction}
-											onClick={() => setMileageOpen(true)}
-										>
-											{vehicle.currentMileageKm === undefined ? t.car.setMileage : t.car.updateMileage}
-										</button>
-									)}
-								</div>
-								{hasComponents ? (
-									<AttentionList
-										rows={attention}
-										// On a phone the part's own sheet, rather than a jump down the page.
-										onSelect={(row) => (carScrollsAway() ? setOpenComponentId(row.component.id) : reveal(row.system.id, row.component.id))}
-									/>
-								) : null}
-							</div>
-						</aside>
+					{!desktopLayout && vehicleSetup}
 
-						<div className={styles.ledger} id="car-ledger">
+					<div className={`${styles.layout} ${reportOpen ? styles.reporting : ""}`}>
+						<div className={styles.stageColumn}>
+							<aside className={styles.stage} id="car-stage" aria-label={t.car.carState}>
+								<div className={styles.carCol}>
+									<div className={styles.illustration}>
+										<CarIllustration
+											bodyType={vehicle.bodyType}
+											rasterOverride={demoMode ? DELOREAN_RASTER : undefined}
+											availableZones={availableZones as never}
+											zoneStates={zoneStates as never}
+											activeZone={sheetGroup?.system.category ?? hoveredSystem}
+											onZoneClick={focusSystem}
+										/>
+									</div>
+									{flagged.length > 0 ? (
+										// Names the dots on the car, and carries "Прочее", which has no zone.
+										<ul className={styles.zoneChips} aria-label={t.car.flaggedSystems}>
+											{flagged.map((g) => (
+												<li key={g.system.id}>
+													<button
+														type="button"
+														className={styles.zoneChip}
+														onClick={() => focusSystem(g.system.category)}
+														onMouseEnter={() => setHoveredSystem(g.system.category)}
+														onMouseLeave={() => setHoveredSystem(null)}
+														onFocus={() => setHoveredSystem(g.system.category)}
+														onBlur={() => setHoveredSystem(null)}
+													>
+														<span className={`${styles.zoneDot} ${styles[`zd-${g.label}`]}`} aria-hidden="true"/>
+														{g.system.name}
+													</button>
+												</li>
+											))}
+										</ul>
+									) : null}
+								</div>
+								<div className={styles.stageSide}>
+									<div className={styles.mileage}>
+										<div>
+											<div className={styles.mileageLabel}>{t.car.currentMileage}</div>
+											{vehicle.currentMileageKm !== undefined ? (
+												<div className={`${styles.mileageValue} numeric mono`}>
+													{digitGroups(vehicle.currentMileageKm)}
+													<span className={styles.mileageUnit}>{t.common.kmUnit}</span>
+												</div>
+											) : (
+												<div className={styles.mileageMissing}>{t.car.mileageNotSet}</div>
+											)}
+											{vehicle.currentMileageKm === undefined ? (
+												<div className={styles.mileageAge}>{t.car.mileageNeeded}</div>
+											) : mileageAt ? (
+												// Every forecast is measured from this number, so say how fresh it is.
+												<div className={`${styles.mileageAge} ${mileageStale ? styles.mileageStale : ""}`}>
+													{t.car.mileageUpdated(formatAgo(mileageAt))}
+												</div>
+											) : null}
+										</div>
+										{!remote && mileageButton}
+									</div>
+									{hasComponents ? (
+										<AttentionList
+											rows={attention}
+											// On a phone the part's own sheet, rather than a jump down the page.
+											onSelect={(row) => (carScrollsAway() ? setOpenComponentId(row.component.id) : reveal(row.system.id, row.component.id))}
+										/>
+									) : null}
+								</div>
+							</aside>
+							{desktopLayout && vehicleSetup}
+						</div>
+
+						<div className={styles.ledger} id="car-ledger" tabIndex={demoMode && reportOpen ? -1 : undefined}>
 							{reportOpen ? (
 								<ReportPanel
 									vehicle={vehicle}
 									onClose={closeReport}
+									rememberOptions={!demoMode}
 									data={{systems, components, installedParts, inspections, events}}
 								/>
 							) : (
@@ -569,10 +693,11 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 					</div>
 				</main>
 				<VersionTag/>
-				{!remote && <div className={styles.ctaSpacer} aria-hidden="true"/>}
+				{!remote && !reportOpen && <div className={styles.ctaSpacer} aria-hidden="true"/>}
 			</div>
 
-			{helpOpen ? <IntroCard onClose={() => setHelpOpen(false)}/> : null}
+			{practiceTopic && <DemoPracticeEntry topic={practiceTopic} onTry={tryDemoAction}/>}
+			{helpOpen ? <HelpReference onClose={() => setHelpOpen(false)} onTry={demoMode ? tryDemoAction : undefined}/> : null}
 			{!remote && mileageOpen && (
 				<UpdateMileageDialog
 					onClose={() => setMileageOpen(false)}
@@ -625,7 +750,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen}: {id: string
 					}}
 				/>
 			) : null}
-			{!remote && (
+			{!remote && !demoMode && (
 				<AddCarDialog
 					open={editOpen}
 					onClose={() => setEditOpen(false)}

@@ -15,7 +15,7 @@ import { LOCALIZED_PATHS } from "@/lib/i18n";
 type Props = {
   // Below the garage the garage icon is the way home; on the garage it marks where you are.
   home?: boolean;
-  // Opens the "how carvisio works" story.
+  // Opens help for the current page.
   onHelp?: () => void;
   // Auth pages keep just the way home and appearance settings.
   bare?: boolean;

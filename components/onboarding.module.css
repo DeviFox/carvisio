@@ -1,0 +1,74 @@
+.setup {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 560px);
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--body);
+}
+.setupHeader { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.setupHeader h2 { color: var(--ink); font-size: var(--fs-md); font-weight: 650; }
+.setupHeader span { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.progress {
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  color: var(--accent);
+}
+.progress::-webkit-progress-bar { background: var(--line); }
+.progress::-webkit-progress-value { border-radius: var(--r-pill); background: var(--accent); }
+.progress::-moz-progress-bar { border-radius: var(--r-pill); background: var(--accent); }
+.steps { display: grid; gap: 2px; list-style: none; }
+.step, .complete {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  gap: 9px;
+  align-items: center;
+  padding: 5px 2px;
+  color: var(--body);
+  font-size: var(--fs-sm);
+  text-align: start;
+}
+.step { color: var(--ink); border-radius: var(--r-sm); }
+.step:hover { color: var(--accent); background: var(--accent-soft); }
+.step svg, .complete svg { width: 15px; height: 15px; flex-shrink: 0; }
+.step svg { margin-inline-start: auto; color: var(--accent); }
+.complete { color: var(--muted); }
+.complete svg { color: var(--ok-ink, var(--ok)); }
+.unchecked { width: 15px; height: 15px; border: 1px solid var(--line-strong); border-radius: 50%; flex-shrink: 0; }
+.later { justify-self: start; padding: 5px 2px; color: var(--muted); font-size: var(--fs-sm); }
+.later:hover { color: var(--accent); }
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 8px 9px 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--body);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.tip p { align-self: center; }
+.tipClose {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+.tipClose:hover { color: var(--accent); background: var(--card); }
+.tipClose svg { width: 14px; height: 14px; }
+@media (pointer: coarse) {
+  .step { min-height: 44px; }
+}

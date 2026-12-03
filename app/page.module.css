@@ -211,7 +211,6 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   line-height: 1.5;
 }
 
-
 .statusLine {
   display: flex;
   gap: 10px;
@@ -256,6 +255,16 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   border-color: var(--accent);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 10%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 8%, transparent);
   transform: translateY(-1px);
+}
+.demoBadge {
+  align-self: flex-start;
+  margin-block-end: 6px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }
 .carCardOverview {
   display: grid;

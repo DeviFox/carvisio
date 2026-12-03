@@ -592,16 +592,16 @@ export const useGarage = create<GarageState>()(
   ),
 );
 
-export function createFamilyGarage(snapshot: GarageSnapshot) {
+export function createScopedGarage(snapshot?: GarageSnapshot) {
   const store = createStore<GarageState>()(garageState);
-  store.setState(snapshot);
+  if (snapshot) store.setState(snapshot);
   return store;
 }
 
-export const FamilyGarageContext = createContext<ReturnType<typeof createFamilyGarage> | null>(null);
+export const GarageStoreContext = createContext<ReturnType<typeof createScopedGarage> | null>(null);
 
 export function useGarageStore() {
-  return useContext(FamilyGarageContext) ?? useGarage;
+  return useContext(GarageStoreContext) ?? useGarage;
 }
 
 export function useCarGarage<T>(selector: (state: GarageState) => T): T {

@@ -3,6 +3,7 @@
 import { FormEvent, useId, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { ArrowRightIcon, CloseIcon } from "./icons";
+import ContextTip from "./context-tip";
 import { useModal } from "@/lib/use-modal";
 import { useCarGarage } from "@/lib/store";
 import { formatKm } from "@/lib/compute";
@@ -92,6 +93,8 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
               </span>
             )}
           </div>
+
+          <ContextTip topic="mileage" />
 
           <div className={s.footer} data-modal-footer>
             <button type="button" className={s.ghostBtn} onClick={close}>

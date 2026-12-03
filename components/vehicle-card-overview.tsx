@@ -4,8 +4,12 @@ import styles from "@/app/page.module.css";
 import { VEHICLE_IMAGES } from "@/lib/iso/vehicle-images";
 import type { BodyType } from "@/lib/types";
 
-export default function VehicleCardOverview({ bodyType, children }: { bodyType?: BodyType; children: ReactNode }) {
-  const image = VEHICLE_IMAGES[bodyType ?? "other"] ?? VEHICLE_IMAGES.other;
+export default function VehicleCardOverview({ bodyType, imageSrc, children }: {
+  bodyType?: BodyType;
+  imageSrc?: string;
+  children: ReactNode;
+}) {
+  const image = imageSrc ?? VEHICLE_IMAGES[bodyType ?? "other"] ?? VEHICLE_IMAGES.other;
 
   return (
     <div className={styles.carCardOverview}>

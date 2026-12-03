@@ -2,7 +2,9 @@
 
 import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import s from "./dialog.module.css";
+import onboarding from "./onboarding.module.css";
 import { CloseIcon } from "./icons";
+import ContextTip from "./context-tip";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
 import { useCarGarage, useGarageStore } from "@/lib/store";
 import { eventTypeLabel, componentLabel, findActiveInstalledPart, findComponentByName, formatKm } from "@/lib/compute";
@@ -65,6 +67,7 @@ export default function AddEventDialog({
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const typeRef = useRef<HTMLSelectElement>(null);
+  const componentRef = useRef<HTMLSelectElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
   const systems = useCarGarage((st) => st.systems);
@@ -119,6 +122,7 @@ export default function AddEventDialog({
     return found?.condition ?? "";
   });
   const [notes, setNotes] = useState(replacing ? (replacing.notes ?? "") : templateNotes);
+  const [newComponentHintDismissed, setNewComponentHintDismissed] = useState(false);
   // Repeat mode hides the settled fields (type, component, resource) until asked.
   const [expanded, setExpanded] = useState(!template);
   const [errors, setErrors] = useState<Errors>({});
@@ -149,6 +153,12 @@ export default function AddEventDialog({
   const fluidSystem = pickedFluid ? systemForCategory(vehicleSystems, pickedFluid.category) : undefined;
   const selected = isNew ? undefined : choices.find((c) => c.id === pick);
   const pickValue = selected ? selected.id : isNew || pickedFluid ? pick : "";
+  const canAddComponent = !isNote && !isFluid && vehicleSystems.length > 0;
+  const showNewComponentHint = canAddComponent && (isNew || !pickValue) && !newComponentHintDismissed;
+  const componentDescribedBy = [
+    showNewComponentHint && "ar-component-hint",
+    errors.component && "ar-component-error",
+  ].filter(Boolean).join(" ");
   const prevPart = selected ? findActiveInstalledPart(selected.id, installedParts) : undefined;
   // Track by default for anything with a resource; inspectables only if a resource was set before.
   const trackAuto = selected
@@ -344,8 +354,10 @@ export default function AddEventDialog({
               </label>
               <select
                 id="ar-component"
+                ref={componentRef}
                 className={`${s.select} ${errors.component ? s.invalid : ""}`}
                 {...errorAttrs("ar-component", errors.component)}
+                aria-describedby={componentDescribedBy || undefined}
                 value={pickValue}
                 onChange={(e) => chooseComponent(e.target.value)}
               >
@@ -375,10 +387,21 @@ export default function AddEventDialog({
                     ))}
                   </optgroup>
                 ) : null}
-                {!isNote && !isFluid && vehicleSystems.length > 0 ? (
+                {canAddComponent ? (
                   <option value={NEW}>{t.records.newComponent}</option>
                 ) : null}
               </select>
+              {showNewComponentHint && (
+                <div className={onboarding.tip}>
+                  <p id="ar-component-hint">{t.records.newComponentHint}</p>
+                  <button type="button" className={onboarding.tipClose} aria-label={t.garage.tips.dismiss} onClick={() => {
+                    componentRef.current?.focus({ preventScroll: true });
+                    setNewComponentHintDismissed(true);
+                  }}>
+                    <CloseIcon aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               {errors.component && <span className={s.error} id="ar-component-error">{errors.component}</span>}
             </div>
             </>
@@ -504,6 +527,7 @@ export default function AddEventDialog({
               errors={errors}
             />
           ) : null}
+          {type === "replacement" && !template && !replacing && <ContextTip topic="replacement" />}
 
           <NotesField
             isNote={isNote}

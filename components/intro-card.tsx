@@ -1,171 +1,234 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import s from "./intro-card.module.css";
 import d from "./dialog.module.css";
+import { ArrowLeftIcon, ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, CloseIcon, ExportIcon, EyeIcon, HistoryIcon, LayersIcon, NewsIcon, RepeatIcon } from "./icons";
+import { ScreenLink } from "./screen-navigation";
 import StatusPill from "./status-pill";
+import { systemIcon } from "./system-list";
+import { DEMO_HELP_TOPICS, DEMO_MILEAGE_KM, DEMO_OIL, DEMO_PATH, DEMO_TYRES, type DemoHelpTopic } from "@/lib/demo-garage";
+import { componentStatus, computeResource, formatKm, formatMoney, resourceSummary } from "@/lib/compute";
 import { useModal } from "@/lib/use-modal";
-import { formatKm } from "@/lib/compute";
-import { formatNumber, type Messages } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import { useFeedback } from "@/lib/feedback";
 
-// First-run story about the few ideas carvisio rests on, as a modal: opens by
-// itself on the first visit to an empty garage, and from "как это работает".
-const STORAGE_KEY = "carvisio.intro.dismissed";
+const TOPIC_ICONS = { systems: LayersIcon, replacement: HistoryIcon, mileage: NewsIcon, repeat: RepeatIcon, report: ExportIcon, inspection: EyeIcon };
 
-export function introDismissed(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberDismissed() {
-  try {
-    localStorage.setItem(STORAGE_KEY, "1");
-  } catch {
-    // Private mode or blocked storage: the card just shows again next time.
-  }
-}
-
-type Page = { title: string; body: string; art: React.ReactNode };
-
-function pages(t: Messages): Page[] {
-  const i = t.garage.intro;
-  const st = t.common.status;
-  return [
-    {
-      ...i.systems,
-      art: (
-        <ul className={s.rows}>
-          <li><span className={s.rowName}>{t.common.systemName.brakes}</span><StatusPill label="ok" text={st.ok} size="sm" /></li>
-          <li><span className={s.rowName}>{t.common.systemName.tires}</span><StatusPill label="attention" text={st.replaceSoon} size="sm" /></li>
-          <li><span className={s.rowName}>{t.common.systemName.suspension}</span><StatusPill label="unknown" text={st.noData} size="sm" /></li>
-        </ul>
-      ),
-    },
-    {
-      title: i.replacement.title,
-      body: i.replacement.body,
-      art: (
-        <div className={s.part}>
-          <div className={s.partHead}>
-            <span className={s.rowName}>{i.replacement.part}</span>
-            <StatusPill label="ok" text={st.ok} size="sm" />
-          </div>
-          <div className={s.bar}><span style={{ width: "48%" }} /></div>
-          <div className={`${s.barText} numeric`}><strong>48%</strong> {t.common.left(formatKm(14500))}</div>
-        </div>
-      ),
-    },
-    {
-      title: i.mileage.title,
-      body: i.mileage.body,
-      art: (
-        <div className={s.odo}>
-          <span className={s.odoLabel}>{i.mileage.current}</span>
-          <span className={`${s.odoValue} mono numeric`}>{formatNumber(87500)}<small>{i.mileage.unit}</small></span>
-          <span className={s.odoBtn}>{t.records.updateMileage}</span>
-        </div>
-      ),
-    },
-    {
-      ...i.repeat,
-      art: (
-        <div className={s.field}>
-          <span className={s.fieldLabel}>{t.records.cost}</span>
-          <span className={`${s.fieldInput} numeric`}>8450</span>
-          <span className={s.fieldHint}>{t.records.costCarried}</span>
-        </div>
-      ),
-    },
-  ];
-}
-
-export default function IntroCard({ onClose }: { onClose: () => void }) {
-  const titleId = useId();
+function HelpPreview({ topic }: { topic: DemoHelpTopic }) {
   const t = useT();
-  const PAGES = pages(t);
-  const [page, setPage] = useState(0);
-  const last = page === PAGES.length - 1;
-  const current = PAGES[page];
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const showFeedback = useFeedback((st) => st.show);
+  const oil = t.common.fluidName.engine_oil;
+  const interval = formatKm(DEMO_OIL.intervalKm);
+  const oilResource = computeResource(
+    { installedAtMileageKm: DEMO_OIL.changedAtKm, expectedLifeKm: DEMO_OIL.intervalKm },
+    { currentMileageKm: DEMO_MILEAGE_KM },
+  );
 
-  function finishClose() {
-    rememberDismissed();
-    onClose();
+  switch (topic) {
+    case "systems": {
+      const { label, text } = componentStatus(oilResource);
+      return (
+        <div className={s.systemPreview}>
+          <div className={s.previewRow}>
+            <span className={s.previewIcon} aria-hidden="true">{systemIcon("engine")}</span>
+            <strong>{t.common.systemName.engine}</strong>
+            <ChevronDownIcon className={s.previewChevron} aria-hidden="true" />
+          </div>
+          <div className={s.previewRow}>
+            <span>{oil}</span>
+            <StatusPill label={label} text={text} size="sm" />
+          </div>
+        </div>
+      );
+    }
+    case "replacement":
+    case "repeat":
+      return (
+        <div className={s.formPreview}>
+          <strong>{topic === "repeat" ? t.records.repeatTitle(oil) : oil}</strong>
+          <dl className={s.previewFields}>
+            <div>
+              <dt>{topic === "repeat" ? t.records.cost : t.records.mileage}</dt>
+              <dd className={`${d.input} numeric`}>{topic === "repeat" ? formatMoney(DEMO_OIL.costMinorUnits, DEMO_OIL.currency) : formatKm(DEMO_OIL.changedAtKm)}</dd>
+            </div>
+            <div>
+              <dt>{t.records.lifeByMileage}</dt>
+              <dd className={`${d.input} numeric`}>{interval}</dd>
+            </div>
+          </dl>
+        </div>
+      );
+    case "mileage":
+      return (
+        <div className={s.mileagePreview}>
+          <div className={s.previewRow}>
+            <div className={s.previewOdo}>
+              <span>{t.car.currentMileage}</span>
+              <strong className="mono numeric">{formatKm(DEMO_MILEAGE_KM)}</strong>
+            </div>
+            <span className={s.previewButton}>{t.car.updateMileage}</span>
+          </div>
+          <div className={s.previewRow}>
+            <span>{oil}</span>
+            <span className="numeric">{resourceSummary(oilResource)}</span>
+          </div>
+        </div>
+      );
+    case "report":
+      return (
+        <div className={s.reportPreview}>
+          <div className={s.previewRow}>
+            <strong>{t.report.title}</strong>
+            <span className={s.previewButton}><ExportIcon aria-hidden="true" /> {t.report.savePdf}</span>
+          </div>
+          <div className={s.previewOptions}>
+            <span><i className={s.previewCheck} />{t.report.optCosts}</span>
+            <span><i className={`${s.previewCheck} ${s.checked}`}><CheckIcon aria-hidden="true" /></i>{t.report.optStatus}</span>
+          </div>
+        </div>
+      );
+    case "inspection":
+      return (
+        <>
+          <div className={s.previewRow}><strong>{t.garage.demo.tires}</strong></div>
+          <div className={s.previewRow}>
+            <span>{t.garage.intro.details.inspection.estimate}</span>
+            <strong className="numeric">{t.common.left(formatKm(DEMO_TYRES.installedAtKm + DEMO_TYRES.intervalKm - DEMO_MILEAGE_KM))}</strong>
+          </div>
+          <div className={s.previewRow}>
+            <span>{t.records.result}</span>
+            <StatusPill label="attention" text={t.common.status.attention} size="sm" />
+          </div>
+        </>
+      );
   }
-  // Esc and a click outside count as "Пропустить"; focus starts on "Далее".
-  const { overlayClick, trapTab, close, animateClose } = useModal(true, finishClose, dialogRef, { initialFocus: nextRef });
+}
+
+export default function HelpReference({ onClose, onTry }: { onClose: () => void; onTry?: (topic: DemoHelpTopic) => void }) {
+  const titleId = useId();
+  const practiceId = useId();
+  const t = useT();
+  const i = t.garage.intro;
+  const [topic, setTopic] = useState<DemoHelpTopic | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const lastTopic = useRef<DemoHelpTopic | null>(null);
+  const listScroll = useRef(0);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const showFeedback = useFeedback((st) => st.show);
+  const { overlayClick, trapTab, close, animateClose } = useModal(true, onClose, dialogRef, { initialFocus: closeRef });
+  const current = topic ? i.details[topic] : null;
+
+  function select(next: DemoHelpTopic) {
+    listScroll.current = contentRef.current?.scrollTop ?? 0;
+    setTopic(next);
+  }
+
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    if (topic) {
+      lastTopic.current = topic;
+      content.scrollTop = 0;
+      headingRef.current?.focus({ preventScroll: true });
+    } else if (lastTopic.current) {
+      content.scrollTop = listScroll.current;
+      content.querySelector<HTMLButtonElement>(`[data-help-topic="${lastTopic.current}"]`)?.focus({ preventScroll: true });
+      lastTopic.current = null;
+    }
+  }, [topic]);
 
   return (
     <div className={d.overlay} onClick={overlayClick} role="presentation">
-    <div
-      ref={dialogRef}
-      className={s.card}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onKeyDown={(e) => trapTab(e, dialogRef.current)}
-    >
-      <h2 id={titleId} className="sr-only">{t.garage.intro.heading}</h2>
-
-      {/* Announce only where the reader is, not the whole page again. */}
-      <p className="sr-only" aria-live="polite">
-        {t.garage.intro.announce(page + 1, PAGES.length, current.title)}
-      </p>
-      {/* Keyed by page so each one fades in. */}
-      <div key={page} className={s.page}>
-        <div className={s.text}>
-          <span className={`${s.counter} mono`}>{t.garage.intro.pageOf(page + 1, PAGES.length)}</span>
-          <h3 className={s.title}>{current.title}</h3>
-          <p className={s.body}>{current.body}</p>
-        </div>
-        <div className={s.art} aria-hidden="true">
-          <span className={s.example}>{t.garage.intro.example}</span>
-          {current.art}
-        </div>
-      </div>
-
-      <div className={s.footer}>
-        {last ? (
-          <span className={s.reopenHint}>
-            {t.garage.intro.reopenHint}.{" "}
-            {/* The story did not answer: write, without hunting for the footer. */}
-            {t.feedback.introPrompt}{" "}
-            <button
-              type="button"
-              className={s.writeLink}
-              onClick={() => animateClose(() => {
-                finishClose();
-                showFeedback();
-              })}
-            >
-              {t.feedback.introLink}
-            </button>
-          </span>
-        ) : (
-          <button type="button" className={s.skip} onClick={close}>{t.garage.intro.skip}</button>
-        )}
-        <div className={s.nav}>
-          <span className={s.dots} aria-hidden="true">
-            {PAGES.map((_, i) => (
-              <span key={i} className={`${s.dot} ${i === page ? s.dotOn : ""}`} />
-            ))}
-          </span>
-          {page > 0 ? (
-            <button type="button" className={d.ghostBtn} onClick={() => setPage(page - 1)}>{t.garage.intro.back}</button>
-          ) : null}
-          <button ref={nextRef} type="button" className={d.primary} onClick={last ? close : () => setPage(page + 1)}>
-            {last ? t.garage.intro.done : t.garage.intro.next}
+      <div
+        ref={dialogRef}
+        className={s.card}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={(e) => trapTab(e, dialogRef.current)}
+      >
+        <header className={s.header}>
+          <div className={s.headerTitle}>
+            {topic && (
+              <button type="button" className={d.close} onClick={() => setTopic(null)} aria-label={i.back} title={i.back}>
+                <ArrowLeftIcon aria-hidden="true" />
+              </button>
+            )}
+            <h2 ref={headingRef} id={titleId} className={s.title} tabIndex={-1}>{topic ? i.topics[topic].label : i.heading}</h2>
+          </div>
+          <button ref={closeRef} type="button" className={d.close} onClick={close} aria-label={t.common.close}>
+            <CloseIcon aria-hidden="true" />
           </button>
+        </header>
+
+        <div className={s.content} ref={contentRef}>
+          {topic && current ? (
+            <div className={s.topicDetail}>
+              <ol className={s.steps} role="list">
+                {current.steps.map(({ label, description }) => (
+                  <li key={label}>
+                    <h3>{label}</h3>
+                    <p>{description}</p>
+                  </li>
+                ))}
+              </ol>
+              <figure className={s.example}>
+                <figcaption className={s.exampleCaption}>{i.example}</figcaption>
+                <div className={s.preview}><HelpPreview topic={topic} /></div>
+              </figure>
+            </div>
+          ) : (
+            <ul className={s.topicList}>
+              {!onTry && (
+                <li className={s.demoTopic}>
+                  <ScreenLink href={DEMO_PATH} className={s.topic}>
+                    <span className={s.topicIcon}><CarIcon aria-hidden="true" /></span>
+                    <span className={s.topicText}><strong>{i.topics.demo.label}</strong><span>{i.topics.demo.description}</span></span>
+                    <ArrowRightIcon className={s.topicArrow} aria-hidden="true" />
+                  </ScreenLink>
+                </li>
+              )}
+              {DEMO_HELP_TOPICS.map((key) => {
+                const Icon = TOPIC_ICONS[key];
+                return (
+                  <li key={key}>
+                    <button type="button" className={s.topic} data-help-topic={key} onClick={() => select(key)}>
+                      <span className={s.topicIcon}><Icon aria-hidden="true" /></span>
+                      <span className={s.topicText}><strong>{i.topics[key].label}</strong><span>{i.topics[key].description}</span></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
+
+        {topic ? (
+          <div className={`${s.footer} ${s.practiceFooter}`}>
+            <span id={practiceId}>{i.practice}</span>
+            {onTry ? (
+              <button type="button" className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId} onClick={() => animateClose(() => {
+                onClose();
+                requestAnimationFrame(() => onTry(topic));
+              })}>{i.actions[topic]} <ArrowRightIcon aria-hidden="true" /></button>
+            ) : (
+              <ScreenLink href={`${DEMO_PATH}?try=${topic}`} className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId}>
+                {i.actions[topic]} <ArrowRightIcon aria-hidden="true" />
+              </ScreenLink>
+            )}
+          </div>
+        ) : (
+          <div className={s.footer}>
+            <span>{t.feedback.introPrompt}</span>
+            <button type="button" className={s.writeLink} onClick={() => animateClose(() => {
+              onClose();
+              showFeedback();
+            })}>{t.feedback.introLink}</button>
+          </div>
+        )}
       </div>
-    </div>
     </div>
   );
 }

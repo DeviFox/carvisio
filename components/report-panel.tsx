@@ -12,6 +12,7 @@ type Props = {
   vehicle: Vehicle;
   data: ReportData;
   onClose: () => void;
+  rememberOptions?: boolean;
 };
 
 type Options = { costs: boolean; status: boolean };
@@ -31,14 +32,15 @@ function readOptions(): Options {
 // a live preview, and the print / save-as-PDF action. A second copy of the
 // sheet sits at the top of <body>, hidden on screen, and is the only thing
 // the printer sees: printing the page in place would drag the app along.
-export default function ReportPanel({ vehicle, data, onClose }: Props) {
+export default function ReportPanel({ vehicle, data, onClose, rememberOptions = true }: Props) {
   const t = useT();
   const [today] = useState(() => new Date());
-  const [options, setOptions] = useState<Options>(readOptions);
+  const [options, setOptions] = useState<Options>(() => rememberOptions ? readOptions() : { costs: true, status: true });
 
   function setOption(key: keyof Options, value: boolean) {
     const next = { ...options, [key]: value };
     setOptions(next);
+    if (!rememberOptions) return;
     try {
       localStorage.setItem(OPTIONS_KEY, JSON.stringify(next));
     } catch {

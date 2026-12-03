@@ -39,6 +39,24 @@ export function CarIcon(p: Props) {
   );
 }
 
+export function LayersIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+      <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+    </svg>
+  );
+}
+
+export function RepeatIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="m17 2 4 4-4 4M21 6H7a4 4 0 0 0-4 4v1" />
+      <path d="m7 22-4-4 4-4M3 18h14a4 4 0 0 0 4-4v-1" />
+    </svg>
+  );
+}
+
 export function HistoryIcon(p: Props) {
   return (
     <svg {...base} {...p}>

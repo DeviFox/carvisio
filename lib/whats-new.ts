@@ -10,16 +10,39 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "demo-car-and-help",
+    publishedAt: "2026-12-03T02:55:36Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Обновили знакомство с Carvisio",
+        description: `Переработали экран приветствия и добавили демонстрационный автомобиль, на котором можно попробовать функции приложения без регистрации.
+
+Обновили раздел помощи: теперь в нём есть пошаговые инструкции, наглядные примеры и возможность сразу попробовать описанные действия.
+
+После добавления своего автомобиля появятся подсказки, которые помогут заполнить пробег и добавить первую запись об обслуживании.`,
+      },
+      en: {
+        title: "A new way to get started with Carvisio",
+        description: `We redesigned the welcome screen and added a demo car so you can try Carvisio without signing up.
+
+The help guide now has step-by-step instructions, visual examples and shortcuts that let you try each action right away.
+
+After you add your own car, prompts help you enter its mileage and log your first service.`,
+      },
+    },
+  },
+  {
     id: "email-code-sign-in",
     publishedAt: "2026-12-02T05:03:49Z",
     audience: "everyone",
     text: {
       ru: {
-        title: "Вход по коду из письма",
+        title: "Добавили вход по коду из письма",
         description: "Добавлена возможность входа по одноразовому коду из письма.",
       },
       en: {
-        title: "Sign in with an email code",
+        title: "Added sign-in by email code",
         description: "You can now sign in with a one-time code sent by email.",
       },
     },
@@ -45,11 +68,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     audience: "everyone",
     text: {
       ru: {
-        title: "Раздел «Что нового?»",
+        title: "Добавили раздел «Что нового?»",
         description: "История обновлений доступна в шапке гаража и карточки автомобиля.",
       },
       en: {
-        title: "What’s new?",
+        title: "Added the What’s New section",
         description: "Find the update history in the garage and vehicle page headers.",
       },
     },
@@ -60,11 +83,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     audience: "everyone",
     text: {
       ru: {
-        title: "Новые иллюстрации кузовов",
+        title: "Добавили иллюстрации кузовов",
         description: "В карточках пикапов, внедорожников, минивэнов и грузовых фургонов появились новые иллюстрации.",
       },
       en: {
-        title: "New body style illustrations",
+        title: "Added body style illustrations",
         description: "Pickup trucks, off-road vehicles, minivans, cargo vans now have their own illustrations.",
       },
     },
@@ -75,11 +98,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     audience: "everyone",
     text: {
       ru: {
-        title: "Добавлять автомобиль стало проще",
+        title: "Упростили добавление автомобиля",
         description: "Для начала достаточно марки, модели и типа кузова. Год, пробег и VIN можно указать в разделе «Дополнительные данные».",
       },
       en: {
-        title: "An easier way to add a car",
+        title: "Simplified adding a car",
         description: "Start with the make, model, and body style. Add the year, mileage, or VIN under “Additional details”.",
       },
     },
@@ -90,11 +113,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     audience: "everyone",
     text: {
       ru: {
-        title: "Обратная связь",
+        title: "Добавили форму обратной связи",
         description: "Кнопка «Написать нам» внизу страницы открывает форму, где можно сообщить об ошибке или предложить улучшение.",
       },
       en: {
-        title: "Send us feedback",
+        title: "Added a feedback form",
         description: "Use “Write to us” at the bottom of the page to report a bug or suggest an improvement.",
       },
     },
@@ -105,11 +128,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     audience: "everyone",
     text: {
       ru: {
-        title: "PDF-отчёт об обслуживании",
+        title: "Добавили отчёт об обслуживании в PDF",
         description: "Откройте «Отчёт для PDF» в карточке автомобиля, чтобы сохранить историю обслуживания и записи о заменах деталей.",
       },
       en: {
-        title: "Service history as a PDF",
+        title: "Added PDF service reports",
         description: "Open “PDF report” on the vehicle page to save the service history and parts replacements as a PDF.",
       },
     },
@@ -165,9 +188,9 @@ function readKey(scope: string, note: ReleaseNote) {
   return storagePrefix + scope + "." + note.id;
 }
 
-export function hasUnreadRelease(notes: readonly ReleaseNote[], scope: string, accountSince?: string) {
+export function unreadReleaseIds(notes: readonly ReleaseNote[], scope: string, accountSince?: string) {
   const since = Date.parse((scope === "guest" ? read(guestSinceKey) : accountSince) ?? "");
-  return notes.some((note) => Date.parse(note.publishedAt) > since && !read(readKey(scope, note)));
+  return notes.filter((note) => Date.parse(note.publishedAt) > since && !read(readKey(scope, note))).map((note) => note.id);
 }
 
 export function markReleasesRead(notes: readonly ReleaseNote[], scope: string) {

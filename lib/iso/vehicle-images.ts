@@ -1,5 +1,7 @@
 import type { BodyType } from "@/lib/types";
 
+export const DELOREAN_IMAGE = "/images/delorean.webp";
+
 export const VEHICLE_IMAGES: Record<BodyType, string> = {
   sedan: "/images/sedan.webp",
   hatchback: "/images/hatchback.webp",

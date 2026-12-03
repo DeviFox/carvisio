@@ -9,10 +9,10 @@ import { useLocale, useT } from "@/lib/i18n/react";
 import { useGarage } from "@/lib/store";
 import { useModal } from "@/lib/use-modal";
 import {
-  hasUnreadRelease,
   markReleasesRead,
   rememberGuestSince,
   subscribeToReleaseReads,
+  unreadReleaseIds,
   visibleReleaseNotes,
 } from "@/lib/whats-new";
 import { CloseIcon, LightbulbIcon, NewsIcon } from "./icons";
@@ -29,7 +29,7 @@ export default function WhatsNew() {
   const [open, setOpen] = useState(false);
   const unread = useSyncExternalStore(
     subscribeToReleaseReads,
-    () => scope !== null && hasUnreadRelease(visibleReleaseNotes(!!user), scope, user?.createdAt),
+    () => scope !== null && unreadReleaseIds(visibleReleaseNotes(!!user), scope, user?.createdAt).length > 0,
     unreadOnServer,
   );
 
@@ -66,50 +66,82 @@ export default function WhatsNew() {
         <span className={styles.label}>{t.title}</span>
       </button>
       {open && createPortal(
-        <WhatsNewDialog inAccount={!!user} onClose={() => setOpen(false)} />,
+        <WhatsNewDialog inAccount={!!user} scope={scope} accountSince={user?.createdAt} onClose={() => setOpen(false)} />,
         document.body,
       )}
     </>
   );
 }
 
-function WhatsNewDialog({ inAccount, onClose }: { inAccount: boolean; onClose: () => void }) {
+function WhatsNewDialog({ inAccount, scope, accountSince, onClose }: {
+  inAccount: boolean;
+  scope: string | null;
+  accountSince?: string;
+  onClose: () => void;
+}) {
   const t = useT();
   const locale = useLocale();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const { dismiss, overlayClick, trapTab } = useModal(true, onClose, dialogRef);
   const notes = visibleReleaseNotes(inAccount);
+  // Opening the dialog marks the list as read. Keep its markers visible until it closes.
+  const [unreadAtOpen] = useState(() => new Set(scope === null ? [] : unreadReleaseIds(notes, scope, accountSince)));
+  const notesByDay = new Map<string, typeof notes>();
+  for (const note of notes) {
+    const day = new Date(note.publishedAt).toISOString().slice(0, 10);
+    const group = notesByDay.get(day);
+    if (group) group.push(note);
+    else notesByDay.set(day, [note]);
+  }
   const formatDate = new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "long", timeZone: "UTC" });
 
   return (
     <div className={d.overlay} role="presentation" onClick={overlayClick}>
       <div
         ref={dialogRef}
-        className={`${d.dialog} ${d.narrow}`}
+        className={`${d.dialog} ${styles.dialog}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={(event) => trapTab(event, dialogRef.current)}
       >
-        <div className={d.header}>
+        <div className={`${d.header} ${styles.header}`}>
           <h2 className={d.title} id={titleId}>{t.whatsNew.title}</h2>
           <button type="button" className={d.close} onClick={dismiss} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </div>
-        {notes.length ? (
-          <ul className={styles.notes}>
-            {notes.map((note) => (
-              <li key={note.id}>
-                <time dateTime={note.publishedAt}>{formatDate.format(new Date(note.publishedAt))}</time>
-                <h3>{note.text[locale].title}</h3>
-                <p>{note.text[locale].description}</p>
-              </li>
-            ))}
-          </ul>
-        ) : <p className={d.subtitle}>{t.whatsNew.empty}</p>}
+        <div className={styles.scroll} role="region" aria-labelledby={titleId} tabIndex={0}>
+          {notesByDay.size ? (
+            <div className={styles.days}>
+              {Array.from(notesByDay, ([day, group]) => (
+                <section key={day} className={styles.day}>
+                  <h3 className={styles.date}><time dateTime={day}>{formatDate.format(new Date(day))}</time></h3>
+                  <ul className={styles.notes}>
+                    {group.map((note) => (
+                      <li key={note.id}>
+                        <h4>
+                          {unreadAtOpen.has(note.id) && (
+                            <>
+                              <span className={styles.unreadDot} aria-hidden="true" />
+                              <span className="sr-only">{t.whatsNew.unreadNote}. </span>
+                            </>
+                          )}
+                          {note.text[locale].title}
+                        </h4>
+                        {note.text[locale].description.split("\n\n").map((paragraph) => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : <p className={d.subtitle}>{t.whatsNew.empty}</p>}
+        </div>
       </div>
     </div>
   );

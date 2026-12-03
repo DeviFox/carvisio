@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type FamilyView, type GarageChanges, type GarageCollection, type GarageSnapshot } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useFamilyText } from "@/lib/family";
-import { createFamilyGarage, FamilyGarageContext } from "@/lib/store";
+import { createScopedGarage, GarageStoreContext } from "@/lib/store";
 import GarageLoader from "./garage-loader";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -84,7 +84,7 @@ function FamilyEditor({ accessId, userId, initial, children }: {
   initial: FamilyView;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createFamilyGarage(initial.garage));
+  const [store] = useState(() => createScopedGarage(initial.garage));
   const [status, setStatus] = useState<SaveStatus>("saved");
   const actions = useRef<{ retry: () => void; reload: () => void } | null>(null);
   const text = useFamilyText();
@@ -188,7 +188,7 @@ function FamilyEditor({ accessId, userId, initial, children }: {
 
   if (status === "unavailable") return <Unavailable />;
   return (
-    <FamilyGarageContext.Provider value={store}>
+    <GarageStoreContext.Provider value={store}>
       {status !== "saved" && (
         <div className={styles.status} role={status === "saving" ? "status" : "alert"}>
           {status === "saving" ? text.saving : status === "conflict" ? text.conflict : text.saveFailed}
@@ -201,6 +201,6 @@ function FamilyEditor({ accessId, userId, initial, children }: {
         </div>
       )}
       {children}
-    </FamilyGarageContext.Provider>
+    </GarageStoreContext.Provider>
   );
 }

@@ -1,7 +1,7 @@
 import type { Flat } from "./iso-kit";
 import type { Zone } from "./car";
 import type { BodyType } from "@/lib/types";
-import { VEHICLE_IMAGES } from "./vehicle-images";
+import { DELOREAN_IMAGE, VEHICLE_IMAGES } from "./vehicle-images";
 
 // Body types drawn as a picture instead of the vector model. Each picture
 // carries its own zone map, authored in the picture's pixels: stretching the
@@ -42,6 +42,37 @@ function ellipse(cx: number, cy: number, rx: number, ry: number, deg: number, n 
     return [Math.round(cx + x * c - y * s), Math.round(cy + x * s + y * c)] as Flat;
   });
 }
+
+// Demo-only DeLorean. Zones are traced on the source artwork.
+export const DELOREAN_RASTER: RasterCar = {
+  src: DELOREAN_IMAGE,
+  width: 1536,
+  height: 1024,
+  crop: { x: 94, y: 66, w: 1352, h: 912 },
+  zones: {
+    engine: {
+      polygons: [[[220, 372], [249, 339], [328, 324], [426, 321], [461, 295], [515, 282], [575, 260], [618, 275], [577, 305], [504, 333], [468, 364], [409, 414], [356, 424], [282, 397]]],
+      anchor: [353, 376],
+      badges: [[353, 376]],
+      labelAbove: true,
+    },
+    cooling: {
+      polygons: [[[1110, 674], [1284, 622], [1293, 672], [1127, 732]]],
+      anchor: [1204, 673],
+      badges: [[1204, 673]],
+    },
+    tires: {
+      polygons: [ellipse(308, 599, 81, 109, -16), ellipse(820, 782, 91, 123, -16)],
+      anchor: [844, 868],
+      badges: [[316, 685], [844, 868]],
+    },
+    brakes: {
+      polygons: [ellipse(309, 600, 51, 74, -16), ellipse(819, 784, 57, 84, -16)],
+      anchor: [819, 784],
+      badges: [[309, 600], [819, 784]],
+    },
+  },
+};
 
 // public/images/wagon.webp, 1536 × 1024. Front faces right and down.
 // The picture was redrawn (cut out, larger, a longer wheelbase); the zones

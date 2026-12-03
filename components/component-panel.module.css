@@ -181,6 +181,8 @@
 }
 /* Only the record actions live here; delete is a link at the end of the sheet. */
 .footerActions { display: flex; align-items: center; gap: 8px; }
+.footer:has([data-context-tip]) { display: grid; justify-content: stretch; }
+.footer:has([data-context-tip]) .footerActions { justify-content: flex-end; }
 .footerActions > button { white-space: nowrap; }
 .footerActions > button:not(:last-child) { padding-inline: 12px; }
 .confirm { flex: 1; }

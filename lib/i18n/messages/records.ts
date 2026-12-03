@@ -46,6 +46,7 @@ const ru = {
   chooseComponent: "Выберите компонент",
   fluids: "Жидкости",
   newComponent: "+ Новый компонент",
+  newComponentHint: "Добавьте деталь через «+ Новый компонент». После сохранения записи она появится в списке.",
   alreadyExists: "Уже есть",
   alreadyExistsIn: (system: string) => ` в «${system}»`,
   pickIt: "Выбрать его",
@@ -55,8 +56,8 @@ const ru = {
   lifeByMileage: "Срок службы по пробегу",
   lifeByTime: "Срок службы по времени",
   lifeNeedOne: "Для расчёта остатка задайте хотя бы один параметр.",
-  costCarried: "* Стоимость рассчитана по данным прошлой замены",
-  noteCarried: "* Заметку подставили из прошлой замены",
+  costCarried: "* Стоимость рассчитана по данным предыдущей замены",
+  noteCarried: "* Заметку подставили из предыдущей замены",
   lifeNotTracked: "Срок службы не отслеживается",
   lifeAsBefore: (parts: string) => `Срок службы как у прошлой детали: ${parts}`,
   lifeNotSet: "Срок службы не задан",
@@ -78,7 +79,7 @@ const ru = {
   effectInspection: "Результат осмотра тоже удалится.",
   effectNoInstall: "Данных об установке не останется, срок службы перестанет считаться.",
   effectFromPrevious: (when: string) =>
-    `Срок службы снова будет считаться от прошлой замены${when ? ` (${when})` : ""}.`,
+    `Срок службы снова будет считаться от предыдущей замены${when ? ` (${when})` : ""}.`,
   effectComponentHistory: (n: number) =>
     `Вместе с ней удалится история: ${n} ${plural(n, { one: "запись", few: "записи", many: "записей", other: "записи" })}.`,
 
@@ -168,6 +169,7 @@ const en: RecordMessages = {
   chooseComponent: "Choose a component",
   fluids: "Fluids",
   newComponent: "+ New component",
+  newComponentHint: "Use “+ New component” to add a part. It will appear in the list once you save the record.",
   alreadyExists: "Already exists",
   alreadyExistsIn: (system) => ` in “${system}”`,
   pickIt: "Use it",

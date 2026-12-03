@@ -6,7 +6,7 @@ const ru = {
   sections: "Разделы",
   garage: "Гараж",
   toGarage: "В гараж",
-  howItWorks: "Как это работает",
+  howItWorks: "Помощь",
   settings: {
     title: "Настройки",
     language: "Язык",
@@ -21,9 +21,16 @@ const ru = {
   title: "Мой гараж",
   addCar: "Добавить автомобиль",
   carsInGarage: "Автомобили в гараже",
-  addFirstCar: "Добавить первый автомобиль",
   addAnotherCar: "Добавить ещё автомобиль",
   emptyDesc: "Для начала достаточно марки, модели и типа кузова.",
+  welcome: {
+    title: "Добавьте первый автомобиль",
+    description: "Ведите историю обслуживания, учитывайте расходы и следите за сроками замены деталей.",
+    noAccount: "Регистрация не требуется",
+    demoTitle: "Хотите сначала разобраться?",
+    demoDescription: "Попробуйте Carvisio на примере автомобиля.",
+    demoAction: "Открыть демо",
+  },
   mileageMissing: "Пробег не указан",
   tracking: (n: number) =>
     `Отслеживается ${n} ${plural(n, { one: "деталь", few: "детали", many: "деталей", other: "детали" })}`,
@@ -36,36 +43,95 @@ const ru = {
     "Часть изменений не сохранена. Они останутся на этом устройстве, попробуем отправить снова при следующем открытии.",
   offline: "Нет связи с сервером. Изменения сохранены локально и будут синхронизированы, когда связь появится.",
   synced: "Гараж синхронизирован.",
-  demo: { oil: "Масло двигателя", note: "5W-30, фильтр заменён вместе" },
+  setup: {
+    title: "Настройте свой автомобиль",
+    count: (complete: number) => `${complete} из 3`,
+    vehicle: "Добавить автомобиль",
+    mileage: "Указать текущий пробег",
+    service: "Добавить первую запись об обслуживании",
+    completed: "Выполнено.",
+    later: "Заполнить позже",
+  },
+  tips: {
+    replacement: "Если укажете интервал замены, Carvisio покажет, сколько осталось до следующей.",
+    mileage: "По текущему пробегу Carvisio пересчитывает, сколько километров осталось до замены деталей.",
+    repeat: "«Повторить замену» подставит стоимость, заметку и срок службы из прошлой записи.",
+    dismiss: "Скрыть подсказку",
+  },
+  demo: {
+    badge: "Демо",
+    open: "Открыть демонстрационный DeLorean",
+    title: "Демонстрационный автомобиль",
+    back: "В мой гараж",
+    intro: "Добавляйте записи, меняйте пробег и изучайте возможности Carvisio.",
+    pads: "Тормозные колодки",
+    padsNote: "Заменили передние колодки. Интервал задан для примера.",
+    tires: "Шины",
+    tiresNote: "Проверили давление и глубину протектора.",
+    fan: "Вентилятор радиатора",
+    fanNote: "Восстановили контакт в разъёме вентилятора.",
+  },
 
   intro: {
-    heading: "Как устроен carvisio",
-    pageOf: (n: number, total: number) => `${n} из ${total}`,
-    announce: (n: number, total: number, title: string) => `Страница ${n} из ${total}: ${title}`,
-    example: "пример",
-    reopenHint: "Открыть рассказ снова можно значком «?» вверху",
-    skip: "Пропустить",
-    back: "Назад",
-    next: "Далее",
-    done: "Понятно",
-    systems: {
-      title: "Всё о машине — в одном месте",
-      body: "Машина разделена на системы: двигатель, тормоза, шины и другие. Выберите нужную в списке или на схеме, чтобы посмотреть компоненты, их состояние и историю обслуживания.",
+    heading: "Помощь с Carvisio",
+    example: "Пример",
+    back: "К разделам справки",
+    practice: "Попробовать на демонстрационном автомобиле",
+    actions: {
+      systems: "Открыть двигатель",
+      replacement: "Добавить запись",
+      mileage: "Обновить пробег",
+      repeat: "Повторить замену",
+      report: "Открыть отчёт",
+      inspection: "Записать осмотр",
     },
-    replacement: {
-      title: "Запишите замену — остальное посчитаем",
-      body: "Укажите дату, пробег и срок службы детали — например, 30 000 км или 2 года. carvisio рассчитает остаток и подскажет, когда пора задуматься о замене.",
-      part: "Тормозные колодки",
+    topics: {
+      demo: { label: "Попробовать на примере", description: "DeLorean с историей обслуживания" },
+      systems: { label: "Системы и компоненты", description: "Детали и история работ" },
+      replacement: { label: "Записи об обслуживании", description: "Замены, ремонты и осмотры" },
+      mileage: { label: "Пробег и срок службы", description: "Остаток до следующей замены" },
+      repeat: { label: "Повторная замена", description: "Данные из прошлой записи" },
+      report: { label: "Отчёт и PDF", description: "История работ и расходов" },
+      inspection: { label: "Осмотр и состояние", description: "Износ и статус детали" },
     },
-    mileage: {
-      title: "Обновляйте пробег, чтобы расчёты были точнее",
-      body: "Остаток срока службы рассчитывается от текущего пробега. Обновляйте его время от времени на странице машины — показатели пересчитаются автоматически.",
-      current: "Текущий пробег",
-      unit: "км",
-    },
-    repeat: {
-      title: "Повторная замена — без лишних действий",
-      body: "При следующей замене нажмите «Повторить замену». Стоимость, заметка и срок службы заполнятся по прошлой записи. Останется проверить данные и сохранить.",
+    details: {
+      systems: {
+        steps: [
+          { label: "Откройте систему", description: "Нажмите на систему на схеме или в списке. Детали появятся в ней по мере добавления записей." },
+          { label: "Выберите деталь", description: "На её странице видно состояние, срок службы и историю работ." },
+        ],
+      },
+      replacement: {
+        steps: [
+          { label: "Нажмите «Добавить запись»", description: "Выберите тип работы. Если детали ещё нет в списке, выберите «+ Новый компонент»." },
+          { label: "Заполните данные", description: "Укажите дату и пробег. Для замены можно задать интервал по пробегу или времени." },
+        ],
+      },
+      mileage: {
+        steps: [
+          { label: "Нажмите «Обновить пробег»", description: "Введите текущее показание одометра и сохраните." },
+          { label: "Проверьте остаток до замены", description: "Он пересчитается для деталей с интервалом по пробегу." },
+        ],
+      },
+      repeat: {
+        steps: [
+          { label: "Нажмите «Повторить замену»", description: "Кнопка появится в карточке детали, когда в истории есть замена." },
+          { label: "Проверьте новую запись", description: "Стоимость, заметка и интервал подставятся из предыдущей замены. Проверьте дату и пробег." },
+        ],
+      },
+      report: {
+        steps: [
+          { label: "Откройте отчёт", description: "Значок «Отчёт для PDF» находится рядом с названием машины." },
+          { label: "Выберите данные и сохраните", description: "Отметьте, нужны ли расходы и состояние деталей. Затем нажмите «Сохранить PDF»." },
+        ],
+      },
+      inspection: {
+        steps: [
+          { label: "Добавьте осмотр детали", description: "В форме «Добавить запись» выберите «Осмотр» и нужную деталь." },
+          { label: "Укажите результат", description: "При износе выберите «Требует внимания». Статус изменится, даже если по расчёту до замены ещё есть запас." },
+        ],
+        estimate: "По расчёту",
+      },
     },
   },
 };
@@ -76,7 +142,7 @@ const en: GarageMessages = {
   sections: "Sections",
   garage: "Garage",
   toGarage: "To the garage",
-  howItWorks: "How it works",
+  howItWorks: "Help",
   settings: {
     title: "Settings",
     language: "Language",
@@ -91,9 +157,16 @@ const en: GarageMessages = {
   title: "My garage",
   addCar: "Add a car",
   carsInGarage: "Cars in the garage",
-  addFirstCar: "Add your first car",
   addAnotherCar: "Add another car",
-  emptyDesc: "The make, model and body type are enough to get started.",
+  emptyDesc: "Start with the make, model and body type.",
+  welcome: {
+    title: "Add your first car",
+    description: "Keep a service history, track expenses and see when parts are due for replacement.",
+    noAccount: "No account needed",
+    demoTitle: "Want to look around first?",
+    demoDescription: "Try Carvisio on a car.",
+    demoAction: "Open the demo",
+  },
   mileageMissing: "Mileage not set",
   tracking: (n) => `Tracking ${n} ${plural(n, { one: "part", other: "parts" })}`,
   noLifeSet: "No service life set for parts",
@@ -104,36 +177,95 @@ const en: GarageMessages = {
   refused: "Some changes weren't saved. They stay on this device; we'll try sending them again next time.",
   offline: "No connection to the server. Changes are saved locally and will sync when you're back online.",
   synced: "Garage is in sync.",
-  demo: { oil: "Engine oil", note: "5W-30, filter replaced too" },
+  setup: {
+    title: "Set up your car",
+    count: (complete) => `${complete} of 3`,
+    vehicle: "Add a car",
+    mileage: "Enter the current mileage",
+    service: "Add your first maintenance record",
+    completed: "Complete.",
+    later: "Do this later",
+  },
+  tips: {
+    replacement: "Set a replacement interval and Carvisio will show how much time or distance is left.",
+    mileage: "Carvisio uses the current mileage to work out how far you can drive before each part is due.",
+    repeat: "Repeat a replacement to copy the cost, note and service life from the previous record.",
+    dismiss: "Dismiss tip",
+  },
+  demo: {
+    badge: "Demo",
+    open: "Open the DeLorean demo",
+    title: "Demo car",
+    back: "Back to my garage",
+    intro: "Add records, update mileage and explore what Carvisio can do.",
+    pads: "Brake pads",
+    padsNote: "Replaced the front pads. Service interval set for this example.",
+    tires: "Tyres",
+    tiresNote: "Checked tyre pressure and tread depth.",
+    fan: "Radiator fan",
+    fanNote: "Restored the connection at the fan connector.",
+  },
 
   intro: {
-    heading: "How carvisio works",
-    pageOf: (n, total) => `${n} of ${total}`,
-    announce: (n, total, title) => `Page ${n} of ${total}: ${title}`,
-    example: "example",
-    reopenHint: "Open this again with the “?” icon at the top",
-    skip: "Skip",
-    back: "Back",
-    next: "Next",
-    done: "Got it",
-    systems: {
-      title: "Everything about your car in one place",
-      body: "The car is split into systems: engine, brakes, tyres and more. Pick one from the list or on the diagram to see its components, their state and service history.",
+    heading: "Carvisio help",
+    example: "Example",
+    back: "Back to help topics",
+    practice: "Try it on the demo car",
+    actions: {
+      systems: "Open Engine",
+      replacement: "Add record",
+      mileage: "Update mileage",
+      repeat: "Repeat replacement",
+      report: "Open report",
+      inspection: "Record an inspection",
     },
-    replacement: {
-      title: "Log a replacement, we'll do the maths",
-      body: "Enter the date, mileage and the part's service life, say 30,000 km or 2 years. carvisio works out what's left and tells you when to start thinking about a replacement.",
-      part: "Brake pads",
+    topics: {
+      demo: { label: "Try the demo", description: "A DeLorean with its own service history" },
+      systems: { label: "Systems and components", description: "Parts and service history" },
+      replacement: { label: "Maintenance records", description: "Replacements, repairs and inspections" },
+      mileage: { label: "Mileage and service life", description: "What’s left before the next replacement" },
+      repeat: { label: "Repeat a replacement", description: "Details from the previous record" },
+      report: { label: "Reports and PDF", description: "Work and expenses" },
+      inspection: { label: "Inspections and condition", description: "Wear and part status" },
     },
-    mileage: {
-      title: "Keep the mileage current for accurate numbers",
-      body: "Remaining life is counted from the current mileage. Update it now and then on the car's page and everything recalculates.",
-      current: "Current mileage",
-      unit: "km",
-    },
-    repeat: {
-      title: "Repeat a replacement in a tap",
-      body: "Next time, press “Repeat replacement”. Cost, note and service life are filled in from the previous record. Just check and save.",
+    details: {
+      systems: {
+        steps: [
+          { label: "Open a system", description: "Select it on the diagram or in the system list. Parts appear there as you add service records." },
+          { label: "Choose a part", description: "The part’s page shows its condition, service life and history." },
+        ],
+      },
+      replacement: {
+        steps: [
+          { label: "Select Add record", description: "Choose the type of work. If the part is missing from the list, select “+ New component”." },
+          { label: "Enter the details", description: "Enter the date and mileage. For a replacement, you can set an interval by distance or time." },
+        ],
+      },
+      mileage: {
+        steps: [
+          { label: "Select Update mileage", description: "Enter the current odometer reading and save." },
+          { label: "Check the remaining distance", description: "It updates for parts with a mileage-based interval." },
+        ],
+      },
+      repeat: {
+        steps: [
+          { label: "Select Repeat replacement", description: "The button appears on the part’s page once a replacement has been recorded." },
+          { label: "Check the new record", description: "The cost, note and interval carry over. Check the date and mileage." },
+        ],
+      },
+      report: {
+        steps: [
+          { label: "Open the report", description: "The PDF report icon is next to the car’s name." },
+          { label: "Choose what to include and save", description: "Choose whether to include costs and part condition, then select Save PDF." },
+        ],
+      },
+      inspection: {
+        steps: [
+          { label: "Add a part inspection", description: "In Add record, select Inspection and choose a part." },
+          { label: "Record what you found", description: "If you find wear, select “Needs attention”. The status changes even if the estimate shows mileage left before replacement." },
+        ],
+        estimate: "Estimated",
+      },
     },
   },
 };

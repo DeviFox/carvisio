@@ -21,6 +21,7 @@ type ZoneState = "ok" | "attention" | "critical" | "unknown";
 
 type Props = {
   bodyType?: BodyType;
+  rasterOverride?: RasterCar;
   activeZone?: SystemCategory | null;
   zoneStates?: Partial<Record<SystemCategory, ZoneState>>;
   availableZones?: SystemCategory[];
@@ -102,7 +103,7 @@ function labelAnchor(id: Zone, zone: Pick<ZoneHint, "anchor" | "polygons">): Fla
 }
 
 export default function CarIllustration(props: Props) {
-  const raster = props.bodyType ? RASTER_CARS[props.bodyType] : undefined;
+  const raster = props.rasterOverride ?? (props.bodyType ? RASTER_CARS[props.bodyType] : undefined);
   return raster ? <RasterCarIllustration {...props} raster={raster} /> : <VectorCarIllustration {...props} />;
 }
 

@@ -5,6 +5,7 @@ import d from "./dialog.module.css";
 import s from "./component-panel.module.css";
 import StatusPill from "./status-pill";
 import { CloseIcon, PencilIcon, PlusIcon } from "./icons";
+import ContextTip from "./context-tip";
 import { DaysInput } from "./add-event-parts";
 import { ComponentPositionField, PositionBadge } from "./position-picker";
 import { useModal } from "@/lib/use-modal";
@@ -288,6 +289,7 @@ export default function ComponentPanel({
               </div>
             ) : (
               <>
+                {lastReplacement && <ContextTip topic="repeat" />}
                 <div className={s.footerActions}>
                   {lastReplacement ? (
                     <button
