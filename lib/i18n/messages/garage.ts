@@ -103,7 +103,7 @@ const ru = {
       },
       replacement: {
         steps: [
-          { label: "Нажмите «Добавить запись»", description: "Выберите тип работы. Если детали ещё нет в списке, выберите «+ Новый компонент»." },
+          { label: "Нажмите «Добавить запись»", description: "Выберите, что сделали. Если детали ещё нет в списке, нажмите «+ Новая деталь»." },
           { label: "Заполните данные", description: "Укажите дату и пробег. Для замены можно задать интервал по пробегу или времени." },
         ],
       },
@@ -237,7 +237,7 @@ const en: GarageMessages = {
       },
       replacement: {
         steps: [
-          { label: "Select Add record", description: "Choose the type of work. If the part is missing from the list, select “+ New component”." },
+          { label: "Select Add record", description: "Choose what you did. If the part is missing from the list, click “+ New part”." },
           { label: "Enter the details", description: "Enter the date and mileage. For a replacement, you can set an interval by distance or time." },
         ],
       },

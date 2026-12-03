@@ -9,7 +9,7 @@ const ru = {
   add: "Добавить",
   delete: "Удалить",
   notSet: "не указан",
-  optional: "опционально",
+  optional: "необязательно",
   discardConfirm: "Закрыть без сохранения? Введённое пропадёт.",
 
   status: {

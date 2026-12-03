@@ -1,8 +1,8 @@
 import { RefObject, useState } from "react";
 import s from "./dialog.module.css";
-import { findActiveInstalledPart, formatDuration, formatKm } from "@/lib/compute";
-import { groupInt, groupMoney, groupedChange, intText } from "@/lib/number-input";
-import type { Condition, InstalledPart, MaintenanceEvent, MaintenanceType } from "@/lib/types";
+import { formatDuration, formatKm } from "@/lib/compute";
+import { groupInt, groupMoney, groupedChange } from "@/lib/number-input";
+import type { Condition, MaintenanceEvent, MaintenanceType } from "@/lib/types";
 import { formatDate, getLocale, tr } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 
@@ -100,7 +100,7 @@ export function RepeatSummary({ summary, onEdit }: { summary: string; onEdit: ()
   const t = useT();
   return (
     <div className={s.repeatSummary}>
-      <span className={s.repeatText}>{summary}</span>
+      <span className={s.repeatText}>{t.records.nextReplacement} · {summary}</span>
       <button
         type="button"
         className={s.linkBtn}
@@ -199,8 +199,6 @@ export function DaysInput({
 }
 
 type ResourceProps = {
-  tracking: boolean;
-  onTrackingChange: (v: boolean) => void;
   lifeKm: string;
   lifeDays: string;
   onLifeKmChange: (v: string) => void;
@@ -210,8 +208,6 @@ type ResourceProps = {
 };
 
 export function ResourceFields({
-  tracking,
-  onTrackingChange,
   lifeKm,
   lifeDays,
   onLifeKmChange,
@@ -221,55 +217,38 @@ export function ResourceFields({
 }: ResourceProps) {
   const t = useT();
   return (
-    <>
-      <div className={s.field}>
-        <label className={s.check}>
-          <input
-            type="checkbox"
-            checked={tracking}
-            onChange={(e) => onTrackingChange(e.target.checked)}
-          />
-          {t.records.trackLife}
-        </label>
-      </div>
-
-      {tracking ? (
+    <div className={s.field}>
+      <div className={s.row}>
         <div className={s.field}>
-          <div className={s.row}>
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ar-life-km">{t.records.lifeByMileage}</label>
-              <div className={s.suffixInput}>
-                <input
-                  id="ar-life-km"
-                  type="text"
-                  inputMode="numeric"
-                  className={`${s.input} ${errors.lifeKm ? s.invalid : ""}`}
-                  {...errorAttrs("ar-life-km", errors.lifeKm)}
-                  value={lifeKm}
-                  onChange={groupedChange(groupInt, onLifeKmChange)}
-                  autoComplete="off"
-                />
-                <span className={s.suffix}>{unit}</span>
-              </div>
-              {errors.lifeKm && <span className={s.error} id="ar-life-km-error">{errors.lifeKm}</span>}
-            </div>
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ar-life-days">{t.records.lifeByTime}</label>
-              <DaysInput
-                id="ar-life-days"
-                value={lifeDays}
-                onChange={onLifeDaysChange}
-                invalid={Boolean(errors.lifeDays)}
-              />
-              {errors.lifeDays && <span className={s.error} id="ar-life-days-error">{errors.lifeDays}</span>}
-            </div>
+          <label className={s.label} htmlFor="ar-life-km">{t.records.lifeByMileage}</label>
+          <div className={s.suffixInput}>
+            <input
+              id="ar-life-km"
+              type="text"
+              inputMode="numeric"
+              className={`${s.input} ${errors.lifeKm ? s.invalid : ""}`}
+              {...errorAttrs("ar-life-km", errors.lifeKm)}
+              value={lifeKm}
+              onChange={groupedChange(groupInt, onLifeKmChange)}
+              autoComplete="off"
+            />
+            <span className={s.suffix}>{unit}</span>
           </div>
-          {!lifeKm.trim() && !lifeDays.trim() ? (
-            <span className={s.hint}>{t.records.lifeNeedOne}</span>
-          ) : null}
+          {errors.lifeKm && <span className={s.error} id="ar-life-km-error">{errors.lifeKm}</span>}
         </div>
-      ) : null}
-    </>
+        <div className={s.field}>
+          <label className={s.label} htmlFor="ar-life-days">{t.records.lifeByTime}</label>
+          <DaysInput
+            id="ar-life-days"
+            value={lifeDays}
+            onChange={onLifeDaysChange}
+            invalid={Boolean(errors.lifeDays)}
+          />
+          {errors.lifeDays && <span className={s.error} id="ar-life-days-error">{errors.lifeDays}</span>}
+        </div>
+      </div>
+      {!lifeKm.trim() && !lifeDays.trim() && <span className={s.hint}>{t.records.lifeNeedOne}</span>}
+    </div>
   );
 }
 
@@ -295,11 +274,11 @@ export function CostFields({
 }: CostProps) {
   const t = useT();
   return (
-    <div className={s.row}>
-      <div className={s.field}>
-        <label className={s.label} htmlFor="ar-cost">
-          {t.records.cost} <span className={s.optional}>{t.common.optional}</span>
-        </label>
+    <div className={s.field}>
+      <label className={s.label} htmlFor="ar-cost">
+        {t.records.cost} <span className={s.optional}>{t.common.optional}</span>
+      </label>
+      <div className={s.moneyInput}>
         <input
           id="ar-cost"
           ref={inputRef}
@@ -312,17 +291,10 @@ export function CostFields({
           value={cost}
           onChange={groupedChange(groupMoney, onCostChange)}
         />
-        {error ? (
-          <span className={s.error} id="ar-cost-error">{error}</span>
-        ) : carried ? (
-          <span className={s.carriedHint} id="ar-cost-carried">{t.records.costCarried}</span>
-        ) : null}
-      </div>
-      <div className={s.field}>
-        <label className={s.label} htmlFor="ar-cur">{t.records.currency}</label>
         <select
           id="ar-cur"
           className={s.select}
+          aria-label={t.records.currency}
           value={currency}
           onChange={(e) => onCurrencyChange(e.target.value)}
         >
@@ -331,6 +303,11 @@ export function CostFields({
           ))}
         </select>
       </div>
+      {error ? (
+        <span className={s.error} id="ar-cost-error">{error}</span>
+      ) : carried ? (
+        <span className={s.carriedHint} id="ar-cost-carried">{t.records.costCarried}</span>
+      ) : null}
     </div>
   );
 }
@@ -347,12 +324,10 @@ export function NotesField({ isNote, value, onChange, carried, error }: NotesPro
   const t = useT();
   return (
     <div className={s.field}>
-      <label className={s.label} htmlFor="ar-notes">
-        {isNote ? t.records.noteText : t.records.note}
-        {isNote ? null : <span className={s.optional}>{t.common.optional}</span>}
-      </label>
+      {isNote && <label className={s.label} htmlFor="ar-notes">{t.records.noteText}</label>}
       <textarea
         id="ar-notes"
+        aria-label={isNote ? undefined : t.records.note}
         className={`${s.textarea} ${error ? s.invalid : ""} ${carried ? s.carried : ""}`}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "ar-notes-error" : carried ? "ar-notes-carried" : undefined}
@@ -371,28 +346,11 @@ export function NotesField({ isNote, value, onChange, carried, error }: NotesPro
   );
 }
 
-// The active part's life, as the starting value for its replacement.
-export function lifeOf(
-  componentId: string | undefined,
-  parts: InstalledPart[],
-  key: "expectedLifeKm" | "expectedLifeDays",
-): string {
-  const value = componentId ? findActiveInstalledPart(componentId, parts)?.[key] : undefined;
-  if (!value) return "";
-  return key === "expectedLifeKm" ? intText(value) : String(value);
-}
-
-// Repeat-mode summary of the resource the new part inherits.
-export function resourceLine(
-  tracking: boolean,
-  lifeKm: string,
-  lifeDays: string,
-): string {
+// The interval that will be recorded for the new part.
+export function resourceLine(km?: number, days?: number): string | undefined {
+  const distance = km && Number.isFinite(km) && km > 0 ? formatKm(km) : undefined;
+  const time = days && Number.isFinite(days) && days > 0 ? formatDuration(days, "long") : undefined;
   const t = tr().records;
-  if (!tracking) return t.lifeNotTracked;
-  const parts = [
-    lifeKm.trim() ? formatKm(toNumber(lifeKm)) : null,
-    lifeDays.trim() ? formatDuration(toNumber(lifeDays)) : null,
-  ].filter(Boolean);
-  return parts.length ? t.lifeAsBefore(parts.join(" · ")) : t.lifeNotSet;
+  const interval = distance && time ? t.replacementEither(distance, time) : distance ?? time;
+  return interval ? t.replacementAfter(interval) : undefined;
 }

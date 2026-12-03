@@ -2,9 +2,7 @@
 
 import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import s from "./dialog.module.css";
-import onboarding from "./onboarding.module.css";
-import { CloseIcon } from "./icons";
-import ContextTip from "./context-tip";
+import { CalendarClockIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
 import { useCarGarage, useGarageStore } from "@/lib/store";
 import { eventTypeLabel, componentLabel, findActiveInstalledPart, findComponentByName, formatKm } from "@/lib/compute";
@@ -45,7 +43,6 @@ import {
   errorAttrs,
   formatLongDate,
   hasSameDayRecord,
-  lifeOf,
   minorToText,
   resourceLine,
   toNumber,
@@ -68,7 +65,10 @@ export default function AddEventDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const typeRef = useRef<HTMLSelectElement>(null);
   const componentRef = useRef<HTMLSelectElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const costRef = useRef<HTMLInputElement>(null);
+  const additionalRef = useRef<HTMLDetailsElement>(null);
+  const resourceRef = useRef<HTMLDetailsElement>(null);
   const submittingRef = useRef(false);
   const systems = useCarGarage((st) => st.systems);
   const components = useCarGarage((st) => st.components);
@@ -107,9 +107,8 @@ export default function AddEventDialog({
   const templateNotes = template?.notes ?? "";
   const [cost, setCost] = useState(replacing ? minorToText(replacing.costMinorUnits) : templateCost);
   const [currency, setCurrency] = useState((replacing ?? template)?.currency ?? "RUB");
-  const [track, setTrack] = useState<boolean | null>(null);
-  const [lifeKm, setLifeKm] = useState(() => lifeOf(startComponentId, installedParts, "expectedLifeKm"));
-  const [lifeDays, setLifeDays] = useState(() => lifeOf(startComponentId, installedParts, "expectedLifeDays"));
+  const [lifeKmDraft, setLifeKm] = useState<string | null>(null);
+  const [lifeDaysDraft, setLifeDays] = useState<string | null>(null);
   // An inspection being replaced keeps its verdict, found the way deleteEvent finds it.
   const [condition, setCondition] = useState<Condition | "">(() => {
     if (replacing?.type !== "inspection") return "";
@@ -122,25 +121,15 @@ export default function AddEventDialog({
     return found?.condition ?? "";
   });
   const [notes, setNotes] = useState(replacing ? (replacing.notes ?? "") : templateNotes);
-  const [newComponentHintDismissed, setNewComponentHintDismissed] = useState(false);
   // Repeat mode hides the settled fields (type, component, resource) until asked.
   const [expanded, setExpanded] = useState(!template);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const confirmDismiss = useConfirmClose(
-    [type, pick, name, systemId, position, date, mileage, cost, currency, track, lifeKm, lifeDays, condition, notes],
-  );
-  // Repeating a job, the price is the one thing to judge, so focus starts there.
-  const { overlayClick, trapTab, stacked, dismiss, close } = useModal(open, onClose, dialogRef, {
-    initialFocus: template ? costRef : typeRef,
-    confirmDismiss,
-  });
-
-  if (!open) return null;
 
   const unit = t.common.kmUnit;
   const isNote = type === "observation";
+  const isInspection = type === "inspection";
   const isFluid = type === "fluid_service";
   const installs = installsPart(type);
   const isNew = !isNote && !isFluid && pick === NEW;
@@ -154,18 +143,25 @@ export default function AddEventDialog({
   const selected = isNew ? undefined : choices.find((c) => c.id === pick);
   const pickValue = selected ? selected.id : isNew || pickedFluid ? pick : "";
   const canAddComponent = !isNote && !isFluid && vehicleSystems.length > 0;
-  const showNewComponentHint = canAddComponent && (isNew || !pickValue) && !newComponentHintDismissed;
-  const componentDescribedBy = [
-    showNewComponentHint && "ar-component-hint",
-    errors.component && "ar-component-error",
-  ].filter(Boolean).join(" ");
-  const prevPart = selected ? findActiveInstalledPart(selected.id, installedParts) : undefined;
-  // Track by default for anything with a resource; inspectables only if a resource was set before.
-  const trackAuto = selected
-    ? selected.kind !== "inspectable" || !!prevPart?.expectedLifeKm || !!prevPart?.expectedLifeDays
-    : true;
-  // A purchase is often a one-off (a spare wheel), so its life is opt-in.
-  const tracking = installs && (track ?? (type === "replacement" && trackAuto));
+  // Edits use the recorded part's interval. A new replacement can inherit the active part's interval.
+  const intervalSource = replacing?.installedPartId && selected?.id === startComponentId
+    ? installedParts.find((part) => part.id === replacing.installedPartId)
+    : type === "replacement" && selected ? findActiveInstalledPart(selected.id, installedParts) : undefined;
+  const lifeKm = lifeKmDraft ?? intText(intervalSource?.expectedLifeKm || undefined);
+  const lifeDays = lifeDaysDraft ?? String(intervalSource?.expectedLifeDays || "");
+  const confirmDismiss = useConfirmClose(
+    [type, pick, name, systemId, position, date, mileage, cost, currency, lifeKm, lifeDays, condition, notes],
+  );
+  // Repeating a job, the price is the one thing to judge, so focus starts there.
+  const { overlayClick, trapTab, stacked, dismiss, close } = useModal(open, onClose, dialogRef, {
+    initialFocus: template ? costRef : typeRef,
+    confirmDismiss,
+  });
+
+  if (!open) return null;
+
+  const expectedLifeKm = installs && lifeKm.trim() ? toNumber(lifeKm) : undefined;
+  const expectedLifeDays = installs && lifeDays.trim() ? toNumber(lifeDays) : undefined;
   const newSystem = vehicleSystems.find((x) => x.id === systemId);
   const positioned = isNew && !!newSystem && POSITIONED_CATEGORIES.includes(newSystem.category);
   const newPosition = positioned ? position : {};
@@ -175,6 +171,11 @@ export default function AddEventDialog({
   const compact = repeat && !expanded;
   const costCarried = repeat && templateCost !== "" && cost === templateCost;
   const notesCarried = repeat && templateNotes.trim() !== "" && notes === templateNotes;
+  const resourceSummary = resourceLine(expectedLifeKm, expectedLifeDays);
+  const additionalSummary = isNote && mileage.trim() ? formatKm(toNumber(mileage)) : t.records.additionalOptional;
+  const titleDescription = replacing
+    ? replacedLine(replacing, installs, installedParts)
+    : repeat && template ? t.records.repeatSubtitle(formatLongDate(template.date)) : undefined;
 
   const groups = vehicleSystems
     .map((sys) => ({ sys, items: sortComponentsByName(choices.filter((c) => c.systemId === sys.id)) }))
@@ -189,18 +190,17 @@ export default function AddEventDialog({
 
   function chooseType(value: MaintenanceType) {
     setType(value);
+    setErrors({});
+    setFormError(null);
     if (value !== "replacement") leaveTemplate();
   }
 
   function chooseComponent(value: string) {
     if (value !== defaultComponentId) leaveTemplate();
     setPick(value);
-    setTrack(null);
-    setErrors((e) => ({ ...e, component: undefined, name: undefined }));
-    // A previous part's resource is the only grounded default for the new one.
-    const prev = value && value !== NEW ? findActiveInstalledPart(value, installedParts) : undefined;
-    setLifeKm(prev?.expectedLifeKm ? intText(prev.expectedLifeKm) : "");
-    setLifeDays(prev?.expectedLifeDays ? String(prev.expectedLifeDays) : "");
+    setErrors((e) => ({ ...e, component: undefined, name: undefined, lifeKm: undefined, lifeDays: undefined }));
+    setLifeKm(null);
+    setLifeDays(null);
   }
 
   function validate(): Errors {
@@ -232,24 +232,46 @@ export default function AddEventDialog({
       const n = toNumber(cost);
       if (!Number.isFinite(n) || n < 0) e.cost = t.records.err.costNegative;
     }
-    if (tracking && lifeKm.trim()) {
-      const n = toNumber(lifeKm);
-      if (!Number.isFinite(n) || n <= 0) e.lifeKm = t.records.err.lifePositive;
+    if (expectedLifeKm !== undefined && (!Number.isFinite(expectedLifeKm) || expectedLifeKm <= 0)) {
+      e.lifeKm = t.records.err.lifePositive;
     }
-    if (tracking && lifeDays.trim() && !(toNumber(lifeDays) > 0)) {
+    if (expectedLifeDays !== undefined && (!Number.isFinite(expectedLifeDays) || expectedLifeDays <= 0)) {
       e.lifeDays = t.records.err.lifePositive;
     }
     if (isNote && !notes.trim()) e.notes = t.records.err.noteText;
     return e;
   }
 
-  function onSubmit(e: FormEvent) {
+  function showRepeatFields() {
+    setExpanded(true);
+    requestAnimationFrame(() => typeRef.current?.focus());
+  }
+
+  function toggleNewComponent() {
+    chooseComponent(isNew ? "" : NEW);
+    requestAnimationFrame(() => (isNew ? componentRef : nameRef).current?.focus());
+  }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submittingRef.current) return;
     const next = validate();
     setErrors(next);
     setFormError(null);
-    if (Object.keys(next).length !== 0) return;
+    if (Object.keys(next).length !== 0) {
+      if (isNote && (next.mileage || next.cost)) {
+        if (additionalRef.current) additionalRef.current.open = true;
+      }
+      if (next.lifeKm || next.lifeDays) {
+        setExpanded(true);
+      }
+      const form = e.currentTarget;
+      requestAnimationFrame(() => {
+        if ((next.lifeKm || next.lifeDays) && resourceRef.current) resourceRef.current.open = true;
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      });
+      return;
+    }
 
     submittingRef.current = true;
     setSubmitting(true);
@@ -273,11 +295,8 @@ export default function AddEventDialog({
       costMinorUnits: costMinor,
       currency: costMinor !== undefined ? currency : undefined,
       notes,
-      resource: tracking
-        ? {
-            expectedLifeKm: lifeKm.trim() ? toNumber(lifeKm) : undefined,
-            expectedLifeDays: lifeDays.trim() ? toNumber(lifeDays) : undefined,
-          }
+      resource: expectedLifeKm !== undefined || expectedLifeDays !== undefined
+        ? { expectedLifeKm, expectedLifeDays }
         : undefined,
       condition: type === "inspection" && condition ? condition : undefined,
     });
@@ -294,15 +313,110 @@ export default function AddEventDialog({
     close();
   }
 
+  const componentField = (
+    <div className={s.field}>
+      <div className={s.label}>
+        {isNew
+          ? <span>{t.records.newComponentTitle}</span>
+          : <label htmlFor="ar-component">{t.records.componentQuestion[type]}</label>}
+        {canAddComponent && (!isNew || groups.length > 0 || missingFluids.length > 0) && (
+          <button type="button" className={`${s.linkBtn} ${s.componentAction}`} onClick={toggleNewComponent}>
+            {isNew ? t.records.pickExistingComponent : t.records.newComponent}
+          </button>
+        )}
+      </div>
+      {!isNew && (
+        <select
+          id="ar-component"
+          ref={componentRef}
+          className={`${s.select} ${errors.component ? s.invalid : ""}`}
+          {...errorAttrs("ar-component", errors.component)}
+          value={pickValue}
+          onChange={(e) => chooseComponent(e.target.value)}
+        >
+          <option value="">
+            {isNote ? t.records.noComponent : isFluid ? t.records.chooseFluid : t.records.chooseComponent}
+          </option>
+          {isFluid
+            ? FLUIDS.map((f) => {
+                const c = fluidComponent(f.key);
+                return c ? (
+                  <option key={c.id} value={c.id}>{componentLabel(c)}</option>
+                ) : (
+                  <option key={f.key} value={FLUID + f.key}>{t.common.fluidName[f.key]}</option>
+                );
+              })
+            : groups.map((g) => (
+                <optgroup key={g.sys.id} label={g.sys.name}>
+                  {g.items.map((c) => (
+                    <option key={c.id} value={c.id}>{componentLabel(c)}</option>
+                  ))}
+                </optgroup>
+              ))}
+          {!isFluid && missingFluids.length > 0 && (
+            <optgroup label={t.records.fluids}>
+              {missingFluids.map((f) => (
+                <option key={f.key} value={FLUID + f.key}>{t.common.fluidName[f.key]}</option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      )}
+      {errors.component && <span className={s.error} id="ar-component-error">{errors.component}</span>}
+    </div>
+  );
+  const mileageField = (
+    <div className={s.field}>
+      <label className={s.label} htmlFor="ar-mileage">
+        {t.records.mileage}
+        {isNote && <span className={s.optional}>{t.common.optional}</span>}
+      </label>
+      <div className={s.suffixInput}>
+        <input
+          id="ar-mileage"
+          type="text"
+          inputMode="numeric"
+          className={`${s.input} ${errors.mileage ? s.invalid : ""}`}
+          {...errorAttrs("ar-mileage", errors.mileage)}
+          value={mileage}
+          onChange={groupedChange(groupInt, setMileage)}
+          autoComplete="off"
+        />
+        <span className={s.suffix}>{unit}</span>
+      </div>
+      {errors.mileage && <span className={s.error} id="ar-mileage-error">{errors.mileage}</span>}
+    </div>
+  );
+  const costField = (
+    <CostFields
+      inputRef={costRef}
+      cost={cost}
+      currency={currency}
+      onCostChange={setCost}
+      onCurrencyChange={setCurrency}
+      carried={costCarried}
+      error={errors.cost}
+    />
+  );
+  const notesField = (
+    <NotesField
+      isNote={isNote}
+      value={notes}
+      onChange={setNotes}
+      carried={notesCarried}
+      error={errors.notes}
+    />
+  );
+
   return (
     <div className={`${s.overlay} ${stacked ? s.stacked : ""}`} onClick={overlayClick} role="presentation">
       <div
         ref={dialogRef}
-        className={s.dialog}
+        className={`${s.dialog} ${s.addRecord}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={`${titleId}-sub`}
+        aria-describedby={titleDescription ? `${titleId}-sub` : undefined}
         onKeyDown={(e) => trapTab(e, dialogRef.current)}
       >
         <div className={s.header}>
@@ -314,13 +428,7 @@ export default function AddEventDialog({
                   ? t.records.repeatTitle(componentLabel(selected))
                   : t.records.addTitle}
             </h2>
-            <p className={s.subtitle} id={`${titleId}-sub`}>
-              {replacing
-                ? replacedLine(replacing, installs, installedParts)
-                : repeat && template
-                  ? t.records.repeatSubtitle(formatLongDate(template.date))
-                  : t.records.addSubtitle}
-            </p>
+            {titleDescription && <p className={s.subtitle} id={`${titleId}-sub`}>{titleDescription}</p>}
           </div>
           <button type="button" className={s.close} onClick={dismiss} aria-label={t.common.close}>
             <CloseIcon />
@@ -329,11 +437,10 @@ export default function AddEventDialog({
 
         <form className={s.form} onSubmit={onSubmit} noValidate>
           {compact ? (
-            <RepeatSummary summary={resourceLine(tracking, lifeKm, lifeDays)} onEdit={() => setExpanded(true)} />
+            <RepeatSummary summary={resourceSummary ?? t.records.lifeNotTracked} onEdit={showRepeatFields} />
           ) : (
-            <>
             <div className={s.field}>
-              <label className={s.label} htmlFor="ar-type">{t.records.whatWasDone}</label>
+              <label className={s.label} htmlFor="ar-type">{t.records.recordType}</label>
               <select
                 id="ar-type"
                 ref={typeRef}
@@ -347,65 +454,8 @@ export default function AddEventDialog({
               </select>
             </div>
 
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ar-component">
-                {t.records.componentQuestion[type]}
-                {isNote ? <span className={s.optional}>{t.common.optional}</span> : null}
-              </label>
-              <select
-                id="ar-component"
-                ref={componentRef}
-                className={`${s.select} ${errors.component ? s.invalid : ""}`}
-                {...errorAttrs("ar-component", errors.component)}
-                aria-describedby={componentDescribedBy || undefined}
-                value={pickValue}
-                onChange={(e) => chooseComponent(e.target.value)}
-              >
-                <option value="">
-                  {isNote ? t.records.noComponent : isFluid ? t.records.chooseFluid : t.records.chooseComponent}
-                </option>
-                {isFluid
-                  ? FLUIDS.map((f) => {
-                      const c = fluidComponent(f.key);
-                      return c ? (
-                        <option key={c.id} value={c.id}>{componentLabel(c)}</option>
-                      ) : (
-                        <option key={f.key} value={FLUID + f.key}>{t.common.fluidName[f.key]}</option>
-                      );
-                    })
-                  : groups.map((g) => (
-                      <optgroup key={g.sys.id} label={g.sys.name}>
-                        {g.items.map((c) => (
-                          <option key={c.id} value={c.id}>{componentLabel(c)}</option>
-                        ))}
-                      </optgroup>
-                    ))}
-                {!isFluid && missingFluids.length > 0 ? (
-                  <optgroup label={t.records.fluids}>
-                    {missingFluids.map((f) => (
-                      <option key={f.key} value={FLUID + f.key}>{t.common.fluidName[f.key]}</option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {canAddComponent ? (
-                  <option value={NEW}>{t.records.newComponent}</option>
-                ) : null}
-              </select>
-              {showNewComponentHint && (
-                <div className={onboarding.tip}>
-                  <p id="ar-component-hint">{t.records.newComponentHint}</p>
-                  <button type="button" className={onboarding.tipClose} aria-label={t.garage.tips.dismiss} onClick={() => {
-                    componentRef.current?.focus({ preventScroll: true });
-                    setNewComponentHintDismissed(true);
-                  }}>
-                    <CloseIcon aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-              {errors.component && <span className={s.error} id="ar-component-error">{errors.component}</span>}
-            </div>
-            </>
           )}
+          {!compact && !isNote && componentField}
 
           {isNew ? (
             <div className={s.row}>
@@ -413,6 +463,7 @@ export default function AddEventDialog({
                 <label className={s.label} htmlFor="ar-name">{t.records.name}</label>
                 <input
                   id="ar-name"
+                  ref={nameRef}
                   className={`${s.input} ${errors.name ? s.invalid : ""}`}
                   {...errorAttrs("ar-name", errors.name)}
                   value={name}
@@ -457,37 +508,7 @@ export default function AddEventDialog({
           ) : null}
           {positioned ? <PositionPicker value={position} onChange={setPosition} /> : null}
 
-          <div className={s.row}>
-            <RecordDateField
-              id="ar-date"
-              value={date}
-              onChange={setDate}
-              error={errors.date}
-              warning={!isNote && hasSameDayRecord(events, selected?.id, type, date) ? t.records.sameDayRecord : undefined}
-            />
-            <div className={s.field}>
-              <label className={s.label} htmlFor="ar-mileage">
-                {t.records.mileage}
-                {isNote ? <span className={s.optional}>{t.common.optional}</span> : null}
-              </label>
-              <div className={s.suffixInput}>
-                <input
-                  id="ar-mileage"
-                  type="text"
-                  inputMode="numeric"
-                  className={`${s.input} ${errors.mileage ? s.invalid : ""}`}
-                  {...errorAttrs("ar-mileage", errors.mileage)}
-                  value={mileage}
-                  onChange={groupedChange(groupInt, setMileage)}
-                  autoComplete="off"
-                />
-                <span className={s.suffix}>{unit}</span>
-              </div>
-              {errors.mileage && <span className={s.error} id="ar-mileage-error">{errors.mileage}</span>}
-            </div>
-          </div>
-
-          {type === "inspection" ? (
+          {isInspection && (
             <div className={s.field}>
               <label className={s.label} htmlFor="ar-condition">
                 {t.records.result} <span className={s.optional}>{t.common.optional}</span>
@@ -503,39 +524,67 @@ export default function AddEventDialog({
                 ))}
               </select>
             </div>
-          ) : null}
-
-          <CostFields
-            inputRef={costRef}
-            cost={cost}
-            currency={currency}
-            onCostChange={setCost}
-            onCurrencyChange={setCurrency}
-            carried={costCarried}
-            error={errors.cost}
-          />
+          )}
+          {isNote && notesField}
+          <div className={isNote ? undefined : s.recordDateRow}>
+            <RecordDateField
+              id="ar-date"
+              value={date}
+              onChange={setDate}
+              error={errors.date}
+              warning={!isNote && hasSameDayRecord(events, selected?.id, type, date) ? t.records.sameDayRecord : undefined}
+            />
+            {!isNote && mileageField}
+          </div>
+          {!isNote && costField}
 
           {installs && !compact ? (
-            <ResourceFields
-              tracking={tracking}
-              onTrackingChange={setTrack}
-              lifeKm={lifeKm}
-              lifeDays={lifeDays}
-              onLifeKmChange={setLifeKm}
-              onLifeDaysChange={setLifeDays}
-              unit={unit}
-              errors={errors}
-            />
+            <details className={`${s.recordDisclosure} ${s.resourceDisclosure}`} ref={resourceRef} open={Boolean(replacing)}>
+              <summary>
+                <CalendarClockIcon className={s.resourceIcon} aria-hidden="true" />
+                <span className={s.resourceHeading}>
+                  <span>{t.records.nextReplacement}</span>
+                  <small className={resourceSummary ? s.resourceValue : undefined}>
+                    {resourceSummary ?? t.records.configureInterval}
+                  </small>
+                </span>
+                <ChevronDownIcon className={s.disclosureChevron} aria-hidden="true" />
+              </summary>
+              <div className={s.disclosureFields}>
+                <ResourceFields
+                  lifeKm={lifeKm}
+                  lifeDays={lifeDays}
+                  onLifeKmChange={setLifeKm}
+                  onLifeDaysChange={setLifeDays}
+                  unit={unit}
+                  errors={errors}
+                />
+              </div>
+            </details>
           ) : null}
-          {type === "replacement" && !template && !replacing && <ContextTip topic="replacement" />}
-
-          <NotesField
-            isNote={isNote}
-            value={notes}
-            onChange={setNotes}
-            carried={notesCarried}
-            error={errors.notes}
-          />
+          {isNote ? (
+            <details className={`${s.recordDisclosure} ${s.additionalDisclosure}`} ref={additionalRef}>
+              <summary>
+                <ChevronDownIcon className={s.disclosureChevron} aria-hidden="true" />
+                <span>{t.records.additional}</span>
+                <small>{additionalSummary}</small>
+              </summary>
+              <div className={s.disclosureFields}>
+                {componentField}
+                {mileageField}
+                {costField}
+              </div>
+            </details>
+          ) : (
+            <details className={`${s.recordDisclosure} ${s.additionalDisclosure}`} open={Boolean(replacing?.notes?.trim() || templateNotes.trim())}>
+              <summary>
+                <ChevronDownIcon className={s.disclosureChevron} aria-hidden="true" />
+                <span>{t.records.note}</span>
+                {!notes.trim() && <small>{t.records.additionalOptional}</small>}
+              </summary>
+              <div className={s.disclosureFields}>{notesField}</div>
+            </details>
+          )}
 
           {formError && <span className={s.error} role="alert">{formError}</span>}
 

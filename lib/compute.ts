@@ -227,12 +227,15 @@ export function summarizeVehicleHealth(
   };
 }
 
-export function formatDuration(days: number): string {
+export function formatDuration(days: number, display: "short" | "long" = "short"): string {
   const t = tr().common;
-  if (days < 60) return t.days(days);
+  const withUnit = (value: number, unit: "day" | "month" | "year") =>
+    formatNumber(value, { style: "unit", unit, unitDisplay: "long" });
+  if (days < 60) return display === "long" ? withUnit(days, "day") : t.days(days);
   const months = Math.round(days / 30.44);
-  if (months < 24) return t.months(months);
-  return t.years(formatNumber(Math.round((days / 365.25) * 10) / 10));
+  if (months < 24) return display === "long" ? withUnit(months, "month") : t.months(months);
+  const years = Math.round((days / 365.25) * 10) / 10;
+  return display === "long" ? withUnit(years, "year") : t.years(formatNumber(years));
 }
 
 // One honest line about the dimension (mileage or time) that runs out first.

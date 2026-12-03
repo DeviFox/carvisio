@@ -67,6 +67,16 @@ export function HistoryIcon(p: Props) {
   );
 }
 
+export function CalendarClockIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M7 3v4m9-4v4M3 9h17m0 1V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h4" />
+      <circle cx="16" cy="16" r="5" />
+      <path d="M16 13.5v2.7l1.5 1" />
+    </svg>
+  );
+}
+
 export function NewsIcon(p: Props) {
   return (
     <svg {...base} {...p}>

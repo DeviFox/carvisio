@@ -67,6 +67,87 @@
 .close:hover { background: color-mix(in srgb, var(--line) 55%, transparent); color: var(--ink); }
 
 .form { display: flex; flex-direction: column; gap: 18px; }
+.addRecord { gap: 16px; }
+.addRecord .form { gap: 14px; }
+.addRecord .footer { padding-top: 12px; }
+
+.recordDateRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.componentAction { text-align: end; }
+
+.moneyInput {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px;
+}
+
+.moneyInput .input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.moneyInput .select {
+  margin-inline-start: -1px;
+  width: auto;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.moneyInput :is(.input, .select):focus,
+.moneyInput .input.invalid { z-index: 1; }
+
+.recordDisclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.recordDisclosure > summary::-webkit-details-marker { display: none; }
+.recordDisclosure > summary:hover { color: var(--accent); }
+.recordDisclosure small {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.resourceDisclosure {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+
+.resourceDisclosure > summary { gap: 10px; padding: 10px 12px; }
+.resourceIcon { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.resourceHeading { display: grid; gap: 2px; min-inline-size: 0; }
+.resourceDisclosure .resourceValue { color: var(--accent); }
+.resourceDisclosure > summary .disclosureChevron { margin-inline-start: auto; transform: none; }
+.resourceDisclosure[open] > summary .disclosureChevron { transform: rotate(180deg); }
+.resourceDisclosure .disclosureFields { padding: 2px 12px 12px; }
+
+.additionalDisclosure { margin-bottom: -6px; }
+.additionalDisclosure > summary { color: var(--muted); flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
+.additionalDisclosure small { font-size: var(--fs-xs); }
+
+.disclosureChevron {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--muted);
+  transform: rotate(-90deg);
+}
+
+.recordDisclosure[open] .disclosureChevron { transform: none; }
+.disclosureFields { display: grid; gap: 14px; padding: 2px 0 10px; }
+.recordDisclosure:not([open]) .disclosureFields { display: none; }
 .recordDetails { margin: 0; }
 .recordDetails dd { margin: 0; }
 .recordNotes { white-space: pre-wrap; overflow-wrap: anywhere; }
