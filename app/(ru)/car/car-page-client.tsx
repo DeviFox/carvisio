@@ -6,7 +6,7 @@ import familyStyles from "@/components/family.module.css";
 import {useFamilyText} from "@/lib/family";
 import {forgetFamilyCar} from "@/lib/family-offline";
 import GarageLoader from "@/components/garage-loader";
-import {useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {useEffect, useId, useRef, useState, useSyncExternalStore} from "react";
 import {useSearchParams} from "next/navigation";
 import {ScreenLink, useScreenRouter} from "@/components/screen-navigation";
 import styles from "./page.module.css";
@@ -34,6 +34,7 @@ import {
 	HelpIcon,
 	HistoryIcon,
 	PlusIcon,
+	MoreIcon,
 	PencilIcon,
 	ExportIcon,
 } from "@/components/icons";
@@ -533,31 +534,15 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 					)}
 					<header className={styles.heroHead}>
 						<div>
-							{/* The edit button sits beside the heading, not in it, so
-							    the heading's accessible name is just the car. */}
 							<div className={styles.carTitle}>
 								<h1 className={styles.carName}>{vehicle.name}</h1>
-								{!readOnly && !demoMode && (
-									<button
-										type="button"
-										className={styles.editBtn}
-										onClick={() => setEditOpen(true)}
-										aria-label={t.car.editCar}
-										title={t.car.editCarShort}
-									>
-										<PencilIcon/>
-									</button>
-								)}
-								<button
-									type="button"
-									className={styles.editBtn}
-									onClick={() => (reportOpen ? closeReport() : openReport())}
-									aria-label={t.car.report}
-									aria-pressed={reportOpen}
-									title={t.car.report}
-								>
-									<ExportIcon/>
-								</button>
+								<CarTitleActions
+									key={desktopLayout || readOnly ? "direct" : "compact"}
+									compact={!desktopLayout}
+									onEdit={readOnly || demoMode ? undefined : () => setEditOpen(true)}
+									onReport={reportOpen ? closeReport : openReport}
+									reportOpen={reportOpen}
+								/>
 								{!accessId && !remote && !vehicle.isDemo && (
 									<FamilyShare vehicleId={vehicle.id} className={styles.editBtn}/>
 								)}
@@ -803,6 +788,88 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 				/>
 			)}
 		</>
+	);
+}
+
+function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
+	compact: boolean;
+	onEdit?: () => void;
+	onReport: () => void;
+	reportOpen: boolean;
+}) {
+	const t = useT().car;
+	const menuId = useId();
+	const root = useRef<HTMLDivElement>(null);
+	const trigger = useRef<HTMLButtonElement>(null);
+	const [open, setOpen] = useState(false);
+	const showMenu = compact && !!onEdit;
+
+	useEffect(() => {
+		if (!showMenu || !open) return;
+
+		function dismissOutside(event: PointerEvent) {
+			if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+		}
+
+		document.addEventListener("pointerdown", dismissOutside);
+		return () => document.removeEventListener("pointerdown", dismissOutside);
+	}, [open, showMenu]);
+
+	function runAction(action: () => void) {
+		if (showMenu) {
+			setOpen(false);
+			trigger.current?.focus({preventScroll: true});
+		}
+		action();
+	}
+
+	const actionClass = showMenu ? styles.carMenuAction : styles.editBtn;
+	const actions = (
+		<>
+			{onEdit && (
+				<button type="button" className={actionClass} onClick={() => runAction(onEdit)}
+					aria-label={showMenu ? undefined : t.editCar} title={showMenu ? undefined : t.editCarShort}>
+					<PencilIcon/>
+					{showMenu && t.editCarShort}
+				</button>
+			)}
+			<button type="button" className={actionClass} onClick={() => runAction(onReport)}
+				aria-label={t.report} aria-pressed={reportOpen} title={showMenu ? undefined : t.report}>
+				<ExportIcon/>
+				{showMenu && t.report}
+			</button>
+		</>
+	);
+	if (!showMenu) return actions;
+
+	return (
+		<div
+			ref={root}
+			className={styles.carActions}
+			onBlur={(event) => {
+				if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+			}}
+			onKeyDown={(event) => {
+				if (event.key !== "Escape" || !open) return;
+				event.preventDefault();
+				setOpen(false);
+				trigger.current?.focus({preventScroll: true});
+			}}
+		>
+			<button
+				ref={trigger}
+				type="button"
+				className={`${styles.editBtn} ${styles.carMenuTrigger}`}
+				aria-label={t.actions}
+				aria-expanded={open}
+				aria-controls={open ? menuId : undefined}
+				data-report-open={reportOpen || undefined}
+				onClick={() => setOpen((value) => !value)}
+			>
+				<MoreIcon/>
+			</button>
+			{open && <div id={menuId} className={styles.carMenu} role="group" aria-label={t.actions}>{actions}</div>}
+		</div>
 	);
 }
 

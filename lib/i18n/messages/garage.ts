@@ -135,7 +135,7 @@ const ru = {
       },
       report: {
         steps: [
-          { label: "Откройте отчёт", description: "Значок «Отчёт для PDF» находится рядом с названием машины." },
+          { label: "Откройте отчёт", description: "Рядом с названием машины выберите «Отчёт для PDF». Если видите троеточие, сначала откройте это меню." },
           { label: "Выберите данные и сохраните", description: "Отметьте, нужны ли расходы и состояние деталей. Затем нажмите «Сохранить PDF»." },
         ],
       },
@@ -283,7 +283,7 @@ const en: GarageMessages = {
       },
       report: {
         steps: [
-          { label: "Open the report", description: "The PDF report icon is next to the car’s name." },
+          { label: "Open the report", description: "Choose “PDF report” next to the car’s name. If you see a three-dot button, open that menu first." },
           { label: "Choose what to include and save", description: "Choose whether to include costs and part condition, then select Save PDF." },
         ],
       },
