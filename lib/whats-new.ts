@@ -16,19 +16,11 @@ const releaseNotes: readonly ReleaseNote[] = [
     text: {
       ru: {
         title: "Упростили добавление записей об обслуживании",
-        description: `Форма стала компактнее: основные поля всегда под рукой, а заметка и настройки срока до следующей замены раскрываются при необходимости.
-
-При повторной замене заполненная ранее заметка открывается автоматически.
-
-В блоке «Следующая замена» можно указать интервал по пробегу, времени или обоим параметрам. Carvisio рассчитает, сколько осталось до следующего обслуживания.`,
+        description: `Форма стала компактнее: основные поля всегда под рукой, а заметка и настройки срока до следующей замены раскрываются при необходимости.`,
       },
       en: {
         title: "Simplified logging car maintenance",
-        description: `The form is more compact. Key fields are always visible, and you can expand the note and replacement interval settings as needed.
-
-When you repeat a replacement, any note from the previous record opens automatically.
-
-Under “Next replacement”, you can set a mileage interval, a time interval, or both. Carvisio will calculate how much mileage or time is left until the next service.`,
+        description: `The form is more compact. Key fields are always visible, and you can expand the note and replacement interval settings as needed.`,
       },
     },
   },
