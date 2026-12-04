@@ -10,6 +10,36 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "install-carvisio",
+    publishedAt: "2026-12-04T10:08:01Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Carvisio теперь можно установить на телефон",
+        description: "Воспользуйтесь функцией установки приложения в меню браузера, чтобы добавить Carvisio на главный экран телефона и открывать его как обычное приложение. Скачивать ничего из магазина приложений не нужно.",
+      },
+      en: {
+        title: "You can now install Carvisio on your phone",
+        description: "Use the install option in your browser’s menu to add Carvisio to your phone’s home screen and open it like a regular app. No app store download is required.",
+      },
+    },
+  },
+  {
+    id: "offline-mode",
+    publishedAt: "2026-12-04T10:08:01Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Офлайн-режим",
+        description: "Просматривайте автомобили, проверяйте состояние деталей и обновляйте пробег даже без интернета. Изменения пробега автоматически синхронизируются при следующем запуске приложения с подключением к сети.",
+      },
+      en: {
+        title: "Offline mode",
+        description: "View your cars, check the condition of their parts and update mileage even without an internet connection. Mileage changes sync automatically the next time you open the app with an internet connection.",
+      },
+    },
+  },
+  {
     id: "simpler-service-records",
     publishedAt: "2026-12-03T09:09:53Z",
     audience: "everyone",

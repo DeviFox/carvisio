@@ -279,7 +279,15 @@
 
 .mileageAge { margin-top: 6px; font-size: var(--fs-xs); color: var(--muted); }
 .mileageStale { color: var(--warn-ink); font-weight: 500; }
-.mileageSync { color: var(--warn-ink); font-size: var(--fs-sm); }
+.mileageSync {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--body);
+  font-size: var(--fs-sm);
+}
+.mileageSync:empty { position: absolute; }
+.mileageSync svg { flex: 0 0 16px; height: 16px; margin-top: 2px; }
 
 .mileageUnit {
   font-size: var(--fs-md);

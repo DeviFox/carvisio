@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Нет подключения · carvisio</title>
+    <title>Нет подключения к интернету · carvisio</title>
     <style>
       :root {
         color-scheme: light;
@@ -40,15 +40,38 @@
       }
       main {
         box-sizing: border-box;
-        width: min(100%, 400px);
-        padding: 32px;
+        width: min(100%, 440px);
+        padding: clamp(20px, 6vw, 32px);
         border: 1px solid var(--line);
         border-radius: 16px;
         background: var(--card);
+        text-align: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+      .mark { color: var(--card); }
+      .mark rect { fill: var(--ink); }
+      .connection {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        margin: 0 auto 16px;
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--body);
       }
       h1 { margin: 0; font-size: 24px; line-height: 1.2; }
-      p { margin: 12px 0 24px; color: var(--body); }
+      p { margin: 12px 0 24px; color: var(--body); font-size: 15px; }
       button {
+        width: 100%;
         min-height: 44px;
         padding: 8px 16px;
         border: 0;
@@ -78,16 +101,28 @@
   </head>
   <body>
     <main>
-      <h1>Нет подключения</h1>
-      <p>Проверьте интернет-соединение и попробуйте снова.</p>
-      <button type="button">Повторить попытку</button>
+      <div class="brand">
+        <svg class="mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" />
+          <path d="M21.74 12.1 A6.4 6.4 0 1 0 21.74 19.9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" />
+        </svg>
+        carvisio
+      </div>
+      <div class="connection" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3l18 18M2 8.8a16 16 0 0 1 3.8-2.4m4-1.2A16 16 0 0 1 22 8.8M5 12.9a11 11 0 0 1 4.5-2.3m7.1.7a11 11 0 0 1 2.4 1.6M8.5 16.4a5.5 5.5 0 0 1 6.1-.6M12 20h.01" />
+        </svg>
+      </div>
+      <h1>Нет подключения к интернету</h1>
+      <p>Подключитесь к интернету, чтобы загрузить свой гараж.</p>
+      <button type="button">Попробовать снова</button>
     </main>
     <script>
       const retry = document.querySelector("button");
       if (document.documentElement.lang === "en") {
-        document.title = "You’re offline · carvisio";
-        document.querySelector("h1").textContent = "You’re offline";
-        document.querySelector("p").textContent = "Check your internet connection and try again.";
+        document.title = "No internet connection · carvisio";
+        document.querySelector("h1").textContent = "No internet connection";
+        document.querySelector("p").textContent = "Connect to the internet to load your garage.";
         retry.textContent = "Try again";
       }
       retry.addEventListener("click", () => location.reload());

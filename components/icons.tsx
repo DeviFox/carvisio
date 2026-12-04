@@ -67,6 +67,14 @@ export function HistoryIcon(p: Props) {
   );
 }
 
+export function WifiOffIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M3 3l18 18M2 8.8a16 16 0 0 1 3.8-2.4m4-1.2A16 16 0 0 1 22 8.8M5 12.9a11 11 0 0 1 4.5-2.3m7.1.7a11 11 0 0 1 2.4 1.6M8.5 16.4a5.5 5.5 0 0 1 6.1-.6M12 20h.01" />
+    </svg>
+  );
+}
+
 export function CalendarClockIcon(p: Props) {
   return (
     <svg {...base} {...p}>

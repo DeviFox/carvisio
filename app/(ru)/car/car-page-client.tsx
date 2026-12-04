@@ -14,6 +14,7 @@ import CarIllustration from "@/components/car-illustration";
 import AppBar, { VersionTag } from "@/components/app-bar";
 import WhatsNew from "@/components/whats-new";
 import AccountControl from "@/components/account-control";
+import OfflineBanner from "@/components/offline-banner";
 import SettingsMenu from "@/components/settings-menu";
 import HelpReference from "@/components/intro-card";
 import VehicleSetup from "@/components/vehicle-setup";
@@ -30,6 +31,7 @@ import ReportPanel from "@/components/report-panel";
 import {
 	ArrowLeftIcon,
 	HelpIcon,
+	HistoryIcon,
 	PlusIcon,
 	PencilIcon,
 	ExportIcon,
@@ -167,7 +169,9 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 	const ownedEvents      = useCarGarage((s) => s.events);
 	const ownedMileage     = useCarGarage((s) => s.mileageHistory);
 	const ownerId          = useCarGarage((s) => s.ownerId);
-	const syncIssue        = useSync((s) => s.refused > 0 ? t.garage.refused : s.offline ? t.garage.offline : "");
+	const refused          = useSync((s) => s.refused);
+	const mileagePending   = useSync((s) => ownerId !== null && s.pendingMileage.ownerId === ownerId
+		&& !!ownedVehicle && s.pendingMileage.vehicleIds.has(ownedVehicle.id));
 	const setLastViewed    = useCarGarage((s) => s.setLastViewedVehicle);
 	const deleteVehicle    = useCarGarage((s) => s.deleteVehicle);
 	const authStatus       = useAuth((s) => s.status);
@@ -513,6 +517,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 				<AppBar home onHelp={openHelp}/>
 
 				<main className={styles.main}>
+					{ownedVehicle && !demoMode && !accessId && <OfflineBanner hasSavedData />}
 					{demoMode && (
 						<div className={styles.demoBanner}>
 							<strong>{demoText.title}</strong>
@@ -643,8 +648,10 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 										</div>
 										{!remote && mileageButton}
 									</div>
-									{ownedVehicle && ownerId && syncIssue && (
-										<p className={styles.mileageSync} role="status">{syncIssue}</p>
+									{ownedVehicle && ownerId && (
+										<div className={styles.mileageSync} role="status">
+											{mileagePending ? <><HistoryIcon />{t.car.mileagePending}</> : refused > 0 ? t.garage.refused : null}
+										</div>
 									)}
 									{hasComponents ? (
 										<AttentionList

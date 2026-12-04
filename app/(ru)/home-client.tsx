@@ -14,6 +14,7 @@ import AccountControl from "@/components/account-control";
 import SettingsMenu from "@/components/settings-menu";
 import WhatsNew from "@/components/whats-new";
 import AuthNotice from "@/components/auth-notice";
+import OfflineBanner from "@/components/offline-banner";
 import HelpReference from "@/components/intro-card";
 import GarageWelcome, { hasSeenGarageWelcome, rememberGarageWelcome } from "@/components/garage-welcome";
 import { createDemoGarage, DEMO_PATH } from "@/lib/demo-garage";
@@ -164,13 +165,11 @@ export default function HomeClient() {
         <AppBar onHelp={openHelp} />
 
         <main className={styles.main}>
+          <OfflineBanner hasSavedData={vehicles.length > 0} />
           <header className={styles.header}>
             <div>
               <h1 className={styles.h1}>{t.garage.title}</h1>
               <AuthNotice />
-            </div>
-            <div role="status">
-              {offline && <span className={styles.offlineBadge}>{t.garage.offlineMode}</span>}
             </div>
           </header>
 

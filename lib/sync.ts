@@ -55,11 +55,17 @@ type SyncState = {
   // Changes the server refused. They stay in this browser, on screen, and
   // are offered to the server again on the next visit.
   refused: number;
+  pendingMileage: { ownerId: ID | null; vehicleIds: ReadonlySet<ID> };
   // A guest garage meets an account that already has cars: add them?
   offer: { newCars: number; accountCars: number } | null;
 };
 
-export const useSync = create<SyncState>(() => ({ offline: false, refused: 0, offer: null }));
+export const useSync = create<SyncState>(() => ({
+  offline: false,
+  refused: 0,
+  pendingMileage: { ownerId: null, vehicleIds: new Set() },
+  offer: null,
+}));
 
 // ---- outbox ---------------------------------------------------------------
 
@@ -85,6 +91,7 @@ function saveOutbox() {
   } catch {
     // Storage full or blocked: the changes still go out from memory.
   }
+  publishOutbox();
 }
 
 function loadOutbox() {
@@ -100,6 +107,7 @@ function loadOutbox() {
     outboxOwner = null;
     outbox = new Map();
   }
+  publishOutbox();
 }
 
 // The writes that turn prev into next. The store never mutates a record in
@@ -115,10 +123,16 @@ function diffInto(c: GarageCollection, prev: Rec[], next: Rec[]) {
 
 const sendable = () => [...outbox.entries()].filter(([, e]) => !e.refused);
 
-function publish() {
+function publishOutbox() {
   let refused = 0;
-  for (const e of outbox.values()) if (e.refused) refused++;
-  useSync.setState({ offline: !navigator.onLine, refused });
+  const vehicleIds = new Set<ID>();
+  for (const { c, item, refused: reason } of outbox.values()) {
+    if (reason) refused++;
+    else if (c === "mileageHistory" && item && "vehicleId" in item && typeof item.vehicleId === "string") {
+      vehicleIds.add(item.vehicleId);
+    }
+  }
+  useSync.setState({ refused, pendingMileage: { ownerId: outboxOwner, vehicleIds } });
 }
 
 // Server order for single writes: parents' upserts first, children's
@@ -289,7 +303,7 @@ async function sendOnce(): Promise<boolean> {
   accepted++;
   retryMs = 0;
   saveOutbox();
-  publish();
+  useSync.setState({ offline: !navigator.onLine });
   return true;
 }
 
@@ -312,7 +326,7 @@ async function sendOneByOne(sent: [string, Entry][]): Promise<boolean> {
   accepted++;
   retryMs = 0;
   saveOutbox();
-  publish();
+  useSync.setState({ offline: !navigator.onLine });
   return true;
 }
 

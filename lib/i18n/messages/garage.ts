@@ -44,7 +44,8 @@ const ru = {
   refused:
     "Часть изменений не сохранена. Они останутся на этом устройстве, попробуем отправить снова при следующем открытии.",
   offline: "Нет связи с сервером. Изменения сохранены локально и будут синхронизированы, когда связь появится.",
-  offlineMode: "Оффлайн-режим",
+  offlineMode: "Офлайн-режим",
+  offlineAvailable: "Доступны сохранённые данные автомобилей.",
   synced: "Гараж синхронизирован.",
   setup: {
     title: "Настройте свой автомобиль",
@@ -182,6 +183,7 @@ const en: GarageMessages = {
   refused: "Some changes weren't saved. They stay on this device; we'll try sending them again next time.",
   offline: "No connection to the server. Changes are saved locally and will sync when you're back online.",
   offlineMode: "Offline mode",
+  offlineAvailable: "Saved vehicle data is available.",
   synced: "Garage is in sync.",
   setup: {
     title: "Set up your car",
