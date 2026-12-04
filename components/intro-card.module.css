@@ -49,9 +49,8 @@
 
 @media (min-width: 600px) {
   .topicList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .demoTopic { grid-column: 1 / -1; }
-  .topic { height: 100%; }
-  .topicList > li:not(.demoTopic) .topic {
+  .topic {
+    height: 100%;
     gap: 10px;
     padding-inline: 12px;
   }
@@ -59,7 +58,7 @@
 
 @media (min-width: 668px) and (min-height: 528px) {
   .topicList { row-gap: 10px; }
-  .topic { min-height: 74px; padding-block: 13px; }
+  .topic { min-height: 74px; padding-block: 5px; }
   .topicText { gap: 5px; }
 }
 
@@ -101,12 +100,21 @@
   font-size: var(--fs-sm);
   font-weight: 650;
 }
-.steps h3 { color: var(--ink); font-size: var(--fs-base); font-weight: 650; line-height: 1.4; }
-.steps p {
+.steps h3, .platforms h3 { color: var(--ink); font-size: var(--fs-base); font-weight: 650; line-height: 1.4; }
+.steps p, .platforms p {
   margin-block-start: 3px;
   color: var(--body);
   font-size: var(--fs-sm);
   line-height: 1.5;
+}
+.installDetail { color: var(--body); }
+.platforms { display: grid; gap: 12px; list-style: none; }
+.offlineNote {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-sm);
 }
 .example {
   display: grid;

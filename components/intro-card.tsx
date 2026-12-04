@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import s from "./intro-card.module.css";
 import d from "./dialog.module.css";
-import { ArrowLeftIcon, ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, CloseIcon, ExportIcon, EyeIcon, HistoryIcon, LayersIcon, NewsIcon, RepeatIcon } from "./icons";
+import { ArrowLeftIcon, ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, CloseIcon, ExportIcon, EyeIcon, HistoryIcon, LayersIcon, NewsIcon, PhoneIcon, RepeatIcon } from "./icons";
 import { ScreenLink } from "./screen-navigation";
 import StatusPill from "./status-pill";
 import { systemIcon } from "./system-list";
@@ -13,7 +13,10 @@ import { useModal } from "@/lib/use-modal";
 import { useT } from "@/lib/i18n/react";
 import { useFeedback } from "@/lib/feedback";
 
-const TOPIC_ICONS = { systems: LayersIcon, replacement: HistoryIcon, mileage: NewsIcon, repeat: RepeatIcon, report: ExportIcon, inspection: EyeIcon };
+const HELP_TOPICS = ["install", ...DEMO_HELP_TOPICS] as const;
+type HelpTopic = (typeof HELP_TOPICS)[number];
+
+const TOPIC_ICONS = { install: PhoneIcon, systems: LayersIcon, replacement: HistoryIcon, mileage: NewsIcon, repeat: RepeatIcon, report: ExportIcon, inspection: EyeIcon };
 
 function HelpPreview({ topic }: { topic: DemoHelpTopic }) {
   const t = useT();
@@ -109,18 +112,19 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
   const practiceId = useId();
   const t = useT();
   const i = t.garage.intro;
-  const [topic, setTopic] = useState<DemoHelpTopic | null>(null);
+  const [topic, setTopic] = useState<HelpTopic | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const lastTopic = useRef<DemoHelpTopic | null>(null);
+  const lastTopic = useRef<HelpTopic | null>(null);
   const listScroll = useRef(0);
   const closeRef = useRef<HTMLButtonElement>(null);
   const showFeedback = useFeedback((st) => st.show);
   const { overlayClick, trapTab, close, animateClose } = useModal(true, onClose, dialogRef, { initialFocus: closeRef });
-  const current = topic ? i.details[topic] : null;
+  const practiceTopic = topic === "install" ? null : topic;
+  const current = practiceTopic ? i.details[practiceTopic] : null;
 
-  function select(next: DemoHelpTopic) {
+  function select(next: HelpTopic) {
     listScroll.current = contentRef.current?.scrollTop ?? 0;
     setTopic(next);
   }
@@ -164,7 +168,20 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
         </header>
 
         <div className={s.content} ref={contentRef}>
-          {topic && current ? (
+          {topic === "install" ? (
+            <div className={`${s.topicDetail} ${s.installDetail}`}>
+              <p>{i.install.intro}</p>
+              <ul className={s.platforms} role="list">
+                {i.install.platforms.map(({ label, description }) => (
+                  <li key={label}>
+                    <h3>{label}</h3>
+                    <p>{description}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className={s.offlineNote}>{i.install.offline}</p>
+            </div>
+          ) : practiceTopic && current ? (
             <div className={s.topicDetail}>
               <ol className={s.steps} role="list">
                 {current.steps.map(({ label, description }) => (
@@ -176,7 +193,7 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
               </ol>
               <figure className={s.example}>
                 <figcaption className={s.exampleCaption}>{i.example}</figcaption>
-                <div className={s.preview}><HelpPreview topic={topic} /></div>
+                <div className={s.preview}><HelpPreview topic={practiceTopic} /></div>
               </figure>
             </div>
           ) : (
@@ -190,7 +207,7 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
                   </ScreenLink>
                 </li>
               )}
-              {DEMO_HELP_TOPICS.map((key) => {
+              {HELP_TOPICS.map((key) => {
                 const Icon = TOPIC_ICONS[key];
                 return (
                   <li key={key}>
@@ -205,21 +222,21 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
           )}
         </div>
 
-        {topic ? (
+        {practiceTopic ? (
           <div className={`${s.footer} ${s.practiceFooter}`}>
             <span id={practiceId}>{i.practice}</span>
             {onTry ? (
               <button type="button" className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId} onClick={() => animateClose(() => {
                 onClose();
-                requestAnimationFrame(() => onTry(topic));
-              })}>{i.actions[topic]} <ArrowRightIcon aria-hidden="true" /></button>
+                requestAnimationFrame(() => onTry(practiceTopic));
+              })}>{i.actions[practiceTopic]} <ArrowRightIcon aria-hidden="true" /></button>
             ) : (
-              <ScreenLink href={`${DEMO_PATH}?try=${topic}`} className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId}>
-                {i.actions[topic]} <ArrowRightIcon aria-hidden="true" />
+              <ScreenLink href={`${DEMO_PATH}?try=${practiceTopic}`} className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId}>
+                {i.actions[practiceTopic]} <ArrowRightIcon aria-hidden="true" />
               </ScreenLink>
             )}
           </div>
-        ) : (
+        ) : !topic && (
           <div className={s.footer}>
             <span>{t.feedback.introPrompt}</span>
             <button type="button" className={s.writeLink} onClick={() => animateClose(() => {

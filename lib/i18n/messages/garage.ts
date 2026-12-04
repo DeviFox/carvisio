@@ -91,12 +91,22 @@ const ru = {
     },
     topics: {
       demo: { label: "Попробовать на примере", description: "DeLorean с историей обслуживания" },
+      install: { label: "Установка приложения", description: "Как установить Carvisio на телефон и пользоваться им без интернета" },
       systems: { label: "Системы и компоненты", description: "Детали и история работ" },
       replacement: { label: "Записи об обслуживании", description: "Замены, ремонты и осмотры" },
       mileage: { label: "Пробег и срок службы", description: "Остаток до следующей замены" },
       repeat: { label: "Повторная замена", description: "Данные из прошлой записи" },
       report: { label: "Отчёт и PDF", description: "История работ и расходов" },
       inspection: { label: "Осмотр и состояние", description: "Износ и статус детали" },
+    },
+    install: {
+      intro: "Carvisio можно установить прямо из браузера и открывать как обычное приложение.",
+      platforms: [
+        { label: "iPhone и iPad", description: "В Safari нажмите «Поделиться» и выберите «На экран „Домой“». Если есть переключатель «Открыть как веб-приложение», включите его. Затем нажмите «Добавить»." },
+        { label: "Android", description: "Откройте меню браузера и выберите установку приложения. В Chrome выберите «Установить и создать ярлык», затем нажмите «Установить»." },
+        { label: "Компьютер", description: "Воспользуйтесь значком установки в адресной строке или выберите установку приложения в меню браузера." },
+      ],
+      offline: "Один раз откройте приложение с интернетом, чтобы загрузить гараж. После этого можно просматривать сохранённые автомобили и обновлять пробег без сети.",
     },
     details: {
       systems: {
@@ -229,12 +239,22 @@ const en: GarageMessages = {
     },
     topics: {
       demo: { label: "Try the demo", description: "A DeLorean with its own service history" },
+      install: { label: "Install the app", description: "How to install Carvisio on your phone and use it offline" },
       systems: { label: "Systems and components", description: "Parts and service history" },
       replacement: { label: "Maintenance records", description: "Replacements, repairs and inspections" },
       mileage: { label: "Mileage and service life", description: "What’s left before the next replacement" },
       repeat: { label: "Repeat a replacement", description: "Details from the previous record" },
       report: { label: "Reports and PDF", description: "Work and expenses" },
       inspection: { label: "Inspections and condition", description: "Wear and part status" },
+    },
+    install: {
+      intro: "You can install Carvisio directly from your browser and open it like a regular app.",
+      platforms: [
+        { label: "iPhone and iPad", description: "In Safari, tap Share and choose Add to Home Screen. Turn on Open as Web App if that option appears, then tap Add." },
+        { label: "Android", description: "Open your browser’s menu and choose the install option. In Chrome, choose Install and create shortcut, then tap Install." },
+        { label: "Computer", description: "Use the install icon in the address bar or look for the install option in your browser’s menu." },
+      ],
+      offline: "Open the app once with an internet connection to load your garage. You can then view your saved cars and update mileage offline.",
     },
     details: {
       systems: {

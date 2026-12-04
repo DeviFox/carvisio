@@ -39,6 +39,15 @@ export function CarIcon(p: Props) {
   );
 }
 
+export function PhoneIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <rect x="6" y="2.5" width="12" height="19" rx="2" />
+      <path d="M11 18.5h2" />
+    </svg>
+  );
+}
+
 export function LayersIcon(p: Props) {
   return (
     <svg {...base} {...p}>
