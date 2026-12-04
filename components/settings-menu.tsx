@@ -7,6 +7,7 @@ import { setLocale, storeLocale, type Locale } from "@/lib/i18n";
 import { useLocale, usePageLocale, useT } from "@/lib/i18n/react";
 import { getPref, setPref, subscribe, type ThemePref } from "@/lib/theme";
 import { SettingsIcon } from "./icons";
+import { useInstallPrompt } from "./pwa-provider";
 import styles from "./settings-menu.module.css";
 
 const languages = [
@@ -16,11 +17,19 @@ const languages = [
 const themes: readonly ThemePref[] = ["system", "light", "dark"];
 const defaultTheme = () => "system" as const;
 
+function showIosInstallHelp() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios && !("standalone" in navigator && navigator.standalone)
+    && !window.matchMedia("(display-mode: standalone)").matches;
+}
+
 export default function SettingsMenu() {
   const t = useT().garage.settings;
   const locale = useLocale();
   const { alternates } = usePageLocale();
   const router = useScreenRouter();
+  const install = useInstallPrompt();
   const theme = useSyncExternalStore(subscribe, getPref, defaultTheme);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,6 +122,24 @@ export default function SettingsMenu() {
               </label>
             ))}
           </fieldset>
+          {install ? (
+            <button
+              type="button"
+              className={`${styles.option} ${styles.installButton}`}
+              onClick={() => {
+                install();
+                setOpen(false);
+                buttonRef.current?.focus();
+              }}
+            >
+              {t.install}
+            </button>
+          ) : showIosInstallHelp() && (
+            <details>
+              <summary className={`${styles.option} ${styles.installSummary}`}>{t.install}</summary>
+              <p className={styles.installHelp}>{t.installIos}</p>
+            </details>
+          )}
         </div>
       )}
     </div>

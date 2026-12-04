@@ -5,6 +5,7 @@ import { YandexMetrika } from "@/components/yandex-metrika";
 import { GoogleTag } from "@/components/google-tag";
 import GarageSync from "@/components/garage-sync";
 import AuthNotice from "@/components/auth-notice";
+import PwaProvider from "@/components/pwa-provider";
 import { NavigationProvider } from "@/components/screen-navigation";
 import { LocaleProvider } from "@/lib/i18n/react";
 import { LOCALE_BOOT_SCRIPT, type Locale } from "@/lib/i18n/core";
@@ -27,7 +28,9 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
       </head>
       <body>
         <LocaleProvider>
-          <NavigationProvider>{children}</NavigationProvider>
+          <PwaProvider>
+            <NavigationProvider>{children}</NavigationProvider>
+          </PwaProvider>
           <AuthNotice floating />
           <GarageSync />
         </LocaleProvider>

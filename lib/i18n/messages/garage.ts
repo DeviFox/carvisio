@@ -12,6 +12,8 @@ const ru = {
     language: "Язык",
     theme: "Тема",
     themes: { system: "Как в системе", light: "Светлая", dark: "Тёмная" },
+    install: "Установить приложение",
+    installIos: "В меню «Поделиться» выберите «На экран „Домой“». Если появится переключатель «Открыть как веб-приложение», включите его. Затем нажмите «Добавить».",
   },
   journalLink: "Как вести журнал обслуживания",
   aboutNav: "О carvisio",
@@ -42,6 +44,7 @@ const ru = {
   refused:
     "Часть изменений не сохранена. Они останутся на этом устройстве, попробуем отправить снова при следующем открытии.",
   offline: "Нет связи с сервером. Изменения сохранены локально и будут синхронизированы, когда связь появится.",
+  offlineMode: "Оффлайн-режим",
   synced: "Гараж синхронизирован.",
   setup: {
     title: "Настройте свой автомобиль",
@@ -148,6 +151,8 @@ const en: GarageMessages = {
     language: "Language",
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },
+    install: "Install app",
+    installIos: "From the Share menu, choose Add to Home Screen. Turn on Open as Web App if you see that option, then tap Add.",
   },
   journalLink: "How to keep a maintenance log",
   aboutNav: "About carvisio",
@@ -176,6 +181,7 @@ const en: GarageMessages = {
   toGuestVehicles: "Back to guest vehicles",
   refused: "Some changes weren't saved. They stay on this device; we'll try sending them again next time.",
   offline: "No connection to the server. Changes are saved locally and will sync when you're back online.",
+  offlineMode: "Offline mode",
   synced: "Garage is in sync.",
   setup: {
     title: "Set up your car",

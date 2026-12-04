@@ -64,6 +64,25 @@
   outline-offset: -2px;
 }
 
+.installButton,
+.installSummary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: start;
+}
+
+.installSummary {
+  display: list-item;
+  align-content: center;
+}
+
+.installHelp {
+  padding: 8px;
+  color: var(--body);
+  font-size: var(--fs-sm);
+}
+
 @media (hover: hover) {
   .option:hover { background: color-mix(in srgb, var(--line) 65%, transparent); }
 }

@@ -37,6 +37,7 @@ import {
 import {api, ApiError, type VehicleView} from "@/lib/api";
 import {useAuth} from "@/lib/auth";
 import {GarageStoreContext, useCarGarage} from "@/lib/store";
+import {useSync} from "@/lib/sync";
 import {createDemoGarage, readDemoHelpTopic, type DemoHelpTopic} from "@/lib/demo-garage";
 import {DELOREAN_RASTER} from "@/lib/iso/raster-cars";
 import {useT} from "@/lib/i18n/react";
@@ -165,6 +166,8 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 	const ownedInspections = useCarGarage((s) => s.inspections);
 	const ownedEvents      = useCarGarage((s) => s.events);
 	const ownedMileage     = useCarGarage((s) => s.mileageHistory);
+	const ownerId          = useCarGarage((s) => s.ownerId);
+	const syncIssue        = useSync((s) => s.refused > 0 ? t.garage.refused : s.offline ? t.garage.offline : "");
 	const setLastViewed    = useCarGarage((s) => s.setLastViewedVehicle);
 	const deleteVehicle    = useCarGarage((s) => s.deleteVehicle);
 	const authStatus       = useAuth((s) => s.status);
@@ -640,6 +643,9 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 										</div>
 										{!remote && mileageButton}
 									</div>
+									{ownedVehicle && ownerId && syncIssue && (
+										<p className={styles.mileageSync} role="status">{syncIssue}</p>
+									)}
 									{hasComponents ? (
 										<AttentionList
 											rows={attention}

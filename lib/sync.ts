@@ -118,7 +118,7 @@ const sendable = () => [...outbox.entries()].filter(([, e]) => !e.refused);
 function publish() {
   let refused = 0;
   for (const e of outbox.values()) if (e.refused) refused++;
-  useSync.setState({ offline: false, refused });
+  useSync.setState({ offline: !navigator.onLine, refused });
 }
 
 // Server order for single writes: parents' upserts first, children's
@@ -256,7 +256,7 @@ function scheduleFlush(ms: number) {
 }
 
 function flush(): Promise<void> {
-  if (!session || outbox.size === 0) return Promise.resolve();
+  if (!session || outbox.size === 0 || !navigator.onLine) return Promise.resolve();
   if (flushing) {
     flushAgain = true;
     return flushing;
@@ -337,13 +337,16 @@ async function pull(): Promise<void> {
   try {
     data = await api.garage();
   } catch (err) {
+    if (session?.userId !== userId) return;
     if (err instanceof ApiError && err.status === 401) useAuth.getState().sessionLost();
+    else useSync.setState({ offline: true });
     return;
   }
   if (session?.userId !== userId) return;
   // A batch landed while this was being read: the copy may predate it.
   if (accepted !== seen) return pull();
   applyRemote(withOutbox(data), userId);
+  if (sendable().length === 0) useSync.setState({ offline: !navigator.onLine });
 }
 
 // Before sign-out: the outbox belongs to the account and is not sent
@@ -494,7 +497,7 @@ function enterGuest() {
   entering = null;
   pendingOffer = null;
   clearTimeout(flushTimer);
-  useSync.setState({ offline: false, refused: 0, offer: null });
+  useSync.setState({ offline: !navigator.onLine, refused: 0, offer: null });
   if (useGarage.getState().ownerId === null) return;
   // The account's copy leaves the browser; its unsent changes stay in the
   // outbox for the next sign-in. A guest garage set aside comes back.
@@ -566,16 +569,21 @@ export function startSync(): () => void {
   };
   const onOnline = () => {
     retryMs = 0;
-    void flush();
+    useAuth.getState().load();
+    if (session) void flush().then(pull);
+    else onAuth();
   };
+  const onOffline = () => useSync.setState({ offline: true });
 
   loadOutbox();
+  useSync.setState({ offline: !navigator.onLine });
   const unsubStore = useGarage.subscribe(onStoreChange);
   const unsubAuth = useAuth.subscribe((s, prev) => {
     if (s.status !== prev.status || s.user?.id !== prev.user?.id) onAuth();
   });
   document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("online", onOnline);
+  window.addEventListener("offline", onOffline);
   onAuth();
   useAuth.getState().load();
 
@@ -584,6 +592,7 @@ export function startSync(): () => void {
     unsubAuth();
     document.removeEventListener("visibilitychange", onVisible);
     window.removeEventListener("online", onOnline);
+    window.removeEventListener("offline", onOffline);
     clearTimeout(flushTimer);
   };
 }

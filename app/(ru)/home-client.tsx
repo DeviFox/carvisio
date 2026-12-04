@@ -169,6 +169,9 @@ export default function HomeClient() {
               <h1 className={styles.h1}>{t.garage.title}</h1>
               <AuthNotice />
             </div>
+            <div role="status">
+              {offline && <span className={styles.offlineBadge}>{t.garage.offlineMode}</span>}
+            </div>
           </header>
 
           {emptyGarage ? (

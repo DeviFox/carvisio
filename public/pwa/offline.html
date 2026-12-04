@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Нет подключения · carvisio</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --surface: #f8fafc;
+        --card: #fff;
+        --ink: #0f172a;
+        --body: #475569;
+        --line: #e5e7eb;
+        --accent: #2563eb;
+        --accent-ink: #fff;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --surface: #0b1120;
+        --card: #111a2b;
+        --ink: #e7ecf3;
+        --body: #aab6c7;
+        --line: #222d42;
+        --accent: #6ea8fe;
+        --accent-ink: #0b1120;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 20px;
+        background: var(--surface);
+        color: var(--ink);
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        width: min(100%, 400px);
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+      p { margin: 12px 0 24px; color: var(--body); }
+      button {
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    </style>
+    <script>
+      let theme, locale;
+      try {
+        theme = localStorage.getItem("carvisio.theme");
+        locale = localStorage.getItem("carvisio.locale");
+      } catch {}
+
+      document.documentElement.dataset.theme = theme === "dark"
+        || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+
+      if (location.pathname.startsWith("/en/") || locale === "en") {
+        document.documentElement.lang = "en";
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Нет подключения</h1>
+      <p>Проверьте интернет-соединение и попробуйте снова.</p>
+      <button type="button">Повторить попытку</button>
+    </main>
+    <script>
+      const retry = document.querySelector("button");
+      if (document.documentElement.lang === "en") {
+        document.title = "You’re offline · carvisio";
+        document.querySelector("h1").textContent = "You’re offline";
+        document.querySelector("p").textContent = "Check your internet connection and try again.";
+        retry.textContent = "Try again";
+      }
+      retry.addEventListener("click", () => location.reload());
+    </script>
+  </body>
+</html>

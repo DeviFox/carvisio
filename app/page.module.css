@@ -123,6 +123,16 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   line-height: 1.15;
 }
 
+.offlineBadge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--warn) 14%, var(--card));
+  color: var(--warn-ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .sub {
   color: var(--muted);
   font-size: var(--fs-base);
