@@ -15,7 +15,7 @@
   bottom: 0;
   max-height: 60%;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   background: var(--card-raised);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   box-shadow: var(--shadow-lg);

@@ -1,12 +1,15 @@
 .overlay {
+  --modal-safe-bottom: env(safe-area-inset-bottom, 0px);
   position: fixed;
   inset: var(--modal-viewport-top, 0px) auto auto var(--modal-viewport-left, 0px);
   width: var(--modal-viewport-width, 100%);
   height: var(--modal-viewport-height, 100%);
+  overflow: clip;
+  overscroll-behavior-y: contain;
   animation: scrimIn 150ms ease-out;
 }
 
-.overlay > :global([role="dialog"]) {
+.overlay > :global(:is([role="dialog"], [role="alertdialog"])) {
   animation: panelIn 180ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
@@ -17,6 +20,20 @@
   place-items: var(--modal-align, center) center;
 }
 
+@media (max-width: 560px), (pointer: coarse) and (max-height: 520px) {
+  .gridOverlay { --modal-align: end; }
+}
+
+:global(html[data-modal-keyboard]) .overlay {
+  --modal-safe-bottom: 0px;
+  --modal-max-height: 100%;
+}
+
+:global(html[data-modal-keyboard]) .gridOverlay {
+  --modal-align: end;
+  padding-block-end: 0;
+}
+
 @keyframes scrimIn { from { background-color: transparent; } }
 @keyframes panelIn {
   from { opacity: 0; transform: translate(var(--modal-enter-x, 0px), var(--modal-enter-y, 6px)); }
@@ -24,10 +41,10 @@
 }
 
 @media (pointer: coarse) {
-  /* Keep text fields in place while the onscreen keyboard opens. */
+  /* The keyboard already moves the available area while the sheet opens. */
   .gridOverlay { --modal-enter-y: 0px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overlay, .overlay > :global([role="dialog"]) { animation: none; }
+  .overlay, .overlay > :global(:is([role="dialog"], [role="alertdialog"])) { animation: none; }
 }

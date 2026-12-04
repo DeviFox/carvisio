@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { ApiError, api, type User } from "./api";
+import { clearFamilyCache } from "./family-offline";
 import { tr } from "./i18n";
 
 // Who is signed in. "unknown" until the first /api/me answer arrives, so the
@@ -30,9 +31,11 @@ let loading: Promise<void> | null = null;
 // The last signed-in user, so a visit without a connection still opens the
 // account's garage instead of treating the owner as a guest. Only a 401
 // from the server (or signing out) forgets it.
-const USER_KEY = "carvisio.user.v1";
+export const USER_KEY = "carvisio.user.v1";
 
 function rememberUser(user: User | null) {
+  const previous = rememberedUser();
+  if (previous && previous.id !== user?.id) clearFamilyCache(previous.id);
   try {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
     else localStorage.removeItem(USER_KEY);

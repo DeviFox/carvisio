@@ -7,8 +7,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, type FamilyCard, type FamilyList, type FamilyVehicleCard } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { bodyTypeLabel, formatKm, summarizeVehicleHealth } from "@/lib/compute";
-import { useFamilyText } from "@/lib/family";
-import { flushBeforeLogout } from "@/lib/sync";
+import { isCurrentFamilyUser, useFamilyText, useFamilyUserId } from "@/lib/family";
+import { cacheFamilyList, familyAccessLost, familyConnectionFailed, savedFamilyList } from "@/lib/family-offline";
+import { flushBeforeLogout, subscribeToGarageRefresh } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useModal } from "@/lib/use-modal";
 import { CloseIcon, UsersIcon } from "./icons";
@@ -17,25 +18,41 @@ import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
 
 function useFamilyList() {
-  const userId = useAuth((s) => s.status === "user" ? s.user?.id : undefined);
-  const [result, setResult] = useState<{ userId: string; data: FamilyList }>();
+  const userId = useFamilyUserId();
+  const [result, setResult] = useState<{ userId: string; data?: FamilyList }>();
   useEffect(() => {
     if (!userId) return;
     let active = true;
-    let generation = 0;
+    let loading = false;
     const load = () => {
-      const request = ++generation;
-      void api.family().then(
-        (data) => { if (active && request === generation) setResult({ userId, data }); },
-        () => { if (active && request === generation) setResult(undefined); },
-      );
+      if (loading || !isCurrentFamilyUser(userId)) return;
+      if (!navigator.onLine) {
+        setResult({ userId, data: savedFamilyList(userId) });
+        return;
+      }
+      loading = true;
+      void api.family().then((data) => {
+        if (!active || !isCurrentFamilyUser(userId)) return;
+        setResult({ userId, data });
+        cacheFamilyList(userId, data);
+      }, (error: unknown) => {
+        if (!active || !isCurrentFamilyUser(userId)) return;
+        if (familyAccessLost(error)) {
+          const empty = { vehicles: [] };
+          setResult({ userId, data: empty });
+          cacheFamilyList(userId, empty);
+        } else if (familyConnectionFailed(error)) {
+          setResult({ userId, data: savedFamilyList(userId) });
+        } else {
+          setResult({ userId, data: { vehicles: [] } });
+        }
+      }).finally(() => { loading = false; });
     };
-    const visible = () => { if (document.visibilityState === "visible") load(); };
     load();
-    document.addEventListener("visibilitychange", visible);
+    const unsubscribeRefresh = subscribeToGarageRefresh(load);
     return () => {
       active = false;
-      document.removeEventListener("visibilitychange", visible);
+      unsubscribeRefresh();
     };
   }, [userId]);
   return userId && result?.userId === userId ? result.data : undefined;
@@ -77,7 +94,7 @@ function SharedVehicleCard({ vehicle }: { vehicle: FamilyVehicleCard }) {
   const health = vehicle.healthInputs && summarizeVehicleHealth(vehicle, vehicle.healthInputs);
 
   return (
-    <Link className={health ? garage.carCard : `${garage.carCard} ${styles.sharedCard}`} href={`/car/?family=${vehicle.id}`}>
+    <Link className={health ? garage.carCard : `${garage.carCard} ${styles.sharedCard}`} href={`/car/?family=${vehicle.id}`} data-press-feedback>
       <VehicleCardOverview bodyType={vehicle.bodyType}>
         <strong className={garage.carName}>{vehicle.name}</strong>
         {details && <span className={garage.carMeta}>{details}</span>}
@@ -90,18 +107,26 @@ function SharedVehicleCard({ vehicle }: { vehicle: FamilyVehicleCard }) {
   );
 }
 
-export function FamilyDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function FamilyDialog({ title, onClose, busy = false, children }: {
+  title: string;
+  onClose: () => void;
+  busy?: boolean;
+  children: ReactNode;
+}) {
   const text = useFamilyText();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const { close, overlayClick, trapTab } = useModal(true, onClose, ref, { initialFocus: ref });
+  const { dismiss, overlayClick, trapTab } = useModal(true, onClose, ref, {
+    initialFocus: ref,
+    confirmDismiss: () => !busy,
+  });
   return (
     <div className={dialog.overlay} onClick={overlayClick}>
       <div className={`${dialog.dialog} ${dialog.narrow} ${styles.dialog}`} ref={ref} tabIndex={-1}
         role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={(event) => trapTab(event, ref.current)}>
         <div className={styles.header}>
           <h1 id={titleId} className={dialog.title}>{title}</h1>
-          <button className={`${dialog.close} ${styles.close}`} type="button" onClick={close} aria-label={text.close}>
+          <button className={`${dialog.close} ${styles.close}`} type="button" onClick={dismiss} aria-label={text.close} disabled={busy}>
             <CloseIcon />
           </button>
         </div>
@@ -194,7 +219,7 @@ function FamilyShareDialog({ vehicleId, close }: { vehicleId: string; close: () 
   const revoking = status === "shared" || confirming;
   const title = revoking ? text.revoke : status === "pending" ? text.pendingInvite : text.share;
   return (
-    <FamilyDialog title={title} onClose={() => { if (!busy) close(); }}>
+    <FamilyDialog title={title} onClose={close} busy={busy}>
       {revoking ? (
         <>
           <p className={styles.description}>{text.revokeConfirm}</p>

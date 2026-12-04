@@ -117,6 +117,43 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; letter-spacing: inherit; }
 a { color: inherit; text-decoration: none; }
 
+/* Text inside a control should behave like the control itself. */
+:where(
+  button, a[href], summary, [role="button"], [data-touch-control],
+  label:has(> input:is([type="radio"], [type="checkbox"])),
+  :is(button, a[href], summary, [role="button"], [data-touch-control]) *
+):not(:where(
+  [data-selectable], [data-selectable] *, input, textarea, select, [contenteditable], [contenteditable] *
+)) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (any-pointer: coarse) {
+  /* Apply to inner scroll containers as well as the page itself. */
+  :where(*) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  :where(button, [role="button"], [data-press-feedback]):where(:not([data-selectable])) {
+    transition: scale 130ms ease-out;
+  }
+
+  :where(button, [role="button"], [data-press-feedback]):active:where(:not([data-selectable], :disabled, [aria-disabled="true"], [aria-busy="true"])) {
+    scale: 0.98;
+  }
+}
+
+:where([data-selectable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--ink); }
 
 /* custom scrollbars — browser surface theming */
@@ -142,7 +179,7 @@ input:focus-visible, textarea:focus-visible {
    it zoomed. Desktop keeps the 14px body size. !important because every
    field's own module class sets 14px; a field drawn larger opts out with
    .fieldLarge. */
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   input:not(.fieldLarge), select, textarea { font-size: 16px !important; }
 }
 
@@ -178,6 +215,18 @@ body {
 html, body { overflow-x: clip; }
 /* Keep the scrollbar's space when a modal locks scrolling, so the page doesn't jump sideways. */
 html { scrollbar-gutter: stable; }
+
+html[data-modal-open], html[data-modal-open] body {
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
+
+@media (any-pointer: coarse) {
+  html[data-modal-open] body {
+    position: fixed;
+    inset: var(--modal-page-top, 0px) 0 auto var(--modal-page-left, 0px);
+  }
+}
 
 /* ───────── Anatomy / iso-kit primitives (scoped to .iso wrapper) ─────────
    "light" here is the paint of the car, not the page theme: the drawn cars and

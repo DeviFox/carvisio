@@ -2,7 +2,7 @@
 
 import { useId, useRef } from "react";
 import { ArrowRightIcon, CloseIcon, PlusIcon } from "./icons";
-import { ScreenLink } from "./screen-navigation";
+import { ScreenLink, useScreenRouter } from "./screen-navigation";
 import { DEMO_PATH } from "@/lib/demo-garage";
 import { useT } from "@/lib/i18n/react";
 import { useModal } from "@/lib/use-modal";
@@ -42,6 +42,7 @@ export default function GarageWelcome({ signedIn, onClose, onAddCar }: {
   const descriptionId = useId();
   const card = useRef<HTMLDivElement>(null);
   const { close, overlayClick, trapTab, animateClose } = useModal(true, onClose, card);
+  const router = useScreenRouter();
 
   return (
     <div className={d.overlay} role="presentation" onClick={overlayClick}>
@@ -74,7 +75,13 @@ export default function GarageWelcome({ signedIn, onClose, onAddCar }: {
             <p className={s.demoTitle}>{t.demoTitle}</p>
             <p className={s.demoDescription}>{t.demoDescription}</p>
           </div>
-          <ScreenLink href={DEMO_PATH} className={s.demoLink}>
+          <ScreenLink href={DEMO_PATH} className={s.demoLink} onNavigate={(event) => {
+            event.preventDefault();
+            animateClose(() => {
+              onClose();
+              router.push(DEMO_PATH);
+            });
+          }}>
             {t.demoAction} <ArrowRightIcon aria-hidden="true" />
           </ScreenLink>
         </div>

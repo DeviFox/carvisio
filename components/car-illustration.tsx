@@ -136,6 +136,7 @@ function RasterCarIllustration({
     <div
       className={`iso ${styles.raster}`}
       data-theme="light"
+      data-touch-control
       style={{ "--car-ratio": `${crop.w} / ${crop.h}`, "--car-aspect": crop.w / crop.h } as React.CSSProperties}
     >
       {/* Only the picture is cropped; the label may pass the box's edge. */}
@@ -247,7 +248,7 @@ function VectorCarIllustration({
   }, [car]);
 
   return (
-    <div className={`iso ${styles.wrap}`} data-theme="light">
+    <div className={`iso ${styles.wrap}`} data-theme="light" data-touch-control>
       <svg
         className={`iso-svg ${styles.svg}`}
         viewBox={viewBox}

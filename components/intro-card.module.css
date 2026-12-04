@@ -17,7 +17,7 @@
 .content {
   min-width: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
   padding: 2px 6px 4px 4px;
 }

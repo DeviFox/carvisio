@@ -4,6 +4,7 @@ import FamilyCar from "@/components/family-car";
 import {FamilyShare} from "@/components/family-controls";
 import familyStyles from "@/components/family.module.css";
 import {useFamilyText} from "@/lib/family";
+import {forgetFamilyCar} from "@/lib/family-offline";
 import GarageLoader from "@/components/garage-loader";
 import {useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {useSearchParams} from "next/navigation";
@@ -38,6 +39,7 @@ import {
 } from "@/components/icons";
 import {api, ApiError, type VehicleView} from "@/lib/api";
 import {useAuth} from "@/lib/auth";
+import {confirmAction} from "@/lib/confirmation";
 import {GarageStoreContext, useCarGarage} from "@/lib/store";
 import {useSync} from "@/lib/sync";
 import {createDemoGarage, readDemoHelpTopic, type DemoHelpTopic} from "@/lib/demo-garage";
@@ -76,8 +78,8 @@ export default function CarPageClient() {
 	const accessId = searchParams.get("family");
 	const initialReportOpen = searchParams.get("view") === "report";
 	if (accessId) {
-		return <FamilyCar accessId={accessId}>{(vehicleId) => (
-			<CarPage id={vehicleId} accessId={accessId} legacyGuestLink={false} initialReportOpen={initialReportOpen}/>
+		return <FamilyCar accessId={accessId}>{(vehicleId, familyOffline) => (
+			<CarPage id={vehicleId} accessId={accessId} familyOffline={familyOffline} legacyGuestLink={false} initialReportOpen={initialReportOpen}/>
 		)}</FamilyCar>;
 	}
 	const legacyGuestId = searchParams.get("guest");
@@ -118,8 +120,8 @@ function DemoPracticeEntry({topic, onTry}: {topic: DemoHelpTopic; onTry: (topic:
 	return null;
 }
 
-function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
-	id: string; accessId?: string; legacyGuestLink: boolean; initialReportOpen: boolean; demoMode?: boolean;
+function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialReportOpen, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
+	id: string; accessId?: string; familyOffline?: boolean; legacyGuestLink: boolean; initialReportOpen: boolean; demoMode?: boolean;
 	practiceTopic?: DemoHelpTopic; demoOilComponentId?: string; demoTyreComponentId?: string;
 }) {
 	const router                        = useScreenRouter();
@@ -186,6 +188,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 	const result = lookup?.viewerId === viewerId && lookup?.attempt === attempt ? lookup : null;
 	// Keep admin views out of the garage store, local storage and sync outbox.
 	const remote = ownedVehicle ? undefined : result?.garage;
+	const readOnly = !!remote || familyOffline;
 	const vehicle = ownedVehicle ?? remote?.vehicles[0];
 	const systems = remote?.systems ?? ownedSystems;
 	const components = remote?.components ?? ownedComponents;
@@ -259,7 +262,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					<button
 						type="button"
 						className={styles.backBtn}
-						onClick={() => router.push(backPath)}
+						onClick={() => router.backTo(backPath)}
 						aria-label={backLabel}
 					>
 						<ArrowLeftIcon/>
@@ -278,7 +281,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 						<button
 							type="button"
 							className={`${shellStyles.primaryBtn} ${styles.notFoundBtn}`}
-							onClick={() => result?.failed ? setAttempt(attempt + 1) : router.push(backPath)}
+							onClick={() => result?.failed ? setAttempt(attempt + 1) : router.backTo(backPath)}
 						>
 							{!result?.failed && <ArrowLeftIcon/>}
 							{result?.failed ? t.car.retry : backLabel}
@@ -471,6 +474,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 		<button
 			type="button"
 			className={styles.ghostAction}
+			data-press-feedback
 			onClick={() => setMileageOpen(true)}
 		>
 			{vehicle.currentMileageKm === undefined ? t.car.setMileage : t.car.updateMileage}
@@ -493,12 +497,12 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 				{/* Same tools as the garage's top bar, with the way back in place of the brand. */}
 				<header className={`${shellStyles.topBar} ${demoMode ? styles.demoTopBar : ""}`}>
 					{demoMode ? (
-						<ScreenLink href="/" className={styles.demoBack}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
+						<ScreenLink href="/" direction="back" className={styles.demoBack}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
 					) : (
 						<button
 							type="button"
 							className={styles.backBtn}
-							onClick={() => router.push(backPath)}
+							onClick={() => router.backTo(backPath)}
 							aria-label={backLabel}
 						>
 							<ArrowLeftIcon/>
@@ -517,11 +521,13 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 				<AppBar home onHelp={openHelp}/>
 
 				<main className={styles.main}>
-					{ownedVehicle && !demoMode && !accessId && <OfflineBanner hasSavedData />}
+					{ownedVehicle && !demoMode && (
+						<OfflineBanner hasSavedData forceOffline={familyOffline} description={familyOffline ? familyText.offlineReadOnly : undefined} />
+					)}
 					{demoMode && (
 						<div className={styles.demoBanner}>
 							<strong>{demoText.title}</strong>
-							<ScreenLink href="/" className={`${styles.demoBack} ${styles.demoBannerExit}`}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
+							<ScreenLink href="/" direction="back" className={`${styles.demoBack} ${styles.demoBannerExit}`}><ArrowLeftIcon/>{demoText.back}</ScreenLink>
 							<p>{demoText.intro}</p>
 						</div>
 					)}
@@ -531,7 +537,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 							    the heading's accessible name is just the car. */}
 							<div className={styles.carTitle}>
 								<h1 className={styles.carName}>{vehicle.name}</h1>
-								{!remote && !demoMode && (
+								{!readOnly && !demoMode && (
 									<button
 										type="button"
 										className={styles.editBtn}
@@ -575,10 +581,11 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 								</p>
 							) : null}
 						</div>
-						{!remote && (
+						{!readOnly && (
 							<button
 								type="button"
 								className={`${shellStyles.primaryBtn} ${styles.headCta} ${reportOpen ? styles.ctaHidden : ""}`}
+								data-press-feedback
 								onClick={() => setRecord({})}
 							>
 								<PlusIcon/>
@@ -646,7 +653,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 												</div>
 											) : null}
 										</div>
-										{!remote && mileageButton}
+										{!readOnly && mileageButton}
 									</div>
 									{ownedVehicle && ownerId && (
 										<div className={styles.mileageSync} role="status">
@@ -684,7 +691,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 										flashId={flashId}
 										onToggle={toggleSystem}
 										onHover={setHoveredSystem}
-										onAddComponent={remote ? undefined : (systemId) => setRecord({systemId})}
+										onAddComponent={readOnly ? undefined : (systemId) => setRecord({systemId})}
 										onOpenComponent={setOpenComponentId}
 									/>
 								)}
@@ -706,12 +713,12 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					</div>
 				</main>
 				<VersionTag/>
-				{!remote && !reportOpen && <div className={styles.ctaSpacer} aria-hidden="true"/>}
+				{!readOnly && !reportOpen && <div className={styles.ctaSpacer} aria-hidden="true"/>}
 			</div>
 
 			{practiceTopic && <DemoPracticeEntry topic={practiceTopic} onTry={tryDemoAction}/>}
 			{helpOpen ? <HelpReference onClose={() => setHelpOpen(false)} onTry={demoMode ? tryDemoAction : undefined}/> : null}
-			{!remote && mileageOpen && (
+			{!readOnly && mileageOpen && (
 				<UpdateMileageDialog
 					onClose={() => setMileageOpen(false)}
 					vehicle={vehicle}
@@ -722,7 +729,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					group={sheetGroup}
 					onClose={() => setSheetSystemId(null)}
 					onOpenComponent={setOpenComponentId}
-					onAddComponent={remote ? undefined : (systemId) => setRecord({systemId})}
+					onAddComponent={readOnly ? undefined : (systemId) => setRecord({systemId})}
 				/>
 			) : null}
 			{/* Stays open under its dialogs, so the history is there to check against. */}
@@ -733,11 +740,11 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					events={vehicleEvents}
 					inspection={latestInspectionFor(openRow.component.id, inspections)}
 					onClose={() => setOpenComponentId(null)}
-					onAddRecord={remote ? undefined : (type, template) => setRecord({componentId: openRow.component.id, type, template})}
+					onAddRecord={readOnly ? undefined : (type, template) => setRecord({componentId: openRow.component.id, type, template})}
 					onOpenEvent={(e) => setEditEventId(e.id)}
 				/>
 			) : null}
-			{!remote && record ? (
+			{!readOnly && record ? (
 				<AddEventDialog
 					open
 					onClose={() => setRecord(null)}
@@ -753,9 +760,9 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 				<EventDialog
 					event={editEvent}
 					components={components}
-					readOnly={!!remote}
+					readOnly={readOnly}
 					onClose={() => setEditEventId(null)}
-					onChangeKind={remote ? undefined : (draft) => {
+					onChangeKind={readOnly ? undefined : (draft) => {
 						setEditEventId(null);
 						// Next frame: once this dialog has left the modal stack, the
 						// form opens as a top-level dialog, not one stacked over it.
@@ -763,7 +770,7 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					}}
 				/>
 			) : null}
-			{!remote && !demoMode && (
+			{!readOnly && !demoMode && (
 				<AddCarDialog
 					open={editOpen}
 					onClose={() => setEditOpen(false)}
@@ -771,11 +778,12 @@ function CarPage({id, accessId, legacyGuestLink, initialReportOpen, demoMode = f
 					footerAction={accessId && (
 						<div>
 							<button className={familyStyles.action} type="button" disabled={leaveBusy} onClick={async () => {
-								if (!window.confirm(familyText.leaveConfirm)) return;
+								if (!(await confirmAction(familyText.leaveConfirm, familyText.leave))) return;
 								setLeaveBusy(true);
 								setLeaveError(false);
 								try {
 									await api.leaveFamilyVehicle(accessId);
+									if (viewerId) forgetFamilyCar(viewerId, accessId);
 									setLeaving(true);
 									router.replace("/");
 								} catch {

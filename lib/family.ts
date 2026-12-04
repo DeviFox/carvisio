@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { USER_KEY, useAuth } from "./auth";
 import { useLocale } from "./i18n/react";
 
 import { FAMILY_INVITE_KEY as inviteKey } from "./family-invite-key";
@@ -23,6 +25,28 @@ export function rememberFamilyInvite(token: string | null) {
 
 export function afterFamilySignIn() {
   return pendingFamilyInvite() ? "/family/" : "/";
+}
+
+function subscribeToRememberedUser(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === USER_KEY || event.key === null) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
+export function isCurrentFamilyUser(userId: string) {
+  if (useAuth.getState().user?.id !== userId) return false;
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY) ?? "null")?.id === userId;
+  } catch {
+    return true;
+  }
+}
+
+export function useFamilyUserId() {
+  const userId = useAuth((state) => state.user?.id);
+  return useSyncExternalStore(subscribeToRememberedUser, () => userId && isCurrentFamilyUser(userId) ? userId : undefined, () => undefined);
 }
 
 const messages = {
@@ -51,6 +75,8 @@ const messages = {
     signIn: "Войдите, чтобы открыть приглашение",
     signInAction: "Войти",
     unavailable: "Семейный доступ недоступен",
+    offlineReadOnly: "Доступна сохранённая копия. Для редактирования подключитесь к интернету.",
+    offlineUnavailable: "Откройте эту машину с интернетом, чтобы просматривать её без сети.",
     invalid: "Приглашение недоступно. Возможно, срок ссылки истёк или её уже использовали.",
     failed: "Не удалось выполнить действие. Попробуйте ещё раз.",
     saving: "Сохраняем изменения…",
@@ -87,6 +113,8 @@ const messages = {
     signIn: "Sign in to open the invitation",
     signInAction: "Sign in",
     unavailable: "Family access is unavailable",
+    offlineReadOnly: "You’re viewing a saved copy. Connect to the internet to make changes.",
+    offlineUnavailable: "Open this vehicle with an internet connection to view it offline later.",
     invalid: "This invitation is unavailable. The link may have expired or been used.",
     failed: "Something went wrong. Try again.",
     saving: "Saving changes…",

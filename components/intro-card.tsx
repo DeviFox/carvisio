@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import s from "./intro-card.module.css";
 import d from "./dialog.module.css";
 import { ArrowLeftIcon, ArrowRightIcon, CarIcon, CheckIcon, ChevronDownIcon, CloseIcon, ExportIcon, EyeIcon, HistoryIcon, LayersIcon, NewsIcon, PhoneIcon, RepeatIcon } from "./icons";
-import { ScreenLink } from "./screen-navigation";
+import { ScreenLink, useScreenRouter } from "./screen-navigation";
 import StatusPill from "./status-pill";
 import { systemIcon } from "./system-list";
 import { DEMO_HELP_TOPICS, DEMO_MILEAGE_KM, DEMO_OIL, DEMO_PATH, DEMO_TYRES, type DemoHelpTopic } from "@/lib/demo-garage";
@@ -120,9 +120,18 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
   const listScroll = useRef(0);
   const closeRef = useRef<HTMLButtonElement>(null);
   const showFeedback = useFeedback((st) => st.show);
+  const router = useScreenRouter();
   const { overlayClick, trapTab, close, animateClose } = useModal(true, onClose, dialogRef, { initialFocus: closeRef });
   const practiceTopic = topic === "install" ? null : topic;
   const current = practiceTopic ? i.details[practiceTopic] : null;
+
+  function navigateToDemo(event: { preventDefault: () => void }, href: string) {
+    event.preventDefault();
+    animateClose(() => {
+      onClose();
+      router.push(href);
+    });
+  }
 
   function select(next: HelpTopic) {
     listScroll.current = contentRef.current?.scrollTop ?? 0;
@@ -200,7 +209,7 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
             <ul className={s.topicList}>
               {!onTry && (
                 <li className={s.demoTopic}>
-                  <ScreenLink href={DEMO_PATH} className={s.topic}>
+                  <ScreenLink href={DEMO_PATH} className={s.topic} onNavigate={(event) => navigateToDemo(event, DEMO_PATH)}>
                     <span className={s.topicIcon}><CarIcon aria-hidden="true" /></span>
                     <span className={s.topicText}><strong>{i.topics.demo.label}</strong><span>{i.topics.demo.description}</span></span>
                     <ArrowRightIcon className={s.topicArrow} aria-hidden="true" />
@@ -231,7 +240,12 @@ export default function HelpReference({ onClose, onTry }: { onClose: () => void;
                 requestAnimationFrame(() => onTry(practiceTopic));
               })}>{i.actions[practiceTopic]} <ArrowRightIcon aria-hidden="true" /></button>
             ) : (
-              <ScreenLink href={`${DEMO_PATH}?try=${practiceTopic}`} className={`${d.primary} ${s.tryButton}`} aria-describedby={practiceId}>
+              <ScreenLink
+                href={`${DEMO_PATH}?try=${practiceTopic}`}
+                className={`${d.primary} ${s.tryButton}`}
+                aria-describedby={practiceId}
+                onNavigate={(event) => navigateToDemo(event, `${DEMO_PATH}?try=${practiceTopic}`)}
+              >
                 {i.actions[practiceTopic]} <ArrowRightIcon aria-hidden="true" />
               </ScreenLink>
             )}

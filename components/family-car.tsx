@@ -4,8 +4,11 @@ import { ScreenLink as Link } from "./screen-navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type FamilyView, type GarageChanges, type GarageCollection, type GarageSnapshot } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useFamilyText } from "@/lib/family";
+import { confirmAction } from "@/lib/confirmation";
+import { isCurrentFamilyUser, useFamilyText, useFamilyUserId } from "@/lib/family";
+import { cacheFamilyView, familyAccessLost, familyConnectionFailed, forgetFamilyCar, savedFamilyView } from "@/lib/family-offline";
 import { createScopedGarage, GarageStoreContext } from "@/lib/store";
+import { subscribeToGarageRefresh } from "@/lib/sync";
 import GarageLoader from "./garage-loader";
 import styles from "./family.module.css";
 import garage from "@/app/page.module.css";
@@ -29,19 +32,21 @@ function changesBetween(before: GarageSnapshot, after: GarageSnapshot): GarageCh
   if (Object.keys(changes.upsert).length || Object.keys(changes.delete).length) return changes;
 }
 
-export default function FamilyCar({ accessId, children }: { accessId: string; children: (vehicleId: string) => ReactNode }) {
+type CarContent = (vehicleId: string, offline: boolean) => ReactNode;
+
+export default function FamilyCar({ accessId, children }: { accessId: string; children: CarContent }) {
   const status = useAuth((s) => s.status);
-  const userId = useAuth((s) => s.user?.id);
+  const userId = useFamilyUserId();
   if (status === "unknown") return <GarageLoader />;
   if (status !== "user" || !userId) return <Unavailable />;
   return <LoadFamilyCar key={userId + ":" + accessId} accessId={accessId} userId={userId}>{children}</LoadFamilyCar>;
 }
 
-function Unavailable({ retry }: { retry?: () => void }) {
+function Unavailable({ retry, offline }: { retry?: () => void; offline?: boolean }) {
   const text = useFamilyText();
   return (
     <main className={styles.center}>
-      <p role="alert">{retry ? text.failed : text.unavailable}</p>
+      <p role="alert">{offline ? text.offlineUnavailable : retry ? text.failed : text.unavailable}</p>
       {retry && <button type="button" className={styles.action} onClick={retry}>{text.retry}</button>}
       <Link href="/" className={garage.primaryBtn}>{text.garage}</Link>
     </main>
@@ -51,41 +56,69 @@ function Unavailable({ retry }: { retry?: () => void }) {
 function LoadFamilyCar({ accessId, userId, children }: {
   accessId: string;
   userId: string;
-  children: (vehicleId: string) => ReactNode;
+  children: CarContent;
 }) {
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<{ attempt: number; view?: FamilyView; retry?: boolean }>();
+  const [loaded, setLoaded] = useState<{ view?: FamilyView; retry?: boolean; offline?: boolean }>();
+  const retryLoad = useRef<(() => void) | null>(null);
+  const hasView = !!loaded?.view?.garage.vehicles[0];
   useEffect(() => {
+    if (hasView) return;
     let active = true;
-    void api.familyVehicle(accessId).then(
-      (view) => { if (active) setLoaded({ attempt, view }); },
-      (error: unknown) => {
-        const missing = error instanceof ApiError && [401, 403, 404].includes(error.status);
-        if (active) setLoaded({ attempt, retry: !missing });
-      },
-    );
-    return () => { active = false; };
-  }, [accessId, attempt]);
+    let loading = false;
+    function load() {
+      if (loading || !isCurrentFamilyUser(userId)) return;
+      if (!navigator.onLine) {
+        setLoaded({ retry: true, offline: true, view: savedFamilyView(userId, accessId) });
+        return;
+      }
+      loading = true;
+      void api.familyVehicle(accessId).then(
+        (view) => {
+          if (!active || !isCurrentFamilyUser(userId)) return;
+          cacheFamilyView(userId, accessId, view);
+          setLoaded({ view, offline: !navigator.onLine });
+        },
+        (error: unknown) => {
+          if (!active || !isCurrentFamilyUser(userId)) return;
+          const missing = familyAccessLost(error);
+          if (missing) forgetFamilyCar(userId, accessId);
+          const offline = familyConnectionFailed(error);
+          setLoaded({ retry: !missing, offline, view: offline ? savedFamilyView(userId, accessId) : undefined });
+        },
+      ).finally(() => { loading = false; });
+    }
 
-  if (!loaded || loaded.attempt !== attempt) return <GarageLoader />;
-  if (!loaded.view?.garage.vehicles[0]) return <Unavailable retry={loaded.retry ? () => setAttempt(attempt + 1) : undefined} />;
+    retryLoad.current = load;
+    const unsubscribeRefresh = subscribeToGarageRefresh(load);
+    load();
+    return () => {
+      active = false;
+      retryLoad.current = null;
+      unsubscribeRefresh();
+    };
+  }, [accessId, hasView, userId]);
+
+  if (!loaded) return <GarageLoader />;
+  if (!loaded.view?.garage.vehicles[0]) return <Unavailable offline={loaded.offline} retry={loaded.retry ? () => retryLoad.current?.() : undefined} />;
   return (
-    <FamilyEditor accessId={accessId} userId={userId} initial={loaded.view}>
-      {children(loaded.view.garage.vehicles[0].id)}
+    <FamilyEditor accessId={accessId} userId={userId} initial={loaded.view} initialOffline={!!loaded.offline}>
+      {children}
     </FamilyEditor>
   );
 }
 
 type SaveStatus = "saving" | "failed" | "conflict" | "unavailable" | "saved";
 
-function FamilyEditor({ accessId, userId, initial, children }: {
+function FamilyEditor({ accessId, userId, initial, initialOffline, children }: {
   accessId: string;
   userId: string;
   initial: FamilyView;
-  children: ReactNode;
+  initialOffline: boolean;
+  children: CarContent;
 }) {
   const [store] = useState(() => createScopedGarage(initial.garage));
   const [status, setStatus] = useState<SaveStatus>("saved");
+  const [offline, setOffline] = useState(initialOffline);
   const actions = useRef<{ retry: () => void; reload: () => void } | null>(null);
   const text = useFamilyText();
 
@@ -96,7 +129,8 @@ function FamilyEditor({ accessId, userId, initial, children }: {
     let updatingStore = false;
     let failed = false;
     let refreshing = false;
-    const sameUser = () => useAuth.getState().user?.id === userId;
+    let accessChecked = !initialOffline;
+    const sameUser = () => isCurrentFamilyUser(userId);
     const publish = (value: SaveStatus) => { if (mounted) setStatus(value); };
     const hasChanges = () => !!changesBetween(session.saved, store.getState());
 
@@ -110,9 +144,13 @@ function FamilyEditor({ accessId, userId, initial, children }: {
 
     async function flush() {
       if (saving || refreshing || failed || !sameUser()) return;
+      if (!navigator.onLine || !accessChecked) {
+        if (hasChanges()) { failed = true; publish("failed"); }
+        return;
+      }
       saving = true;
       try {
-        while (sameUser()) {
+        while (sameUser() && navigator.onLine && accessChecked) {
           const sent = store.getState();
           const changes = changesBetween(session.saved, sent);
           if (!changes) break;
@@ -122,11 +160,14 @@ function FamilyEditor({ accessId, userId, initial, children }: {
           session.version = result.version;
           session.saved = sent;
           if (!hasChanges()) applyView(result);
+          cacheFamilyView(userId, accessId, result);
         }
         publish("saved");
       } catch (error) {
         failed = true;
         const code = error instanceof ApiError ? error.status : 0;
+        if (familyAccessLost(error)) forgetFamilyCar(userId, accessId);
+        if (familyConnectionFailed(error)) offlineView();
         publish([401, 403, 404].includes(code) ? "unavailable" : code === 409 ? "conflict" : "failed");
       } finally {
         saving = false;
@@ -134,21 +175,39 @@ function FamilyEditor({ accessId, userId, initial, children }: {
     }
 
     async function reload(discard = false) {
-      if (saving || refreshing || !sameUser() || (!discard && hasChanges())) return;
+      if (saving || refreshing || !sameUser() || !navigator.onLine || (!discard && accessChecked && hasChanges())) return;
       refreshing = true;
       try {
         const view = await api.familyVehicle(accessId);
         if (!mounted || !sameUser()) return;
-        if (!discard && hasChanges()) return;
+        cacheFamilyView(userId, accessId, view);
+        if (!navigator.onLine) {
+          offlineView();
+          return;
+        }
+        const wasOffline = !accessChecked;
+        accessChecked = true;
+        setOffline(false);
+        if (!discard && hasChanges()) {
+          if (wasOffline) {
+            failed = true;
+            publish(view.version !== session.version ? "conflict" : "failed");
+          }
+          return;
+        }
         if (discard || view.version !== session.version) applyView(view);
         failed = false;
         publish("saved");
       } catch (error) {
-        if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        if (!mounted || !sameUser()) return;
+        if (familyAccessLost(error)) {
           failed = true;
+          forgetFamilyCar(userId, accessId);
           publish("unavailable");
         } else if (discard) {
           publish("conflict");
+        } else if (familyConnectionFailed(error)) {
+          offlineView();
         }
       } finally {
         refreshing = false;
@@ -159,32 +218,36 @@ function FamilyEditor({ accessId, userId, initial, children }: {
     actions.current = {
       retry: () => {
         failed = false;
-        void flush();
+        if (accessChecked) void flush();
+        else void reload();
       },
       reload: () => { void reload(true); },
     };
     const unsubscribe = store.subscribe(() => {
       if (!updatingStore) queueMicrotask(flush);
     });
-    const visible = () => { if (document.visibilityState === "visible") void reload(); };
-    const online = () => { if (!failed) void flush(); };
+    function offlineView() {
+      accessChecked = false;
+      if (mounted) setOffline(true);
+    }
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!hasChanges()) return;
       event.preventDefault();
       event.returnValue = "";
     };
-    document.addEventListener("visibilitychange", visible);
-    window.addEventListener("online", online);
+    const unsubscribeRefresh = subscribeToGarageRefresh(() => { void reload(); });
+    window.addEventListener("offline", offlineView);
+    if (initialOffline && navigator.onLine) void reload();
     window.addEventListener("beforeunload", beforeUnload);
     return () => {
       mounted = false;
       actions.current = null;
       unsubscribe();
-      document.removeEventListener("visibilitychange", visible);
-      window.removeEventListener("online", online);
+      unsubscribeRefresh();
+      window.removeEventListener("offline", offlineView);
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, [accessId, initial, store, userId]);
+  }, [accessId, initial, initialOffline, store, userId]);
 
   if (status === "unavailable") return <Unavailable />;
   return (
@@ -194,13 +257,13 @@ function FamilyEditor({ accessId, userId, initial, children }: {
           {status === "saving" ? text.saving : status === "conflict" ? text.conflict : text.saveFailed}
           {status === "failed" && <button type="button" className={styles.action} onClick={() => actions.current?.retry()}>{text.retry}</button>}
           {(status === "failed" || status === "conflict") && (
-            <button type="button" className={styles.action} onClick={() => {
-              if (window.confirm(text.discardConfirm)) actions.current?.reload();
+            <button type="button" className={styles.action} onClick={async () => {
+              if (await confirmAction(text.discardConfirm, text.discard)) actions.current?.reload();
             }}>{text.discard}</button>
           )}
         </div>
       )}
-      {children}
+      {children(initial.garage.vehicles[0].id, offline)}
     </GarageStoreContext.Provider>
   );
 }

@@ -3,7 +3,7 @@
   width: min(100%, 840px);
   max-height: 100%;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   padding: clamp(24px, 4vw, 36px);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);

@@ -5,8 +5,12 @@ import { useSync } from "@/lib/sync";
 import { WifiOffIcon } from "./icons";
 import styles from "./offline-banner.module.css";
 
-export default function OfflineBanner({ hasSavedData }: { hasSavedData: boolean }) {
-  const offline = useSync((state) => state.offline);
+export default function OfflineBanner({ hasSavedData, forceOffline, description }: {
+  hasSavedData: boolean;
+  forceOffline?: boolean;
+  description?: string;
+}) {
+  const offline = useSync((state) => state.offline) || forceOffline;
   const { offlineMode, offlineAvailable } = useT().garage;
 
   return (
@@ -16,7 +20,7 @@ export default function OfflineBanner({ hasSavedData }: { hasSavedData: boolean 
           <WifiOffIcon />
           <div>
             <strong>{offlineMode}</strong>
-            {hasSavedData && <p>{offlineAvailable}</p>}
+            {hasSavedData && <p>{description ?? offlineAvailable}</p>}
           </div>
         </>
       )}

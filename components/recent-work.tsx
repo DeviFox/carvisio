@@ -6,6 +6,7 @@ import { eventTypeLabel, formatKm, formatMoney } from "@/lib/compute";
 import { formatDate, parseDay } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 import type { Component, MaintenanceEvent } from "@/lib/types";
+import HistoryRow from "./history-row";
 
 const VISIBLE = 5;
 
@@ -44,7 +45,7 @@ export default function RecentWork({ events, components, onOpen }: Props) {
           const date = parseDay(e.date.slice(0, 10));
           return (
             <li key={e.id} className={styles.eventItem}>
-              <button type="button" className={styles.eventRow} onClick={() => onOpen(e)}>
+              <HistoryRow className={styles.eventRow} onOpen={() => onOpen(e)}>
                 <span className={styles.eventDate}>
                   <span className={styles.eventDateDay}>
                     {formatDate(date, { day: "2-digit", month: "short" })}
@@ -66,7 +67,7 @@ export default function RecentWork({ events, components, onOpen }: Props) {
                   </span>
                   {e.notes ? <span className={styles.eventNotes}>{e.notes}</span> : null}
                 </span>
-              </button>
+              </HistoryRow>
             </li>
           );
         })}

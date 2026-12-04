@@ -2,7 +2,6 @@
 
 import BrandMark from "@/components/brand-mark";
 import { FamilySection } from "@/components/family-controls";
-import GarageLoader from "@/components/garage-loader";
 import VehicleCardHealth from "@/components/vehicle-card-health";
 import VehicleCardOverview from "@/components/vehicle-card-overview";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -64,7 +63,7 @@ function DemoVehicleCard() {
   const health = vehicleHealth(vehicle, components, installedParts, inspections);
 
   return (
-    <ScreenLink href={DEMO_PATH} className={styles.carCard} aria-label={t.garage.demo.open} aria-describedby={`${descriptionId}-meta ${descriptionId}-mileage`}>
+    <ScreenLink href={DEMO_PATH} className={styles.carCard} data-press-feedback aria-label={t.garage.demo.open} aria-describedby={`${descriptionId}-meta ${descriptionId}-mileage`}>
       <VehicleCardContents vehicle={vehicle} health={health} demoBadge={t.garage.demo.badge} imageSrc={DELOREAN_IMAGE} descriptionId={descriptionId} />
     </ScreenLink>
   );
@@ -89,8 +88,9 @@ export default function HomeClient() {
   const garageReady = authStatus === "guest" ? !inAccount : authStatus === "user" && ownerId === userId;
   const offline = useSync((s) => s.offline);
   const refused = useSync((s) => s.refused);
-  const emptyGarage = hydrated && vehicles.length === 0;
-  const showStatus = hydrated && (!emptyGarage || (inAccount && (offline || refused > 0)));
+  const waitingForGarage = !hydrated || (vehicles.length === 0 && !garageReady);
+  const emptyGarage = !waitingForGarage && vehicles.length === 0;
+  const showStatus = !waitingForGarage && (!emptyGarage || (inAccount && (offline || refused > 0)));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -146,7 +146,6 @@ export default function HomeClient() {
 
   return (
     <>
-      {!hydrated && <div className={styles.startup}><GarageLoader /></div>}
       <div className={styles.shell}>
         <header className={styles.topBar}>
           <div className={styles.topBrand}>
@@ -183,12 +182,12 @@ export default function HomeClient() {
               <DemoVehicleCard />
             </section>
           ) : (
-            <section aria-labelledby="garage-grid-label">
+            <section aria-labelledby="garage-grid-label" aria-busy={waitingForGarage || undefined}>
               <h2 id="garage-grid-label" className="sr-only">
                 {t.garage.carsInGarage}
               </h2>
               <div className={styles.grid}>
-                {hydrated ? (
+                {!waitingForGarage ? (
                   <>
                     {vehicles.map((v) => {
                       const health = vehicleHealth(v, components, installedParts, inspections);
@@ -197,6 +196,7 @@ export default function HomeClient() {
                           key={v.id}
                           type="button"
                           className={styles.carCard}
+                          data-press-feedback
                           onClick={() => router.push(`/car?id=${encodeURIComponent(v.id)}`)}
                         >
                           <VehicleCardContents vehicle={v} health={health} />

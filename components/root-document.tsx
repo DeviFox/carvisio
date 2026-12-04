@@ -4,9 +4,11 @@ import { GeistMono } from "geist/font/mono";
 import { YandexMetrika } from "@/components/yandex-metrika";
 import { GoogleTag } from "@/components/google-tag";
 import GarageSync from "@/components/garage-sync";
+import ConfirmationDialogHost from "@/components/confirmation-dialog";
 import AuthNotice from "@/components/auth-notice";
 import PwaProvider from "@/components/pwa-provider";
 import { NavigationProvider } from "@/components/screen-navigation";
+import TouchInteractions from "@/components/touch-interactions";
 import { LocaleProvider } from "@/lib/i18n/react";
 import { LOCALE_BOOT_SCRIPT, type Locale } from "@/lib/i18n/core";
 import { FAMILY_INVITE_BOOT_SCRIPT } from "@/lib/family-invite-key";
@@ -27,12 +29,14 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
         <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
       </head>
       <body>
+        <TouchInteractions />
         <LocaleProvider>
           <PwaProvider>
             <NavigationProvider>{children}</NavigationProvider>
           </PwaProvider>
           <AuthNotice floating />
           <GarageSync />
+          <ConfirmationDialogHost />
         </LocaleProvider>
         <Script src="https://yandex.ru/ads/system/context.js" strategy="afterInteractive" async />
         <Script data-page-id="20487741" src="https://yandex.ru/ads/system/ap-loader.js" strategy="afterInteractive" async />

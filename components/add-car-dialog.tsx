@@ -11,7 +11,7 @@ import styles from "./add-car-dialog.module.css";
 import DeleteCar from "./delete-car";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useCarGarage } from "@/lib/store";
-import { useModal } from "@/lib/use-modal";
+import { useConfirmClose, useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import { BODY_TYPES, SEED_SYSTEMS, BodyType, Vehicle } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
@@ -41,18 +41,24 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
   const firstFieldRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
 
-  const [make, setMake] = useState(editVehicle?.make ?? "");
-  const [model, setModel] = useState(editVehicle?.model ?? "");
-  const [year, setYear] = useState(editVehicle?.year ? String(editVehicle.year) : "");
-  const [fuel, setFuel] = useState(editVehicle?.fuelType ?? "");
-  const [engine, setEngine] = useState(editVehicle?.engine ?? "");
-  const [vin, setVin] = useState(editVehicle?.vin ?? "");
-  const [mileage, setMileage] = useState(
-    intText(editVehicle?.currentMileageKm),
-  );
-  const [bodyType, setBodyType] = useState<BodyType | "">(
-    editVehicle?.bodyType ?? "",
-  );
+  const initial = {
+    make: editVehicle?.make ?? "",
+    model: editVehicle?.model ?? "",
+    year: editVehicle?.year ? String(editVehicle.year) : "",
+    fuel: editVehicle?.fuelType ?? "",
+    engine: editVehicle?.engine ?? "",
+    vin: editVehicle?.vin ?? "",
+    mileage: intText(editVehicle?.currentMileageKm),
+    bodyType: editVehicle?.bodyType ?? ("" as const),
+  };
+  const [make, setMake] = useState(initial.make);
+  const [model, setModel] = useState(initial.model);
+  const [year, setYear] = useState(initial.year);
+  const [fuel, setFuel] = useState(initial.fuel);
+  const [engine, setEngine] = useState(initial.engine);
+  const [vin, setVin] = useState(initial.vin);
+  const [mileage, setMileage] = useState(initial.mileage);
+  const [bodyType, setBodyType] = useState<BodyType | "">(initial.bodyType);
   const [errors, setErrors] = useState<DraftErrors>({});
 
   const reset = useCallback(() => {
@@ -72,7 +78,11 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
     onClose();
   }, [onClose, reset]);
 
-  const { overlayClick, trapTab, close, animateClose } = useModal(open, finishClose, dialogRef, { initialFocus: firstFieldRef });
+  const confirmDismiss = useConfirmClose([{ make, model, year, fuel, engine, vin, mileage, bodyType }], [initial]);
+  const { overlayClick, trapTab, dismiss, animateClose } = useModal(open, finishClose, dialogRef, {
+    initialFocus: firstFieldRef,
+    confirmDismiss,
+  });
 
   // Sync fields from editVehicle whenever the dialog opens (or is handed
   // another car while open). Done during render, not in an effect, so the
@@ -84,14 +94,14 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
     setSynced({ open, editVehicle });
     if (open) {
       if (editVehicle) {
-        setMake(editVehicle.make);
-        setModel(editVehicle.model);
-        setYear(editVehicle.year ? String(editVehicle.year) : "");
-        setFuel(editVehicle.fuelType ?? "");
-        setEngine(editVehicle.engine ?? "");
-        setVin(editVehicle.vin ?? "");
-        setMileage(intText(editVehicle.currentMileageKm));
-        setBodyType(editVehicle.bodyType ?? "");
+        setMake(initial.make);
+        setModel(initial.model);
+        setYear(initial.year);
+        setFuel(initial.fuel);
+        setEngine(initial.engine);
+        setVin(initial.vin);
+        setMileage(initial.mileage);
+        setBodyType(initial.bodyType);
       }
       setErrors({});
     }
@@ -186,7 +196,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
           <button
             type="button"
             className={styles.close}
-            onClick={close}
+            onClick={dismiss}
             aria-label={t.common.close}
           >
             <CloseIcon />
@@ -379,7 +389,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
               <button
                 type="button"
                 className={styles.ghostBtn}
-                onClick={close}
+                onClick={dismiss}
               >
                 {t.common.cancel}
               </button>

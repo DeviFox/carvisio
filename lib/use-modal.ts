@@ -2,64 +2,192 @@
 
 import { KeyboardEvent, RefObject, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "./i18n";
+import { confirmAction } from "./confirmation";
 
-// Open modals, bottom to top. A dialog can open over the component sheet, so
-// Esc and scroll locking belong to the topmost one only.
-const stack: symbol[] = [];
+// Open modals, bottom to top. A dialog can open over the component sheet.
+type Modal = { dialog: HTMLElement; dismiss: () => void };
+const stack: Modal[] = [];
+let inertBackground: HTMLElement[] = [];
 
 // Nested modals share the page lock and the geometry of the visible screen.
-let locks = 0;
-let stopTrackingViewport: (() => void) | undefined;
+let releasePage: (() => void) | undefined;
+const editableField = "input, select, textarea, [contenteditable=true]";
 
-function lockPageScroll(): () => void {
-  if (locks++ === 0) {
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-    stopTrackingViewport = trackModalViewport();
+let historyId = 0;
+let historyEntry: { id: number; url: string; afterBack?: () => void } | undefined;
+let stopWatchingBack: (() => void) | undefined;
+
+function protectModalHistory() {
+  if (historyEntry) return;
+  const state = window.history.state;
+  const previous = state?.carvisioModal as number | undefined;
+  historyId = Math.max(historyId, previous ?? 0);
+  historyEntry = { id: previous ?? ++historyId, url: window.location.href };
+  if (previous === undefined) window.history.pushState({ ...state, carvisioModal: historyEntry.id }, "");
+}
+
+// Remove the temporary entry before a control closes the last modal or changes routes.
+export function afterModalHistory(action: () => void) {
+  const entry = historyEntry;
+  if (!entry || window.location.href !== entry.url || window.history.state?.carvisioModal !== entry.id) {
+    historyEntry = undefined;
+    action();
+  } else if (!entry.afterBack) {
+    entry.afterBack = action;
+    window.history.back();
   }
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    if (--locks === 0) {
-      stopTrackingViewport?.();
-      stopTrackingViewport = undefined;
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
+}
+
+function watchModalBack() {
+  const onPopState = (event: PopStateEvent) => {
+    const entry = historyEntry;
+    if (!entry || event.state?.carvisioModal === entry.id) return;
+    historyEntry = undefined;
+    // App Router and report navigation only need real screen changes.
+    if (window.location.href === entry.url) event.stopImmediatePropagation();
+    if (entry.afterBack) {
+      entry.afterBack();
+    } else if (window.location.href === entry.url && stack.length) {
+      protectModalHistory();
+      stack.at(-1)?.dismiss();
     }
+  };
+  window.addEventListener("popstate", onPopState, true);
+
+  // Android can dispatch a platform close request before touching browser history.
+  const CloseWatcher = (window as Window & { CloseWatcher?: new () => EventTarget & { destroy: () => void } }).CloseWatcher;
+  let watcher: (EventTarget & { destroy: () => void }) | undefined;
+  function watchPlatformClose() {
+    if (!CloseWatcher || !stack.length) return;
+    watcher = new CloseWatcher();
+    watcher.addEventListener("close", () => {
+      stack.at(-1)?.dismiss();
+      watchPlatformClose();
+    }, { once: true });
+  }
+  watchPlatformClose();
+  return () => {
+    window.removeEventListener("popstate", onPopState, true);
+    watcher?.destroy();
+  };
+}
+
+function isolateTopModal() {
+  for (const element of inertBackground) element.removeAttribute("inert");
+  inertBackground = [];
+  for (let element = stack.at(-1)?.dialog; element && element !== document.body; element = element.parentElement ?? undefined) {
+    for (const sibling of element.parentElement?.children ?? []) {
+      if (sibling === element || !(sibling instanceof HTMLElement) || sibling.hasAttribute("inert")) continue;
+      sibling.setAttribute("inert", "");
+      inertBackground.push(sibling);
+    }
+  }
+}
+
+function lockPageScroll() {
+  const root = document.documentElement;
+  const x = window.scrollX;
+  const y = window.scrollY;
+  root.style.setProperty("--modal-page-top", `${-y}px`);
+  root.style.setProperty("--modal-page-left", `${-x}px`);
+  root.setAttribute("data-modal-open", "");
+  const stopTracking = trackModalViewport();
+  const stopTouchLock = lockTouchScroll();
+  return () => {
+    stopTracking?.();
+    stopTouchLock();
+    root.removeAttribute("data-modal-open");
+    root.style.removeProperty("--modal-page-top");
+    root.style.removeProperty("--modal-page-left");
+    window.scrollTo({ left: x, top: y, behavior: "instant" });
+  };
+}
+
+function scrollContainers(target: Element | null, dialog: HTMLElement) {
+  const containers: HTMLElement[] = [];
+  for (let element = target; element && dialog.contains(element); element = element.parentElement) {
+    if (element instanceof HTMLElement && element.scrollHeight > element.clientHeight + 1
+      && /auto|scroll/.test(getComputedStyle(element).overflowY)) {
+      containers.push(element);
+    }
+  }
+  return containers;
+}
+
+function lockTouchScroll() {
+  let start: { x: number; y: number; containers: HTMLElement[] } | undefined;
+  const touchStart = (event: TouchEvent) => {
+    const dialog = stack.at(-1)?.dialog;
+    const [touch] = event.touches;
+    const target = event.target instanceof Element ? event.target : null;
+    start = dialog && event.touches.length === 1
+      ? { x: touch.clientX, y: touch.clientY, containers: scrollContainers(target, dialog) }
+      : undefined;
+  };
+  const touchMove = (event: TouchEvent) => {
+    if (!start || event.touches.length !== 1 || !event.cancelable) return;
+    const [touch] = event.touches;
+    const dy = touch.clientY - start.y;
+    const dx = touch.clientX - start.x;
+    start.x = touch.clientX;
+    start.y = touch.clientY;
+    if (Math.abs(dx) > Math.abs(dy) || !dy) return;
+    const canScroll = start.containers.some((el) => dy > 0
+      ? el.scrollTop > 0
+      : el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    if (!canScroll) event.preventDefault();
+  };
+  document.addEventListener("touchstart", touchStart, { capture: true, passive: true });
+  document.addEventListener("touchmove", touchMove, { capture: true, passive: false });
+  return () => {
+    document.removeEventListener("touchstart", touchStart, true);
+    document.removeEventListener("touchmove", touchMove, true);
   };
 }
 
 function revealFocusedField() {
   const field = document.activeElement;
-  if (!(field instanceof HTMLElement) || !field.matches("input, select, textarea, [contenteditable=true]")) return;
+  if (!(field instanceof HTMLElement) || !field.matches(editableField)) return;
   const dialog = field.closest<HTMLElement>('[role="dialog"][aria-modal="true"]');
-  if (!dialog || dialog.scrollHeight <= dialog.clientHeight) return;
+  if (!dialog) return;
+  const [scroller] = scrollContainers(field.parentElement, dialog);
+  if (!scroller) return;
 
-  const rect = dialog.getBoundingClientRect();
+  const rect = scroller.getBoundingClientRect();
   const footer = dialog.querySelector("[data-modal-footer]");
   const top = rect.top + 8;
   const bottom = Math.min(rect.bottom, footer?.getBoundingClientRect().top ?? rect.bottom) - 8;
   if (bottom <= top) return;
 
   const { top: fieldTop, bottom: fieldBottom, height } = field.getBoundingClientRect();
-  // Scroll the dialog itself so focusing a field can't pan the page beneath it.
-  if (fieldTop < top || height > bottom - top) dialog.scrollTop += fieldTop - top;
-  else if (fieldBottom > bottom) dialog.scrollTop += fieldBottom - bottom;
+  if (fieldTop < top || height > bottom - top) scroller.scrollTop += fieldTop - top;
+  else if (fieldBottom > bottom) scroller.scrollTop += fieldBottom - bottom;
 }
 
 function trackModalViewport(): (() => void) | undefined {
   const viewport = window.visualViewport;
   if (!viewport) return;
 
-  const style = document.documentElement.style;
+  const root = document.documentElement;
+  const style = root.style;
+  const touch = window.matchMedia("(any-pointer: coarse)");
   const variables = ["--modal-viewport-top", "--modal-viewport-left", "--modal-viewport-width", "--modal-viewport-height"];
   let frame = 0;
   let reveal = false;
+  let keyboard = false;
 
   const update = () => {
     frame = 0;
-    const values = [viewport.offsetTop, viewport.offsetLeft, viewport.width, viewport.height];
+    const hiddenHeight = Math.max(0, window.innerHeight - viewport.height);
+    const hiddenWidth = Math.max(0, window.innerWidth - viewport.width);
+    const focused = document.activeElement?.matches("input, textarea, [contenteditable=true]");
+    keyboard = touch.matches && Math.abs(viewport.scale - 1) < 0.02 && hiddenHeight > 100 && (keyboard || !!focused);
+    root.toggleAttribute("data-modal-keyboard", keyboard);
+    // On Safari the offset can outlive the keyboard animation. Limit it to
+    // the space currently available for the visual viewport to pan.
+    const top = Math.min(Math.max(0, viewport.offsetTop), hiddenHeight);
+    const left = Math.min(Math.max(0, viewport.offsetLeft), hiddenWidth);
+    const values = [top, left, viewport.width, viewport.height];
     values.forEach((value, i) => style.setProperty(variables[i], `${value}px`));
     if (reveal) {
       reveal = false;
@@ -78,24 +206,30 @@ function trackModalViewport(): (() => void) | undefined {
 
   update();
   viewport.addEventListener("resize", scheduleWithFocus);
-  viewport.addEventListener("scroll", schedule);
+  viewport.addEventListener("scroll", scheduleWithFocus);
   window.addEventListener("resize", scheduleWithFocus);
   document.addEventListener("focusin", scheduleWithFocus);
   return () => {
     cancelAnimationFrame(frame);
     viewport.removeEventListener("resize", scheduleWithFocus);
-    viewport.removeEventListener("scroll", schedule);
+    viewport.removeEventListener("scroll", scheduleWithFocus);
     window.removeEventListener("resize", scheduleWithFocus);
     document.removeEventListener("focusin", scheduleWithFocus);
     variables.forEach((variable) => style.removeProperty(variable));
+    root.removeAttribute("data-modal-keyboard");
   };
 }
 
 // Dismissing a form with edits asks first (DESIGN.md, Dialog → Dismiss).
-export function useConfirmClose(values: unknown[]): () => boolean {
+export function useConfirmClose(values: unknown[], initialValues?: unknown[]): () => boolean | Promise<boolean> {
   const snapshot = JSON.stringify(values);
   const initial = useRef(snapshot);
-  return useCallback(() => snapshot === initial.current || window.confirm(tr().common.discardConfirm), [snapshot]);
+  const baseline = initialValues ? JSON.stringify(initialValues) : initial.current;
+  return useCallback(() => {
+    if (snapshot === baseline) return true;
+    const { discardConfirm, discardChanges } = tr().common;
+    return confirmAction(discardConfirm, discardChanges);
+  }, [snapshot, baseline]);
 }
 
 export function useModal(
@@ -104,12 +238,13 @@ export function useModal(
   dialogRef: RefObject<HTMLElement | null>,
   { initialFocus = dialogRef, confirmDismiss }: {
     initialFocus?: RefObject<HTMLElement | null>;
-    confirmDismiss?: () => boolean;
+    confirmDismiss?: () => boolean | Promise<boolean>;
   } = {},
 ) {
   const closeRef = useRef(onClose);
   const confirmRef = useRef(confirmDismiss);
   const cancelExit = useRef<(() => void) | null>(null);
+  const checking = useRef(false);
   // Opened over another modal: the page is already dimmed underneath.
   const [stacked] = useState(() => stack.length > 0);
   useLayoutEffect(() => {
@@ -119,9 +254,20 @@ export function useModal(
 
   const animateClose = useCallback((finish: () => void) => {
     if (cancelExit.current) return;
-    const overlay = dialogRef.current?.parentElement;
-    if (!overlay?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      finish();
+    const dialog = dialogRef.current;
+    function completeClose() {
+      if (stack.length === 1 && stack[0].dialog === dialog) afterModalHistory(finish);
+      else finish();
+    }
+    const field = document.activeElement;
+    if (dialog && field instanceof HTMLElement && dialog.contains(field) && field.matches(editableField)) {
+      if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+      field.blur();
+      dialog.focus({ preventScroll: true });
+    }
+    const overlay = dialog?.parentElement;
+    if (!overlay) {
+      completeClose();
       return;
     }
 
@@ -134,29 +280,50 @@ export function useModal(
     for (const type of ["click", "keydown", "submit"]) {
       overlay.addEventListener(type, block, { capture: true, signal: controls.signal });
     }
-    const animation = overlay.animate({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
-    animation.onfinish = finish;
+    const animation = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? undefined
+      : overlay.animate?.({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
     cancelExit.current = () => {
       controls.abort();
-      animation.onfinish = null;
-      animation.cancel();
+      if (animation) {
+        animation.onfinish = null;
+        animation.cancel();
+      }
     };
+    if (animation) animation.onfinish = completeClose;
+    else completeClose();
   }, [dialogRef]);
 
   const close = useCallback(() => animateClose(() => closeRef.current()), [animateClose]);
-  const dismiss = useCallback(() => {
-    if (!cancelExit.current && (confirmRef.current?.() ?? true)) close();
-  }, [close]);
+  const dismiss = useCallback(async () => {
+    const dialog = dialogRef.current;
+    if (!dialog || stack.at(-1)?.dialog !== dialog || cancelExit.current || checking.current) return;
+    checking.current = true;
+    try {
+      if ((await (confirmRef.current?.() ?? true)) && dialog.isConnected) close();
+    } finally {
+      checking.current = false;
+    }
+  }, [close, dialogRef]);
 
   useLayoutEffect(() => {
     if (!open) return;
-    const id = Symbol();
-    stack.push(id);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     const returnTo = document.activeElement as HTMLElement | null;
-    const unlock = lockPageScroll();
-    initialFocus.current?.focus({ preventScroll: true });
+    const modal = { dialog, dismiss };
+    stack.push(modal);
+    protectModalHistory();
+    stopWatchingBack ??= watchModalBack();
+    releasePage ??= lockPageScroll();
+    isolateTopModal();
+    const preferred = initialFocus.current;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const initial = touch && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
+    if (initial === dialog && !dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+    initial.focus({ preventScroll: true });
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape" && stack[stack.length - 1] === id) {
+      if (e.key === "Escape" && stack.at(-1) === modal) {
         e.preventDefault();
         dismiss();
       }
@@ -166,12 +333,29 @@ export function useModal(
       cancelExit.current?.();
       cancelExit.current = null;
       document.removeEventListener("keydown", onKey);
-      stack.splice(stack.indexOf(id), 1);
-      unlock();
+      const wasTop = stack.at(-1) === modal;
+      stack.splice(stack.indexOf(modal), 1);
+      isolateTopModal();
+      if (!stack.length) {
+        releasePage?.();
+        releasePage = undefined;
+        // A replacement modal can mount in the same commit, including in Strict Mode.
+        queueMicrotask(() => {
+          if (stack.length) return;
+          afterModalHistory(() => {
+            if (stack.length) {
+              protectModalHistory();
+              return;
+            }
+            stopWatchingBack?.();
+            stopWatchingBack = undefined;
+          });
+        });
+      }
       // Back to whatever opened it, e.g. "Повторить замену" in the sheet.
-      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+      if (wasTop && returnTo?.isConnected && !returnTo.closest("[inert]")) returnTo.focus({ preventScroll: true });
     };
-  }, [open, dismiss, initialFocus]);
+  }, [open, dialogRef, dismiss, initialFocus]);
 
   const overlayClick = useCallback(
     (e: React.MouseEvent) => {

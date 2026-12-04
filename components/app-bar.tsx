@@ -32,7 +32,7 @@ export default function AppBar({ home, onHelp, bare }: Props) {
         <span className={styles.brandName}>carvisio</span>
         {/* Next to the brand, where the eye starts: the way back to the garage. */}
         {home ? (
-          <Link href="/" className={styles.toolBtn} aria-label={t.garage.toGarage} title={t.garage.toGarage}>
+          <Link href="/" direction="back" className={styles.toolBtn} aria-label={t.garage.toGarage} title={t.garage.toGarage}>
             <GarageIcon />
           </Link>
         ) : (

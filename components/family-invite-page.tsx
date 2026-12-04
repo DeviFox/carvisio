@@ -36,7 +36,12 @@ export default function FamilyInvitePage() {
   if (token && status === "user" && userId) return <Invitation key={userId + token} token={token} close={close} />;
   return (
     <FamilyDialog title={token ? text.signIn : text.invite} onClose={close}>
-      {token ? <Link className={garage.primaryBtn} href="/login/">{text.signInAction}</Link> : <p>{text.invalid}</p>}
+      {token ? (
+        <Link className={garage.primaryBtn} href="/login/" onNavigate={(event) => {
+          event.preventDefault();
+          router.push("/login/");
+        }}>{text.signInAction}</Link>
+      ) : <p>{text.invalid}</p>}
     </FamilyDialog>
   );
 }
@@ -76,7 +81,7 @@ function Invitation({ token, close }: { token: string; close: () => void }) {
 
   if (!preview && !error) return <GarageLoader />;
   return (
-    <FamilyDialog title={text.invite} onClose={() => { if (!busy) close(); }}>
+    <FamilyDialog title={text.invite} onClose={close} busy={busy}>
       {preview && (
         <>
           <div className={styles.miniCard}><FamilyCarSummary vehicle={preview.vehicle} /></div>

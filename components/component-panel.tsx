@@ -6,6 +6,7 @@ import s from "./component-panel.module.css";
 import StatusPill from "./status-pill";
 import { CloseIcon, PencilIcon, PlusIcon } from "./icons";
 import ContextTip from "./context-tip";
+import HistoryRow from "./history-row";
 import { DaysInput } from "./add-event-parts";
 import { ComponentPositionField, PositionBadge } from "./position-picker";
 import { useModal } from "@/lib/use-modal";
@@ -224,21 +225,21 @@ export default function ComponentPanel({
             <ol className={s.history}>
               {history.map((e) => (
                 <li key={e.id} className={s.eventItem}>
-                  <button type="button" className={s.event} onClick={() => onOpenEvent(e)}>
-                  <div className={s.eventHead}>
-                    <span className={s.eventType}>{eventTypeLabel(e.type)}</span>
-                    <span className={`${s.eventDate} numeric`}>{formatDate(e.date)}</span>
-                  </div>
-                  <div className={`${s.eventMeta} numeric`}>
-                    {[
-                      e.mileageKm !== undefined ? formatKm(e.mileageKm) : null,
-                      e.costMinorUnits !== undefined ? formatMoney(e.costMinorUnits, e.currency) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                  {e.notes ? <p className={s.note}>{e.notes}</p> : null}
-                  </button>
+                  <HistoryRow className={s.event} onOpen={() => onOpenEvent(e)}>
+                    <div className={s.eventHead}>
+                      <span className={s.eventType}>{eventTypeLabel(e.type)}</span>
+                      <span className={`${s.eventDate} numeric`}>{formatDate(e.date)}</span>
+                    </div>
+                    <div className={`${s.eventMeta} numeric`}>
+                      {[
+                        e.mileageKm !== undefined ? formatKm(e.mileageKm) : null,
+                        e.costMinorUnits !== undefined ? formatMoney(e.costMinorUnits, e.currency) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                    {e.notes ? <p className={s.note}>{e.notes}</p> : null}
+                  </HistoryRow>
                 </li>
               ))}
             </ol>

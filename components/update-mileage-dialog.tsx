@@ -4,7 +4,7 @@ import { FormEvent, useId, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { ArrowRightIcon, CloseIcon } from "./icons";
 import ContextTip from "./context-tip";
-import { useModal } from "@/lib/use-modal";
+import { useConfirmClose, useModal } from "@/lib/use-modal";
 import { useCarGarage } from "@/lib/store";
 import { formatKm } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
@@ -21,12 +21,15 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
-  const { overlayClick, trapTab, close } = useModal(true, onClose, dialogRef, { initialFocus: firstFieldRef });
-
   const updateMileage = useCarGarage((s) => s.updateMileage);
 
   const [mileage, setMileage] = useState(intText(vehicle.currentMileageKm));
   const [error, setError] = useState<string | null>(null);
+  const confirmDismiss = useConfirmClose([mileage.trim()]);
+  const { overlayClick, trapTab, close, dismiss } = useModal(true, onClose, dialogRef, {
+    initialFocus: firstFieldRef,
+    confirmDismiss,
+  });
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -45,7 +48,7 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
     <div className={s.overlay} onClick={overlayClick} role="presentation">
       <div
         ref={dialogRef}
-        className={`${s.dialog} ${s.narrow}`}
+        className={`${s.dialog} ${s.narrow} ${s.mileageDialog}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -60,7 +63,7 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
                 : t.records.mileageNotSetYet}
             </p>
           </div>
-          <button type="button" className={s.close} onClick={close} aria-label={t.common.close}>
+          <button type="button" className={s.close} onClick={dismiss} aria-label={t.common.close}>
             <CloseIcon />
           </button>
         </div>
@@ -76,6 +79,7 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
                 ref={firstFieldRef}
                 type="text"
                 inputMode="numeric"
+                enterKeyHint="done"
                 className={`${s.input} ${error ? s.invalid : ""}`}
                 value={mileage}
                 onChange={groupedChange(groupInt, setMileage)}
@@ -97,10 +101,10 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
           <ContextTip topic="mileage" />
 
           <div className={s.footer} data-modal-footer>
-            <button type="button" className={s.ghostBtn} onClick={close}>
+            <button type="button" className={s.ghostBtn} onClick={dismiss}>
               {t.common.cancel}
             </button>
-            <button type="submit" className={s.primary}>
+            <button type="submit" className={s.primary} data-press-feedback>
               {t.common.save}
               <ArrowRightIcon />
             </button>

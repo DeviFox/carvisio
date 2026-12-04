@@ -16,7 +16,7 @@
   background: var(--card-raised);
   box-shadow: var(--shadow-lg);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   padding: 24px 28px;
   display: flex;
   flex-direction: column;
@@ -155,6 +155,7 @@
   flex-direction: column;
   gap: 4px;
   text-align: left;
+  cursor: pointer;
   border-radius: var(--r-sm);
   transition: background-color 120ms ease;
 }
@@ -187,20 +188,20 @@
 .footerActions > button:not(:last-child) { padding-inline: 12px; }
 .confirm { flex: 1; }
 
-@media (max-width: 560px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 520px) {
   .panel {
     --modal-enter-x: 0px;
     --modal-enter-y: 10px;
     top: auto;
     left: 0;
     width: 100%;
-    max-height: min(100%, 90vh);
-    max-height: min(100%, 90dvh);
+    max-height: var(--modal-max-height, min(100%, 90dvh));
     border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding: 20px 20px;
+    padding-block: 16px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
   /* Clear of the home indicator on phones that have one. */
-  .footer { bottom: -20px; margin-bottom: -20px; padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); }
+  .footer { bottom: -16px; margin-bottom: -16px; padding-bottom: max(16px, calc(var(--modal-safe-bottom) + 8px)); }
   .footerActions { flex: 1; }
-  .footerActions > button { flex: 1; justify-content: center; padding-inline: 10px; }
+  .footerActions > button { flex: 1; justify-content: center; min-height: 44px; padding-inline: 10px; }
 }

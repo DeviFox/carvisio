@@ -43,8 +43,6 @@ const BACKUPS_KEPT = 3;
 const IMPORT_TIMEOUT_MS = 60_000;
 const FLUSH_DELAY_MS = 500;
 const MAX_RETRY_MS = 60_000;
-// Coming back to the tab refreshes from the server, at most this often.
-const PULL_EVERY_MS = 15_000;
 
 type Rec = { id: ID };
 
@@ -160,7 +158,8 @@ function toChanges(entries: Entry[]): GarageChanges {
 // ---- store access ---------------------------------------------------------
 
 // The account whose garage the store holds and whose changes are being sent.
-let session: { userId: ID } | null = null;
+type SyncSession = { userId: ID };
+let session: SyncSession | null = null;
 // Set while this module writes to the store, so its own writes aren't
 // mistaken for the owner's edits.
 let applyingRemote = false;
@@ -262,7 +261,7 @@ let flushAgain = false;
 let retryMs = 0;
 // Counts batches the server accepted; a refresh that overlaps one is stale.
 let accepted = 0;
-let lastPull = 0;
+let pulling: { account: SyncSession; request: Promise<void> } | null = null;
 
 function scheduleFlush(ms: number) {
   clearTimeout(flushTimer);
@@ -342,25 +341,36 @@ function onSendError(err: unknown) {
   scheduleFlush(retryMs);
 }
 
-async function pull(): Promise<void> {
-  if (!session) return;
-  const { userId } = session;
-  const seen = accepted;
-  lastPull = Date.now();
-  let data: GarageSnapshot;
-  try {
-    data = await api.garage();
-  } catch (err) {
-    if (session?.userId !== userId) return;
-    if (err instanceof ApiError && err.status === 401) useAuth.getState().sessionLost();
-    else useSync.setState({ offline: true });
+function pull(): Promise<void> {
+  const account = session;
+  if (!account || !navigator.onLine) return Promise.resolve();
+  if (pulling?.account === account) return pulling.request;
+  const request = readGarage(account).finally(() => {
+    if (pulling?.request === request) pulling = null;
+  });
+  pulling = { account, request };
+  return request;
+}
+
+async function readGarage(account: SyncSession): Promise<void> {
+  while (session === account && navigator.onLine) {
+    const seen = accepted;
+    let data: GarageSnapshot;
+    try {
+      data = await api.garage();
+    } catch (err) {
+      if (session !== account) return;
+      if (err instanceof ApiError && err.status === 401) useAuth.getState().sessionLost();
+      else useSync.setState({ offline: true });
+      return;
+    }
+    if (session !== account) return;
+    // A batch landed while this was being read: the copy may predate it.
+    if (accepted !== seen) continue;
+    applyRemote(withOutbox(data), account.userId);
+    if (sendable().length === 0) useSync.setState({ offline: !navigator.onLine });
     return;
   }
-  if (session?.userId !== userId) return;
-  // A batch landed while this was being read: the copy may predate it.
-  if (accepted !== seen) return pull();
-  applyRemote(withOutbox(data), userId);
-  if (sendable().length === 0) useSync.setState({ offline: !navigator.onLine });
 }
 
 // Before sign-out: the outbox belongs to the account and is not sent
@@ -565,6 +575,34 @@ function withUuids(g: GarageSnapshot): (GarageSnapshot & { lastViewedVehicleId: 
 
 // ---- start ----------------------------------------------------------------
 
+// Returning from the background can fire both visibilitychange and pageshow.
+export function subscribeToGarageRefresh(refresh: (reconnected: boolean) => void): () => void {
+  let lastRefresh = -Infinity;
+  const visible = () => {
+    if (document.visibilityState !== "visible") {
+      lastRefresh = -Infinity;
+      return;
+    }
+    const now = performance.now();
+    if (now - lastRefresh < 500) return;
+    lastRefresh = now;
+    refresh(false);
+  };
+  const restored = (event: PageTransitionEvent) => { if (event.persisted) visible(); };
+  const online = () => {
+    lastRefresh = performance.now();
+    refresh(true);
+  };
+  document.addEventListener("visibilitychange", visible);
+  window.addEventListener("pageshow", restored);
+  window.addEventListener("online", online);
+  return () => {
+    document.removeEventListener("visibilitychange", visible);
+    window.removeEventListener("pageshow", restored);
+    window.removeEventListener("online", online);
+  };
+}
+
 // Wires everything up; returns the cleanup. Mounted once, by <GarageSync />.
 export function startSync(): () => void {
   const onAuth = () => {
@@ -576,17 +614,6 @@ export function startSync(): () => void {
       enterGuest();
     }
   };
-  const onVisible = () => {
-    if (document.visibilityState !== "visible" || !session) return;
-    void flush();
-    if (Date.now() - lastPull > PULL_EVERY_MS) void pull();
-  };
-  const onOnline = () => {
-    retryMs = 0;
-    useAuth.getState().load();
-    if (session) void flush().then(pull);
-    else onAuth();
-  };
   const onOffline = () => useSync.setState({ offline: true });
 
   loadOutbox();
@@ -595,8 +622,17 @@ export function startSync(): () => void {
   const unsubAuth = useAuth.subscribe((s, prev) => {
     if (s.status !== prev.status || s.user?.id !== prev.user?.id) onAuth();
   });
-  document.addEventListener("visibilitychange", onVisible);
-  window.addEventListener("online", onOnline);
+  const unsubscribeRefresh = subscribeToGarageRefresh((reconnected) => {
+    if (!navigator.onLine) return;
+    if (reconnected) retryMs = 0;
+    const account = session;
+    if (!account) {
+      useAuth.getState().load();
+      if (!pendingOffer) onAuth();
+      return;
+    }
+    void flush().then(() => { if (session === account) return pull(); });
+  });
   window.addEventListener("offline", onOffline);
   onAuth();
   useAuth.getState().load();
@@ -604,8 +640,7 @@ export function startSync(): () => void {
   return () => {
     unsubStore();
     unsubAuth();
-    document.removeEventListener("visibilitychange", onVisible);
-    window.removeEventListener("online", onOnline);
+    unsubscribeRefresh();
     window.removeEventListener("offline", onOffline);
     clearTimeout(flushTimer);
   };
