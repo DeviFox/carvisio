@@ -183,9 +183,11 @@ function trackModalViewport(): (() => void) | undefined {
     const focused = document.activeElement?.matches("input, textarea, [contenteditable=true]");
     keyboard = touch.matches && Math.abs(viewport.scale - 1) < 0.02 && hiddenHeight > 100 && (keyboard || !!focused);
     root.toggleAttribute("data-modal-keyboard", keyboard);
-    // On Safari the offset can outlive the keyboard animation. Limit it to
-    // the space currently available for the visual viewport to pan.
-    const top = Math.min(Math.max(0, viewport.offsetTop), hiddenHeight);
+    // WebKit can pan the visual viewport during text focus while offsetTop
+    // still reports the old value. Resolve pageTop against the document scroll.
+    const top = keyboard
+      ? Math.max(0, viewport.pageTop - (document.scrollingElement?.scrollTop ?? window.scrollY))
+      : Math.min(Math.max(0, viewport.offsetTop), hiddenHeight);
     const left = Math.min(Math.max(0, viewport.offsetLeft), hiddenWidth);
     const values = [top, left, viewport.width, viewport.height];
     values.forEach((value, i) => style.setProperty(variables[i], `${value}px`));
@@ -208,12 +210,14 @@ function trackModalViewport(): (() => void) | undefined {
   viewport.addEventListener("resize", scheduleWithFocus);
   viewport.addEventListener("scroll", scheduleWithFocus);
   window.addEventListener("resize", scheduleWithFocus);
+  window.addEventListener("scroll", scheduleWithFocus, { passive: true });
   document.addEventListener("focusin", scheduleWithFocus);
   return () => {
     cancelAnimationFrame(frame);
     viewport.removeEventListener("resize", scheduleWithFocus);
     viewport.removeEventListener("scroll", scheduleWithFocus);
     window.removeEventListener("resize", scheduleWithFocus);
+    window.removeEventListener("scroll", scheduleWithFocus);
     document.removeEventListener("focusin", scheduleWithFocus);
     variables.forEach((variable) => style.removeProperty(variable));
     root.removeAttribute("data-modal-keyboard");

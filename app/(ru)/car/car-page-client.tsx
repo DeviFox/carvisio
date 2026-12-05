@@ -533,20 +533,32 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 						</div>
 					)}
 					<header className={styles.heroHead}>
-						<div>
-							<div className={styles.carTitle}>
-								<h1 className={styles.carName}>{vehicle.name}</h1>
+						<div className={styles.carHeading}>
+							<h1 className={styles.carName}>{vehicle.name}</h1>
+							<div className={styles.heroActions}>
+								{!accessId && !remote && !vehicle.isDemo && (
+									<FamilyShare vehicleId={vehicle.id} className={styles.titleTool}/>
+								)}
 								<CarTitleActions
-									key={desktopLayout || readOnly ? "direct" : "compact"}
-									compact={!desktopLayout}
+									key={readOnly ? "direct" : "menu"}
 									onEdit={readOnly || demoMode ? undefined : () => setEditOpen(true)}
 									onReport={reportOpen ? closeReport : openReport}
 									reportOpen={reportOpen}
 								/>
-								{!accessId && !remote && !vehicle.isDemo && (
-									<FamilyShare vehicleId={vehicle.id} className={styles.editBtn}/>
-								)}
 							</div>
+						</div>
+						{!readOnly && (
+							<button
+								type="button"
+								className={`${shellStyles.primaryBtn} ${styles.headCta} ${reportOpen ? styles.ctaHidden : ""}`}
+								data-press-feedback
+								onClick={() => setRecord({})}
+							>
+								<PlusIcon/>
+								{t.car.addRecord}
+							</button>
+						)}
+						<div className={styles.carDetails}>
 							<p className={styles.carMeta}>
 								{[
 									vehicle.year,
@@ -566,17 +578,6 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 								</p>
 							) : null}
 						</div>
-						{!readOnly && (
-							<button
-								type="button"
-								className={`${shellStyles.primaryBtn} ${styles.headCta} ${reportOpen ? styles.ctaHidden : ""}`}
-								data-press-feedback
-								onClick={() => setRecord({})}
-							>
-								<PlusIcon/>
-								{t.car.addRecord}
-							</button>
-						)}
 					</header>
 
 					{!desktopLayout && vehicleSetup}
@@ -791,8 +792,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	);
 }
 
-function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
-	compact: boolean;
+function CarTitleActions({onEdit, onReport, reportOpen}: {
 	onEdit?: () => void;
 	onReport: () => void;
 	reportOpen: boolean;
@@ -802,10 +802,9 @@ function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
 	const root = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
-	const showMenu = compact && !!onEdit;
 
 	useEffect(() => {
-		if (!showMenu || !open) return;
+		if (!open) return;
 
 		function dismissOutside(event: PointerEvent) {
 			if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
@@ -813,34 +812,22 @@ function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
 
 		document.addEventListener("pointerdown", dismissOutside);
 		return () => document.removeEventListener("pointerdown", dismissOutside);
-	}, [open, showMenu]);
+	}, [open]);
 
 	function runAction(action: () => void) {
-		if (showMenu) {
-			setOpen(false);
-			trigger.current?.focus({preventScroll: true});
-		}
+		setOpen(false);
+		trigger.current?.focus({preventScroll: true});
 		action();
 	}
 
-	const actionClass = showMenu ? styles.carMenuAction : styles.editBtn;
-	const actions = (
-		<>
-			{onEdit && (
-				<button type="button" className={actionClass} onClick={() => runAction(onEdit)}
-					aria-label={showMenu ? undefined : t.editCar} title={showMenu ? undefined : t.editCarShort}>
-					<PencilIcon/>
-					{showMenu && t.editCarShort}
-				</button>
-			)}
-			<button type="button" className={actionClass} onClick={() => runAction(onReport)}
-				aria-label={t.report} aria-pressed={reportOpen} title={showMenu ? undefined : t.report}>
+	if (!onEdit) {
+		return (
+			<button type="button" className={styles.titleTool} onClick={onReport}
+				aria-label={t.report} aria-pressed={reportOpen} title={t.report}>
 				<ExportIcon/>
-				{showMenu && t.report}
 			</button>
-		</>
-	);
-	if (!showMenu) return actions;
+		);
+	}
 
 	return (
 		<div
@@ -859,7 +846,7 @@ function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
 			<button
 				ref={trigger}
 				type="button"
-				className={`${styles.editBtn} ${styles.carMenuTrigger}`}
+				className={`${styles.titleTool} ${styles.carMenuTrigger}`}
 				aria-label={t.actions}
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
@@ -868,7 +855,18 @@ function CarTitleActions({compact, onEdit, onReport, reportOpen}: {
 			>
 				<MoreIcon/>
 			</button>
-			{open && <div id={menuId} className={styles.carMenu} role="group" aria-label={t.actions}>{actions}</div>}
+			{open && (
+				<div id={menuId} className={styles.carMenu} role="group" aria-label={t.actions}>
+					<button type="button" className={styles.carMenuAction} onClick={() => runAction(onEdit)}>
+						<PencilIcon/>
+						{t.editCar}
+					</button>
+					<button type="button" className={styles.carMenuAction} onClick={() => runAction(onReport)} aria-pressed={reportOpen}>
+						<ExportIcon/>
+						{t.report}
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }

@@ -283,9 +283,9 @@ export function ExportIcon(p: Props) {
 export function MoreIcon(p: Props) {
   return (
     <svg {...base} {...p} fill="currentColor" stroke="none">
-      <circle cx="5" cy="12" r="1.6" />
+      <circle cx="12" cy="5" r="1.6" />
       <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
+      <circle cx="12" cy="19" r="1.6" />
     </svg>
   );
 }
