@@ -164,6 +164,65 @@ function revealFocusedField() {
   else if (fieldBottom > bottom) scroller.scrollTop += fieldBottom - bottom;
 }
 
+function keepFieldFocusInsideDialog(dialog: HTMLElement) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+
+  const fields = "input:not([type=hidden]):not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])";
+  let pressed: { field: HTMLElement; x: number; y: number; time: number } | undefined;
+  let focusingFromTap = false;
+
+  function rememberTap(event: TouchEvent) {
+    const [point] = event.touches;
+    const field = event.target;
+    pressed = event.touches.length === 1 && field instanceof HTMLElement
+      && field.matches(fields) && field !== document.activeElement
+      ? { field, x: point.clientX, y: point.clientY, time: event.timeStamp }
+      : undefined;
+  }
+
+  function forgetTap() { pressed = undefined; }
+
+  function focusOnTap(event: TouchEvent) {
+    const tap = pressed;
+    const [point] = event.changedTouches;
+    pressed = undefined;
+    if (!tap || !point || !event.cancelable || event.timeStamp - tap.time >= 500
+      || Math.hypot(point.clientX - tap.x, point.clientY - tap.y) > 8) return;
+    // Let the browser open the keyboard from the tap, without its page-level
+    // scroll-to-input. The viewport listener reveals it in the form scroller.
+    event.preventDefault();
+    focusingFromTap = true;
+    tap.field.focus({ preventScroll: true });
+    focusingFromTap = false;
+  }
+
+  function preventPageScrollOnFocusChange(event: FocusEvent) {
+    if (focusingFromTap) return;
+    const next = event.relatedTarget;
+    if (next instanceof HTMLElement && dialog.contains(next) && next.matches(fields)) {
+      next.focus({ preventScroll: true });
+    } else if (!next && event.target instanceof HTMLElement && event.target.matches(fields)
+      && stack.at(-1)?.dialog === dialog && dialog.isConnected) {
+      dialog.focus({ preventScroll: true });
+    }
+  }
+
+  dialog.addEventListener("touchstart", rememberTap, { passive: true });
+  dialog.addEventListener("touchmove", forgetTap, { passive: true });
+  dialog.addEventListener("touchcancel", forgetTap);
+  dialog.addEventListener("touchend", focusOnTap, { passive: false });
+  dialog.addEventListener("blur", preventPageScrollOnFocusChange, true);
+  return () => {
+    dialog.removeEventListener("touchstart", rememberTap);
+    dialog.removeEventListener("touchmove", forgetTap);
+    dialog.removeEventListener("touchcancel", forgetTap);
+    dialog.removeEventListener("touchend", focusOnTap);
+    dialog.removeEventListener("blur", preventPageScrollOnFocusChange, true);
+  };
+}
+
 function trackModalViewport(): (() => void) | undefined {
   const viewport = window.visualViewport;
   if (!viewport) return;
@@ -240,9 +299,10 @@ export function useModal(
   open: boolean,
   onClose: () => void,
   dialogRef: RefObject<HTMLElement | null>,
-  { initialFocus = dialogRef, confirmDismiss }: {
+  { initialFocus = dialogRef, confirmDismiss, preventFieldScroll = false }: {
     initialFocus?: RefObject<HTMLElement | null>;
     confirmDismiss?: () => boolean | Promise<boolean>;
+    preventFieldScroll?: boolean;
   } = {},
 ) {
   const closeRef = useRef(onClose);
@@ -321,6 +381,7 @@ export function useModal(
     stopWatchingBack ??= watchModalBack();
     releasePage ??= lockPageScroll();
     isolateTopModal();
+    const stopFieldFocus = preventFieldScroll ? keepFieldFocusInsideDialog(dialog) : undefined;
     const preferred = initialFocus.current;
     const touch = window.matchMedia("(pointer: coarse)").matches;
     const initial = touch && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
@@ -334,6 +395,7 @@ export function useModal(
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      stopFieldFocus?.();
       cancelExit.current?.();
       cancelExit.current = null;
       document.removeEventListener("keydown", onKey);
@@ -359,7 +421,7 @@ export function useModal(
       // Back to whatever opened it, e.g. "Повторить замену" in the sheet.
       if (wasTop && returnTo?.isConnected && !returnTo.closest("[inert]")) returnTo.focus({ preventScroll: true });
     };
-  }, [open, dialogRef, dismiss, initialFocus]);
+  }, [open, dialogRef, dismiss, initialFocus, preventFieldScroll]);
 
   const overlayClick = useCallback(
     (e: React.MouseEvent) => {

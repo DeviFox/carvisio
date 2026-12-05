@@ -82,6 +82,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
   const { overlayClick, trapTab, dismiss, animateClose } = useModal(open, finishClose, dialogRef, {
     initialFocus: firstFieldRef,
     confirmDismiss,
+    preventFieldScroll: true,
   });
 
   // Sync fields from editVehicle whenever the dialog opens (or is handed
@@ -137,7 +138,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
         detailsRef.current.open = true;
       }
       const form = e.currentTarget;
-      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true }));
       return;
     }
 
@@ -204,185 +205,187 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
         </div>
 
         <form className={styles.form} onSubmit={onSubmit} noValidate>
-          <div className={styles.row}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="f-make">
-                {t.car.make}
-              </label>
-              <input
-                id="f-make"
-                ref={firstFieldRef}
-                className={`${styles.input} ${errors.make ? styles.invalid : ""}`}
-                value={make}
-                onChange={(e) => setMake(e.target.value)}
-                placeholder="Toyota"
-                autoComplete="off"
-                aria-invalid={!!errors.make}
-                aria-describedby={errors.make ? "e-make" : undefined}
-                required
-              />
-              {errors.make && (
-                <span className={styles.error} id="e-make">
-                  {errors.make}
-                </span>
-              )}
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor="f-model">
-                {t.car.model}
-              </label>
-              <input
-                id="f-model"
-                className={`${styles.input} ${errors.model ? styles.invalid : ""}`}
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder="Corolla"
-                autoComplete="off"
-                aria-invalid={!!errors.model}
-                aria-describedby={errors.model ? "e-model" : undefined}
-                required
-              />
-              {errors.model && (
-                <span className={styles.error} id="e-model">
-                  {errors.model}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="f-body">
-              {t.car.bodyType}
-            </label>
-            <select
-              id="f-body"
-              className={`${styles.select} ${errors.bodyType ? styles.invalid : ""}`}
-              value={bodyType}
-              onChange={(e) => setBodyType(e.target.value as BodyType)}
-              aria-invalid={!!errors.bodyType}
-              aria-describedby={errors.bodyType ? "e-body" : undefined}
-              required
-            >
-              <option value="" disabled>{t.common.notSet}</option>
-              {BODY_TYPES.map((type) => (
-                <option key={type} value={type}>{t.common.bodyType[type]}</option>
-              ))}
-            </select>
-            {errors.bodyType && (
-              <span className={styles.error} id="e-body">{errors.bodyType}</span>
-            )}
-          </div>
-
-          <details key={editVehicle?.id} ref={detailsRef} open={isEdit}>
-            <summary className={styles.detailsSummary}>
-              <ChevronDownIcon className={styles.detailsChevron} aria-hidden="true" />
-              <span>{t.car.additionalDetails}</span>
-              <small className={styles.detailsNote}>{t.car.additionalDetailsOptional}</small>
-            </summary>
-            <div className={styles.detailsFields}>
-              <div className={styles.row}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="f-year">
-                    {t.car.year}
-                  </label>
-                  <input
-                    id="f-year"
-                    type="text"
-                    inputMode="numeric"
-                    className={`${styles.input} ${errors.year ? styles.invalid : ""}`}
-                    value={year}
-                    onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="2009"
-                    autoComplete="off"
-                    aria-invalid={!!errors.year}
-                    aria-describedby={errors.year ? "e-year" : undefined}
-                  />
-                  {errors.year && (
-                    <span className={styles.error} id="e-year">
-                      {errors.year}
-                    </span>
-                  )}
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="f-fuel">
-                    {t.car.fuel}
-                  </label>
-                  <select
-                    id="f-fuel"
-                    className={styles.select}
-                    value={fuel}
-                    onChange={(e) => setFuel(e.target.value)}
-                  >
-                    <option value="">{t.common.notSet}</option>
-                    {(Object.entries(t.common.fuel) as Array<[string, string]>).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
+          <div className={styles.fields}>
+            <div className={styles.row}>
               <div className={styles.field}>
-                <label className={styles.label} htmlFor="f-engine">
-                  {t.car.engine}
+                <label className={styles.label} htmlFor="f-make">
+                  {t.car.make}
                 </label>
                 <input
-                  id="f-engine"
-                  className={styles.input}
-                  value={engine}
-                  onChange={(e) => setEngine(e.target.value)}
-                  placeholder={t.car.enginePlaceholder}
+                  id="f-make"
+                  ref={firstFieldRef}
+                  className={`${styles.input} ${errors.make ? styles.invalid : ""}`}
+                  value={make}
+                  onChange={(e) => setMake(e.target.value)}
+                  placeholder="Toyota"
                   autoComplete="off"
+                  aria-invalid={!!errors.make}
+                  aria-describedby={errors.make ? "e-make" : undefined}
+                  required
                 />
+                {errors.make && (
+                  <span className={styles.error} id="e-make">
+                    {errors.make}
+                  </span>
+                )}
               </div>
-
-              <div className={styles.row}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="f-mileage">
-                    {t.car.mileage}
-                  </label>
-                  <input
-                    id="f-mileage"
-                    type="text"
-                    inputMode="numeric"
-                    className={`${styles.input} ${errors.mileage ? styles.invalid : ""} numeric mono`}
-                    value={mileage}
-                    onChange={groupedChange(groupInt, setMileage)}
-                    placeholder="178 430"
-                    autoComplete="off"
-                    aria-invalid={!!errors.mileage}
-                    aria-describedby={errors.mileage ? "e-mileage" : "h-mileage"}
-                  />
-                  {errors.mileage ? (
-                    <span className={styles.error} id="e-mileage">
-                      {errors.mileage}
-                    </span>
-                  ) : (
-                    <span className={styles.hint} id="h-mileage">
-                      {t.car.mileageHint}
-                    </span>
-                  )}
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="f-vin">
-                    {t.car.vinOrBodyNumber}
-                  </label>
-                  <input
-                    id="f-vin"
-                    className={`${styles.input} mono`}
-                    value={vin}
-                    onChange={(e) => setVin(e.target.value)}
-                    placeholder="JTDBT923X71234567"
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                  />
-                </div>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="f-model">
+                  {t.car.model}
+                </label>
+                <input
+                  id="f-model"
+                  className={`${styles.input} ${errors.model ? styles.invalid : ""}`}
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  placeholder="Corolla"
+                  autoComplete="off"
+                  aria-invalid={!!errors.model}
+                  aria-describedby={errors.model ? "e-model" : undefined}
+                  required
+                />
+                {errors.model && (
+                  <span className={styles.error} id="e-model">
+                    {errors.model}
+                  </span>
+                )}
               </div>
             </div>
-          </details>
 
-          {footerAction}
-          {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={() => animateClose(onDelete)} /> : null}
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="f-body">
+                {t.car.bodyType}
+              </label>
+              <select
+                id="f-body"
+                className={`${styles.select} ${errors.bodyType ? styles.invalid : ""}`}
+                value={bodyType}
+                onChange={(e) => setBodyType(e.target.value as BodyType)}
+                aria-invalid={!!errors.bodyType}
+                aria-describedby={errors.bodyType ? "e-body" : undefined}
+                required
+              >
+                <option value="" disabled>{t.common.notSet}</option>
+                {BODY_TYPES.map((type) => (
+                  <option key={type} value={type}>{t.common.bodyType[type]}</option>
+                ))}
+              </select>
+              {errors.bodyType && (
+                <span className={styles.error} id="e-body">{errors.bodyType}</span>
+              )}
+            </div>
+
+            <details key={editVehicle?.id} ref={detailsRef} open={isEdit}>
+              <summary className={styles.detailsSummary}>
+                <ChevronDownIcon className={styles.detailsChevron} aria-hidden="true" />
+                <span>{t.car.additionalDetails}</span>
+                <small className={styles.detailsNote}>{t.car.additionalDetailsOptional}</small>
+              </summary>
+              <div className={styles.detailsFields}>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="f-year">
+                      {t.car.year}
+                    </label>
+                    <input
+                      id="f-year"
+                      type="text"
+                      inputMode="numeric"
+                      className={`${styles.input} ${errors.year ? styles.invalid : ""}`}
+                      value={year}
+                      onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      placeholder="2009"
+                      autoComplete="off"
+                      aria-invalid={!!errors.year}
+                      aria-describedby={errors.year ? "e-year" : undefined}
+                    />
+                    {errors.year && (
+                      <span className={styles.error} id="e-year">
+                        {errors.year}
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="f-fuel">
+                      {t.car.fuel}
+                    </label>
+                    <select
+                      id="f-fuel"
+                      className={styles.select}
+                      value={fuel}
+                      onChange={(e) => setFuel(e.target.value)}
+                    >
+                      <option value="">{t.common.notSet}</option>
+                      {(Object.entries(t.common.fuel) as Array<[string, string]>).map(([k, v]) => (
+                        <option key={k} value={k}>{v}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="f-engine">
+                    {t.car.engine}
+                  </label>
+                  <input
+                    id="f-engine"
+                    className={styles.input}
+                    value={engine}
+                    onChange={(e) => setEngine(e.target.value)}
+                    placeholder={t.car.enginePlaceholder}
+                    autoComplete="off"
+                  />
+                </div>
+
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="f-mileage">
+                      {t.car.mileage}
+                    </label>
+                    <input
+                      id="f-mileage"
+                      type="text"
+                      inputMode="numeric"
+                      className={`${styles.input} ${errors.mileage ? styles.invalid : ""} numeric mono`}
+                      value={mileage}
+                      onChange={groupedChange(groupInt, setMileage)}
+                      placeholder="178 430"
+                      autoComplete="off"
+                      aria-invalid={!!errors.mileage}
+                      aria-describedby={errors.mileage ? "e-mileage" : "h-mileage"}
+                    />
+                    {errors.mileage ? (
+                      <span className={styles.error} id="e-mileage">
+                        {errors.mileage}
+                      </span>
+                    ) : (
+                      <span className={styles.hint} id="h-mileage">
+                        {t.car.mileageHint}
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="f-vin">
+                      {t.car.vinOrBodyNumber}
+                    </label>
+                    <input
+                      id="f-vin"
+                      className={`${styles.input} mono`}
+                      value={vin}
+                      onChange={(e) => setVin(e.target.value)}
+                      placeholder="JTDBT923X71234567"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            {footerAction}
+            {editVehicle && onDelete ? <DeleteCar vehicle={editVehicle} onDelete={() => animateClose(onDelete)} /> : null}
+          </div>
 
           <div className={styles.footer} data-modal-footer>
             <div className={styles.footerActions}>

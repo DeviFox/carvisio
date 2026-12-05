@@ -6,21 +6,22 @@
 }
 
 .dialog {
+  --sheet-bottom: 24px;
   width: 100%;
   max-width: 560px;
   background: var(--card-raised);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
-  padding: 28px 32px 24px;
+  padding: 28px 32px 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
   max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
+  overflow: clip;
 }
 
 .header {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -45,10 +46,20 @@
 .close:hover { background: color-mix(in srgb, var(--line) 55%, transparent); color: var(--ink); }
 
 .form,
+.fields,
 .detailsFields {
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+
+.form, .fields { min-height: 0; }
+.fields {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 8px;
+  margin-inline: -4px;
+  padding: 4px;
 }
 
 .detailsSummary {
@@ -150,15 +161,10 @@ details[open] > .detailsSummary .detailsChevron { transform: none; }
 .footer {
   display: grid;
   gap: 8px;
+  flex-shrink: 0;
   border-top: 1px solid var(--line);
   padding-top: 20px;
-  /* Pinned to the dialog's bottom while the fields scroll under it. */
-  position: sticky;
-  bottom: -24px;
-  margin-bottom: -24px;
-  padding-bottom: 24px;
-  background: var(--card-raised);
-  z-index: 1;
+  padding-bottom: var(--sheet-bottom);
 }
 
 .footerActions {
@@ -208,21 +214,16 @@ details[open] > .detailsSummary .detailsChevron { transform: none; }
     --sheet-bottom: max(12px, calc(var(--modal-safe-bottom) + 8px));
     max-width: 100%;
     border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding-block: 14px var(--sheet-bottom);
+    padding-block-start: 14px;
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
     gap: 16px;
     max-height: var(--modal-max-height, min(100%, 90dvh));
   }
   .row { grid-template-columns: 1fr; gap: 14px; }
-  .form, .detailsFields { gap: 14px; }
+  .form, .fields, .detailsFields { gap: 14px; }
   .title { font-size: var(--fs-md); }
   .close { width: 44px; height: 44px; margin: -4px -6px -4px 0; }
-  .footer {
-    padding-top: 10px;
-    bottom: calc(-1 * var(--sheet-bottom));
-    margin-bottom: calc(-1 * var(--sheet-bottom));
-    padding-bottom: var(--sheet-bottom);
-  }
+  .footer { padding-top: 10px; }
   .primary { justify-content: center; padding-inline: 14px; }
   .primary, .ghostBtn { min-height: 44px; }
 }
