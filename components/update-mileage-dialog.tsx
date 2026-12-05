@@ -1,10 +1,11 @@
 "use client";
 
 import { FormEvent, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import s from "./dialog.module.css";
 import { ArrowRightIcon, CloseIcon } from "./icons";
 import ContextTip from "./context-tip";
-import { useConfirmClose, useModal } from "@/lib/use-modal";
+import { useConfirmClose, useIOSFormPage, useModal } from "@/lib/use-modal";
 import { useCarGarage } from "@/lib/store";
 import { formatKm } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
@@ -26,9 +27,11 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
   const [mileage, setMileage] = useState(intText(vehicle.currentMileageKm));
   const [error, setError] = useState<string | null>(null);
   const confirmDismiss = useConfirmClose([mileage.trim()]);
+  const formPage = useIOSFormPage();
   const { overlayClick, trapTab, close, dismiss } = useModal(true, onClose, dialogRef, {
     initialFocus: firstFieldRef,
     confirmDismiss,
+    formPage,
   });
 
   function onSubmit(e: FormEvent) {
@@ -44,8 +47,14 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
     close();
   }
 
-  return (
-    <div className={s.overlay} onClick={overlayClick} role="presentation">
+  const overlay = (
+    <div
+      className={s.overlay}
+      data-modal-page-layer={formPage ? "" : undefined}
+      data-modal-form-page={formPage ? "" : undefined}
+      onClick={formPage ? undefined : overlayClick}
+      role="presentation"
+    >
       <div
         ref={dialogRef}
         className={`${s.dialog} ${s.narrow} ${s.mileageDialog}`}
@@ -113,4 +122,5 @@ export default function UpdateMileageDialog({ onClose, vehicle }: Props) {
       </div>
     </div>
   );
+  return formPage ? createPortal(overlay, document.body) : overlay;
 }

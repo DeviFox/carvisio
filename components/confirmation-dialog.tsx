@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { getConfirmation, settleConfirmation, subscribeToConfirmation } from "@/lib/confirmation";
 import { useT } from "@/lib/i18n/react";
 import { useModal } from "@/lib/use-modal";
@@ -23,8 +24,14 @@ function ConfirmationDialog({ request }: { request: NonNullable<ReturnType<typeo
     { initialFocus: cancelRef },
   );
 
-  return (
-    <div className={`${s.overlay} ${s.confirmationOverlay}`} onClick={overlayClick} role="presentation">
+  const formPageOpen = document.documentElement.hasAttribute("data-modal-page");
+  const overlay = (
+    <div
+      className={`${s.overlay} ${s.confirmationOverlay}`}
+      data-modal-page-layer={formPageOpen ? "" : undefined}
+      onClick={overlayClick}
+      role="presentation"
+    >
       <div
         ref={dialogRef}
         className={`${s.dialog} ${s.narrow}`}
@@ -45,4 +52,5 @@ function ConfirmationDialog({ request }: { request: NonNullable<ReturnType<typeo
       </div>
     </div>
   );
+  return formPageOpen ? createPortal(overlay, document.body) : overlay;
 }

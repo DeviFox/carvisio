@@ -7,11 +7,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import styles from "./add-car-dialog.module.css";
 import DeleteCar from "./delete-car";
 import { ArrowRightIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useCarGarage } from "@/lib/store";
-import { useConfirmClose, useModal } from "@/lib/use-modal";
+import { useConfirmClose, useIOSFormPage, useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import { BODY_TYPES, SEED_SYSTEMS, BodyType, Vehicle } from "@/lib/types";
 import { useT } from "@/lib/i18n/react";
@@ -79,9 +80,11 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
   }, [onClose, reset]);
 
   const confirmDismiss = useConfirmClose([{ make, model, year, fuel, engine, vin, mileage, bodyType }], [initial]);
+  const formPage = useIOSFormPage();
   const { overlayClick, trapTab, dismiss, animateClose } = useModal(open, finishClose, dialogRef, {
     initialFocus: firstFieldRef,
     confirmDismiss,
+    formPage,
   });
 
   // Sync fields from editVehicle whenever the dialog opens (or is handed
@@ -137,7 +140,7 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
         detailsRef.current.open = true;
       }
       const form = e.currentTarget;
-      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: !formPage }));
       return;
     }
 
@@ -175,10 +178,12 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
     });
   }
 
-  return (
+  const overlay = (
     <div
       className={styles.overlay}
-      onClick={overlayClick}
+      data-modal-page-layer={formPage ? "" : undefined}
+      data-modal-form-page={formPage ? "" : undefined}
+      onClick={formPage ? undefined : overlayClick}
       role="presentation"
     >
       <div
@@ -405,4 +410,5 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
       </div>
     </div>
   );
+  return formPage ? createPortal(overlay, document.body) : overlay;
 }

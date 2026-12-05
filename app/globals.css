@@ -216,17 +216,22 @@ html, body { overflow-x: clip; }
 /* Keep the scrollbar's space when a modal locks scrolling, so the page doesn't jump sideways. */
 html { scrollbar-gutter: stable; }
 
-html[data-modal-open], html[data-modal-open] body {
+html[data-modal-open]:not([data-modal-page]),
+html[data-modal-open]:not([data-modal-page]) body {
   overflow: hidden;
   overscroll-behavior-y: none;
 }
 
 @media (any-pointer: coarse) {
-  html[data-modal-open] body {
+  html[data-modal-open]:not([data-modal-page]) body {
     position: fixed;
     inset: var(--modal-page-top, 0px) 0 auto var(--modal-page-left, 0px);
   }
 }
+
+/* Keep the underlying screen mounted, outside the document's scroll area. */
+html[data-modal-page] body { background: var(--card-raised); }
+html[data-modal-page] body > :not([data-modal-page-layer]) { display: none; }
 
 /* ───────── Anatomy / iso-kit primitives (scoped to .iso wrapper) ─────────
    "light" here is the paint of the car, not the page theme: the drawn cars and

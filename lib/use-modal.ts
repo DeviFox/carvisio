@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardEvent, RefObject, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { KeyboardEvent, RefObject, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "./i18n";
 import { confirmAction } from "./confirmation";
 
@@ -84,19 +84,33 @@ function isolateTopModal() {
   }
 }
 
-function lockPageScroll() {
+function blurActiveField(dialog: HTMLElement) {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLElement) || !dialog.contains(field) || !field.matches(editableField)) return;
+  if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+  field.blur();
+  dialog.focus({ preventScroll: true });
+}
+
+function prepareModalPage(formPage: boolean) {
   const root = document.documentElement;
   const x = window.scrollX;
   const y = window.scrollY;
-  root.style.setProperty("--modal-page-top", `${-y}px`);
-  root.style.setProperty("--modal-page-left", `${-x}px`);
+  if (formPage) {
+    root.setAttribute("data-modal-page", "");
+    window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+  } else {
+    root.style.setProperty("--modal-page-top", `${-y}px`);
+    root.style.setProperty("--modal-page-left", `${-x}px`);
+  }
   root.setAttribute("data-modal-open", "");
-  const stopTracking = trackModalViewport();
-  const stopTouchLock = lockTouchScroll();
+  const stopTracking = formPage ? undefined : trackModalViewport();
+  const stopTouchLock = formPage ? undefined : lockTouchScroll();
   return () => {
     stopTracking?.();
-    stopTouchLock();
+    stopTouchLock?.();
     root.removeAttribute("data-modal-open");
+    root.removeAttribute("data-modal-page");
     root.style.removeProperty("--modal-page-top");
     root.style.removeProperty("--modal-page-left");
     window.scrollTo({ left: x, top: y, behavior: "instant" });
@@ -169,6 +183,13 @@ function isIOS() {
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+// Keep text forms in the document scroller so iOS can reveal the active input
+// as its keyboard animates, including in browsers embedded in a WKWebView.
+const subscribeToPlatform = () => () => {};
+export function useIOSFormPage() {
+  return useSyncExternalStore(subscribeToPlatform, isIOS, () => false);
+}
+
 function keepFieldFocusInsideDialog(dialog: HTMLElement) {
   if (!isIOS()) return;
 
@@ -233,11 +254,6 @@ function trackModalViewport(): (() => void) | undefined {
   const root = document.documentElement;
   const style = root.style;
   const touch = window.matchMedia("(any-pointer: coarse)");
-  // Anchor positioning shipped with the modern iOS/WebKit viewport behavior.
-  // Older iOS and other browsers still need the measured viewport origin.
-  const nativeBottom = isIOS()
-    && CSS.supports("-webkit-touch-callout", "none")
-    && CSS.supports("anchor-name", "--modal");
   const variables = ["--modal-viewport-top", "--modal-viewport-left", "--modal-viewport-width", "--modal-viewport-height"];
   let frame = 0;
   let reveal = false;
@@ -251,7 +267,6 @@ function trackModalViewport(): (() => void) | undefined {
     const focused = document.activeElement?.matches("input, textarea, [contenteditable=true]");
     keyboard = touch.matches && unzoomed && hiddenHeight > 100 && (keyboard || !!focused);
     root.toggleAttribute("data-modal-keyboard", keyboard);
-    root.toggleAttribute("data-modal-native-bottom", nativeBottom && keyboard);
     // WebKit can pan the visual viewport during text focus while offsetTop
     // still reports the old value. Resolve pageTop against the document scroll.
     const top = keyboard
@@ -290,7 +305,6 @@ function trackModalViewport(): (() => void) | undefined {
     document.removeEventListener("focusin", scheduleWithFocus);
     variables.forEach((variable) => style.removeProperty(variable));
     root.removeAttribute("data-modal-keyboard");
-    root.removeAttribute("data-modal-native-bottom");
   };
 }
 
@@ -310,9 +324,10 @@ export function useModal(
   open: boolean,
   onClose: () => void,
   dialogRef: RefObject<HTMLElement | null>,
-  { initialFocus = dialogRef, confirmDismiss }: {
+  { initialFocus = dialogRef, confirmDismiss, formPage = false }: {
     initialFocus?: RefObject<HTMLElement | null>;
     confirmDismiss?: () => boolean | Promise<boolean>;
+    formPage?: boolean;
   } = {},
 ) {
   const closeRef = useRef(onClose);
@@ -333,12 +348,7 @@ export function useModal(
       if (stack.length === 1 && stack[0].dialog === dialog) afterModalHistory(finish);
       else finish();
     }
-    const field = document.activeElement;
-    if (dialog && field instanceof HTMLElement && dialog.contains(field) && field.matches(editableField)) {
-      if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
-      field.blur();
-      dialog.focus({ preventScroll: true });
-    }
+    if (dialog) blurActiveField(dialog);
     const overlay = dialog?.parentElement;
     if (!overlay) {
       completeClose();
@@ -354,7 +364,7 @@ export function useModal(
     for (const type of ["click", "keydown", "submit"]) {
       overlay.addEventListener(type, block, { capture: true, signal: controls.signal });
     }
-    const animation = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const animation = formPage || window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? undefined
       : overlay.animate?.({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
     cancelExit.current = () => {
@@ -366,7 +376,7 @@ export function useModal(
     };
     if (animation) animation.onfinish = completeClose;
     else completeClose();
-  }, [dialogRef]);
+  }, [dialogRef, formPage]);
 
   const close = useCallback(() => animateClose(() => closeRef.current()), [animateClose]);
   const dismiss = useCallback(async () => {
@@ -374,11 +384,12 @@ export function useModal(
     if (!dialog || stack.at(-1)?.dialog !== dialog || cancelExit.current || checking.current) return;
     checking.current = true;
     try {
+      if (formPage) blurActiveField(dialog);
       if ((await (confirmRef.current?.() ?? true)) && dialog.isConnected) close();
     } finally {
       checking.current = false;
     }
-  }, [close, dialogRef]);
+  }, [close, dialogRef, formPage]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -389,12 +400,12 @@ export function useModal(
     stack.push(modal);
     protectModalHistory();
     stopWatchingBack ??= watchModalBack();
-    releasePage ??= lockPageScroll();
+    releasePage ??= prepareModalPage(formPage);
     isolateTopModal();
-    const stopFieldFocus = keepFieldFocusInsideDialog(dialog);
+    const stopFieldFocus = formPage ? undefined : keepFieldFocusInsideDialog(dialog);
     const preferred = initialFocus.current;
     const touch = window.matchMedia("(pointer: coarse)").matches;
-    const initial = touch && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
+    const initial = (touch || formPage) && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
     if (initial === dialog && !dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
     initial.focus({ preventScroll: true });
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -431,7 +442,7 @@ export function useModal(
       // Back to whatever opened it, e.g. "Повторить замену" in the sheet.
       if (wasTop && returnTo?.isConnected && !returnTo.closest("[inert]")) returnTo.focus({ preventScroll: true });
     };
-  }, [open, dialogRef, dismiss, initialFocus]);
+  }, [open, dialogRef, dismiss, initialFocus, formPage]);
 
   const overlayClick = useCallback(
     (e: React.MouseEvent) => {

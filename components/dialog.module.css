@@ -5,6 +5,7 @@
   z-index: 50;
 }
 .confirmationOverlay { z-index: 70; }
+.confirmationOverlay[data-modal-page-layer] { --modal-align: center; }
 /* Over the component sheet the page is already dimmed; a second scrim would
    bury the history the owner is checking against. Phones keep it: there the
    dialog covers the sheet anyway. */
