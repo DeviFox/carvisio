@@ -164,12 +164,15 @@ function revealFocusedField() {
   else if (fieldBottom > bottom) scroller.scrollTop += fieldBottom - bottom;
 }
 
-function keepFieldFocusInsideDialog(dialog: HTMLElement) {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+function isIOS() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!ios) return;
+}
 
-  const fields = "input:not([type=hidden]):not(:disabled):not([readonly]), textarea:not(:disabled):not([readonly])";
+function keepFieldFocusInsideDialog(dialog: HTMLElement) {
+  if (!isIOS()) return;
+
+  const fields = "input:is(:not([type]), [type=text], [type=search], [type=number], [type=tel], [type=email], [type=url], [type=password]):not(:disabled, [readonly]), textarea:not(:disabled, [readonly])";
   let pressed: { field: HTMLElement; x: number; y: number; time: number } | undefined;
   let focusingFromTap = false;
 
@@ -230,6 +233,11 @@ function trackModalViewport(): (() => void) | undefined {
   const root = document.documentElement;
   const style = root.style;
   const touch = window.matchMedia("(any-pointer: coarse)");
+  // Anchor positioning shipped with the modern iOS/WebKit viewport behavior.
+  // Older iOS and other browsers still need the measured viewport origin.
+  const nativeBottom = isIOS()
+    && CSS.supports("-webkit-touch-callout", "none")
+    && CSS.supports("anchor-name", "--modal");
   const variables = ["--modal-viewport-top", "--modal-viewport-left", "--modal-viewport-width", "--modal-viewport-height"];
   let frame = 0;
   let reveal = false;
@@ -239,9 +247,11 @@ function trackModalViewport(): (() => void) | undefined {
     frame = 0;
     const hiddenHeight = Math.max(0, window.innerHeight - viewport.height);
     const hiddenWidth = Math.max(0, window.innerWidth - viewport.width);
+    const unzoomed = Math.abs(viewport.scale - 1) < 0.02;
     const focused = document.activeElement?.matches("input, textarea, [contenteditable=true]");
-    keyboard = touch.matches && Math.abs(viewport.scale - 1) < 0.02 && hiddenHeight > 100 && (keyboard || !!focused);
+    keyboard = touch.matches && unzoomed && hiddenHeight > 100 && (keyboard || !!focused);
     root.toggleAttribute("data-modal-keyboard", keyboard);
+    root.toggleAttribute("data-modal-native-bottom", nativeBottom && keyboard);
     // WebKit can pan the visual viewport during text focus while offsetTop
     // still reports the old value. Resolve pageTop against the document scroll.
     const top = keyboard
@@ -280,6 +290,7 @@ function trackModalViewport(): (() => void) | undefined {
     document.removeEventListener("focusin", scheduleWithFocus);
     variables.forEach((variable) => style.removeProperty(variable));
     root.removeAttribute("data-modal-keyboard");
+    root.removeAttribute("data-modal-native-bottom");
   };
 }
 
@@ -299,10 +310,9 @@ export function useModal(
   open: boolean,
   onClose: () => void,
   dialogRef: RefObject<HTMLElement | null>,
-  { initialFocus = dialogRef, confirmDismiss, preventFieldScroll = false }: {
+  { initialFocus = dialogRef, confirmDismiss }: {
     initialFocus?: RefObject<HTMLElement | null>;
     confirmDismiss?: () => boolean | Promise<boolean>;
-    preventFieldScroll?: boolean;
   } = {},
 ) {
   const closeRef = useRef(onClose);
@@ -381,7 +391,7 @@ export function useModal(
     stopWatchingBack ??= watchModalBack();
     releasePage ??= lockPageScroll();
     isolateTopModal();
-    const stopFieldFocus = preventFieldScroll ? keepFieldFocusInsideDialog(dialog) : undefined;
+    const stopFieldFocus = keepFieldFocusInsideDialog(dialog);
     const preferred = initialFocus.current;
     const touch = window.matchMedia("(pointer: coarse)").matches;
     const initial = touch && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
@@ -421,7 +431,7 @@ export function useModal(
       // Back to whatever opened it, e.g. "Повторить замену" in the sheet.
       if (wasTop && returnTo?.isConnected && !returnTo.closest("[inert]")) returnTo.focus({ preventScroll: true });
     };
-  }, [open, dialogRef, dismiss, initialFocus, preventFieldScroll]);
+  }, [open, dialogRef, dismiss, initialFocus]);
 
   const overlayClick = useCallback(
     (e: React.MouseEvent) => {

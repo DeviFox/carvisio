@@ -82,7 +82,6 @@ export default function AddCarDialog({ open, onClose, onSaved, editVehicle, onDe
   const { overlayClick, trapTab, dismiss, animateClose } = useModal(open, finishClose, dialogRef, {
     initialFocus: firstFieldRef,
     confirmDismiss,
-    preventFieldScroll: true,
   });
 
   // Sync fields from editVehicle whenever the dialog opens (or is handed
