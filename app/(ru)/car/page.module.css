@@ -113,7 +113,6 @@
 }
 .carMenuTrigger svg { width: 20px; height: 20px; }
 .carMenuTrigger[aria-expanded="true"] { color: var(--ink); }
-.carMenuTrigger[data-report-open] { color: var(--accent); }
 
 .carMenu {
   --car-menu-width: min(232px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
@@ -254,13 +253,6 @@
 /* No records yet: RecentWork renders nothing, so no empty cell and gap. */
 .history:empty { display: none; }
 
-/* Report mode: the car stays beside the sheet only where it sits beside the
-   ledger at all; on narrower screens it would push the document a screen down. */
-@media (max-width: 1279px) {
-  .reporting .stageColumn { display: none; }
-}
-.titleTool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
-
 /* Wide screens: the car stays in view while the ledger scrolls, so hovering
    a system row lights its zone where the owner can see it. */
 @media (min-width: 1280px) {
@@ -309,8 +301,6 @@
     max-height: calc(100vh - 48px);
     overflow-y: auto;
   }
-  /* The report has no history beside it: the document takes both columns. */
-  .reporting { grid-template-areas: "stage ledger ledger"; }
 }
 
 .mileageLabel {
@@ -515,8 +505,6 @@
     padding: 13px 16px;
     box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 20%, transparent), var(--shadow-md);
   }
-  /* The fixed bar would overlap the PDF controls. */
-  .heroHead .headCta.ctaHidden { display: none; }
   /* Room after the page footer so the pinned bar never covers the end of the page. */
   .ctaSpacer { display: block; height: calc(76px + env(safe-area-inset-bottom)); }
   .carName { font-size: 24px; }

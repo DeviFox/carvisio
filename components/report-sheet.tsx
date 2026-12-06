@@ -25,26 +25,47 @@ import { formatDate, getLocale, tr } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/react";
 
 export type ReportData = Pick<GarageData, "systems" | "components" | "installedParts" | "inspections" | "events">;
+export type ReportRange = { start: string; end: string };
 
 type Props = {
   vehicle: Vehicle;
   data: ReportData;
   showCosts: boolean;
   showStatus: boolean;
+  showNotes: boolean;
+  range?: ReportRange;
   today: Date;
-  /** On-screen preview: no paper frame, colours follow the app theme. */
-  inline?: boolean;
 };
 
-// The car's maintenance history as a sheet of A4 paper. Rendered twice by
-// ReportPanel: once as the on-screen preview, once at the top of <body> for
-// printing, so both read the garage the same way.
-export default function ReportSheet({ vehicle, data, showCosts, showStatus, today, inline = false }: Props) {
+export function isReportDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === day;
+}
+
+export function reportEvents(
+  vehicleId: string,
+  events: MaintenanceEvent[],
+  range?: ReportRange,
+): MaintenanceEvent[] {
+  return sortEventsByDateDesc(events.filter((event) => {
+    if (event.vehicleId !== vehicleId) return false;
+    if (!range) return true;
+
+    // Older records may store a full timestamp. Its first ten characters
+    // are still the original calendar day.
+    const day = event.date.slice(0, 10);
+    return day >= range.start && day <= range.end && isReportDay(day);
+  }));
+}
+
+// The preview and print output share the same A4 document template.
+export default function ReportSheet({ vehicle, data, showCosts, showStatus, showNotes, range, today }: Props) {
   const uid = useId();
   const t = useT();
   const { systems, components, installedParts, inspections, events } = data;
 
-  const vehicleEvents = sortEventsByDateDesc(events.filter((e) => e.vehicleId === vehicle.id));
+  const vehicleEvents = reportEvents(vehicle.id, events, range);
   const byId = new Map(components.map((c) => [c.id, c]));
   const totals = costTotals(vehicleEvents);
   const costed = vehicleEvents.filter((e) => e.costMinorUnits !== undefined).length;
@@ -57,7 +78,7 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
       rows: sortComponentsByName(
         components.filter((c) => c.systemId === system.id && !c.isArchived),
       ).map((component) => {
-        const resource = computeResource(findActiveInstalledPart(component.id, installedParts), vehicle);
+        const resource = computeResource(findActiveInstalledPart(component.id, installedParts), vehicle, today);
         const inspection = latestInspectionFor(component.id, inspections);
         const status = componentStatus(resource, inspection);
         return { component, status, detail: statusDetail(status, resourceSummary(resource), inspection?.date) };
@@ -65,7 +86,8 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
     }))
     .filter((g) => g.rows.length > 0);
 
-  const meta = [vehicle.year, fuelLabel(vehicle.fuelType), vehicle.engine, bodyTypeLabel(vehicle.bodyType)]
+  const bodyType = vehicle.bodyType === "other" ? null : bodyTypeLabel(vehicle.bodyType);
+  const meta = [vehicle.year, fuelLabel(vehicle.fuelType), vehicle.engine?.trim(), bodyType]
     .filter(Boolean)
     .join(" · ");
   // Russian drops the trailing "г." Intl adds after the year.
@@ -73,10 +95,10 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
   const issued = getLocale() === "ru" ? longDate.replace(/\s*г\.$/, "") : longDate;
 
   return (
-    <article className={inline ? `${s.sheet} ${s.inline}` : s.sheet} aria-labelledby={`${uid}-title`}>
+    <article className={s.sheet} aria-labelledby={`${uid}-title`}>
       <header className={s.masthead}>
         <span className={s.brand}>carvisio</span>
-        <span className={s.docKind}>{t.report.docKind}</span>
+        <span className={s.docKind}>{t.report.title}</span>
       </header>
 
       <div className={s.vehicle}>
@@ -89,7 +111,7 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
         ) : null}
       </div>
 
-      <dl className={s.summary}>
+      <dl className={`${s.summary} ${showCosts ? "" : s.twoFacts}`}>
         <div className={s.fact}>
           <dt>{t.report.mileage}</dt>
           <dd className="numeric">
@@ -112,7 +134,7 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
                 <span className={s.quiet}>{t.report.costsNotSet}</span>
               ) : (
                 totals.map((total) => (
-                  <span key={total.currency ?? "-"} className={s.total}>
+                  <span key={total.currency ?? "-"}>
                     {formatMoney(total.minorUnits, total.currency)}
                   </span>
                 ))
@@ -160,7 +182,7 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
                         <span className={`${s.dot} ${s[`dot-${r.status.label}`]}`} aria-hidden="true" />
                         {r.status.text}
                       </td>
-                      <td className={`${s.detail} numeric`}>{r.detail || <span className={s.none}>—</span>}</td>
+                      <td className={`${s.detail} numeric`}>{r.detail || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -172,6 +194,9 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
 
       <section className={s.section} aria-labelledby={`${uid}-history`}>
         <h3 className={s.sectionTitle} id={`${uid}-history`}>{t.report.history}</h3>
+        {range ? (
+          <p className={s.sectionNote}>{t.report.period} · {formatDay(range.start)}–{formatDay(range.end)}</p>
+        ) : null}
         {vehicleEvents.length === 0 ? (
           <p className={s.empty}>{t.report.noWork}</p>
         ) : (
@@ -193,7 +218,7 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
                   </td>
                   <td className={s.workCol}>
                     <span className={s.workTitle}>{eventTitle(e, byId)}</span>
-                    {e.notes?.trim() ? <span className={s.notes}>{e.notes.trim()}</span> : null}
+                    {showNotes && e.notes?.trim() ? <span className={s.notes}>{e.notes.trim()}</span> : null}
                   </td>
                   {showCosts ? (
                     <td className={`${s.costCol} numeric`}>
@@ -209,8 +234,8 @@ export default function ReportSheet({ vehicle, data, showCosts, showStatus, toda
 
       <footer className={s.colophon}>
         <p className={s.issued}>
-          <span className={s.brand}>carvisio</span>
           <span>{t.report.issued(issued)}</span>
+          <a className={s.site} href="https://carvisio.pro" target="_blank" rel="noreferrer">carvisio.pro</a>
         </p>
         <p className={s.disclaimer}>
           {t.report.disclaimer}

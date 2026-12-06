@@ -6,7 +6,7 @@ import familyStyles from "@/components/family.module.css";
 import {useFamilyText} from "@/lib/family";
 import {forgetFamilyCar} from "@/lib/family-offline";
 import GarageLoader from "@/components/garage-loader";
-import {useEffect, useId, useRef, useState, useSyncExternalStore} from "react";
+import {useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject} from "react";
 import {useSearchParams} from "next/navigation";
 import {ScreenLink, useScreenRouter} from "@/components/screen-navigation";
 import styles from "./page.module.css";
@@ -64,6 +64,13 @@ import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/type
 
 const DESKTOP_LAYOUT = "(min-width: 821px)";
 
+type ReportStep = "settings" | "preview";
+
+function readReportStep(params: Pick<URLSearchParams, "get">): ReportStep | null {
+	if (params.get("view") !== "report") return null;
+	return params.get("preview") === "1" ? "preview" : "settings";
+}
+
 function subscribeToDesktopLayout(callback: () => void) {
 	const media = window.matchMedia(DESKTOP_LAYOUT);
 	media.addEventListener("change", callback);
@@ -77,31 +84,31 @@ function hasDesktopLayout() {
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
 	const accessId = searchParams.get("family");
-	const initialReportOpen = searchParams.get("view") === "report";
+	const initialReportStep = readReportStep(searchParams);
 	if (accessId) {
 		return <FamilyCar accessId={accessId}>{(vehicleId, familyOffline) => (
-			<CarPage id={vehicleId} accessId={accessId} familyOffline={familyOffline} legacyGuestLink={false} initialReportOpen={initialReportOpen}/>
+			<CarPage id={vehicleId} accessId={accessId} familyOffline={familyOffline} legacyGuestLink={false} initialReportStep={initialReportStep}/>
 		)}</FamilyCar>;
 	}
 	const legacyGuestId = searchParams.get("guest");
 	const id = searchParams.get("id") ?? legacyGuestId ?? "";
 	const legacyGuestLink = legacyGuestId !== null && !searchParams.has("id");
-	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportOpen={initialReportOpen}/>;
+	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportStep={initialReportStep}/>;
 }
 
 export function DemoCarClient() {
 	const hydrated = useHydrated();
 	const searchParams = useSearchParams();
 	if (!hydrated) return <GarageLoader />;
-	return <DemoCar initialReportOpen={searchParams.get("view") === "report"} practiceTopic={readDemoHelpTopic(searchParams.get("try"))} />;
+	return <DemoCar initialReportStep={readReportStep(searchParams)} practiceTopic={readDemoHelpTopic(searchParams.get("try"))} />;
 }
 
-function DemoCar({initialReportOpen, practiceTopic}: {initialReportOpen: boolean; practiceTopic?: DemoHelpTopic}) {
+function DemoCar({initialReportStep, practiceTopic}: {initialReportStep: ReportStep | null; practiceTopic?: DemoHelpTopic}) {
 	const t = useT();
 	const [{store, vehicle, oilComponentId, tyreComponentId}] = useState(() => createDemoGarage(t));
 	return (
 		<GarageStoreContext.Provider value={store}>
-			<CarPage id={vehicle.id} demoMode legacyGuestLink={false} initialReportOpen={initialReportOpen}
+			<CarPage id={vehicle.id} demoMode legacyGuestLink={false} initialReportStep={initialReportStep}
 				practiceTopic={practiceTopic} demoOilComponentId={oilComponentId} demoTyreComponentId={tyreComponentId}/>
 		</GarageStoreContext.Provider>
 	);
@@ -121,8 +128,8 @@ function DemoPracticeEntry({topic, onTry}: {topic: DemoHelpTopic; onTry: (topic:
 	return null;
 }
 
-function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialReportOpen, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
-	id: string; accessId?: string; familyOffline?: boolean; legacyGuestLink: boolean; initialReportOpen: boolean; demoMode?: boolean;
+function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialReportStep, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
+	id: string; accessId?: string; familyOffline?: boolean; legacyGuestLink: boolean; initialReportStep: ReportStep | null; demoMode?: boolean;
 	practiceTopic?: DemoHelpTopic; demoOilComponentId?: string; demoTyreComponentId?: string;
 }) {
 	const router                        = useScreenRouter();
@@ -150,11 +157,9 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const [sheetSystemId, setSheetSystemId]     = useState<string | null>(null);
 	const [editEventId, setEditEventId]         = useState<string | null>(null);
 	const [editOpen, setEditOpen]       = useState(false);
-	// The report takes the ledger's place. Local state answers at once (a
-	// zone click closes it and scrolls in the same frame); the address mirrors
-	// it, so the browser's Back closes the report and a reload keeps it.
-	const [reportOpen, setReportOpen]   = useState(initialReportOpen);
-	const reportPushed                  = useRef(false);
+	const [reportStep, setReportStep]   = useState(initialReportStep);
+	const reportTrigger                 = useRef<HTMLButtonElement>(null);
+	const carScroll                     = useRef<{left: number; top: number} | null>(null);
 	const [helpOpen, setHelpOpen]       = useState(false);
 	// Set while a delete navigates away, so the page doesn't flash "не найден".
 	const [leaving, setLeaving]         = useState(false);
@@ -224,12 +229,19 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 
 	useEffect(() => {
 		const onPop = () => {
-			reportPushed.current = false;
-			setReportOpen(new URLSearchParams(window.location.search).get("view") === "report");
+			setReportStep(readReportStep(new URLSearchParams(window.location.search)));
 		};
 		window.addEventListener("popstate", onPop);
 		return () => window.removeEventListener("popstate", onPop);
 	}, []);
+
+	useLayoutEffect(() => {
+		if (reportStep || !carScroll.current) return;
+		const position = carScroll.current;
+		carScroll.current = null;
+		window.scrollTo({...position, behavior: "instant"});
+		reportTrigger.current?.focus({preventScroll: true});
+	}, [reportStep]);
 
 	useEffect(() => {
 		if (ownedVehicleId) setLastViewed(ownedVehicleId);
@@ -387,7 +399,6 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	function focusSystem(category: string) {
 		const sys = vehicleSystems.find((s) => s.category === category);
 		if (!sys) return;
-		if (reportOpen) closeReport();
 		// No hover and no sticky car (phones, touch screens): scrolling to the
 		// ledger takes the car off screen and nothing says what was tapped. The
 		// system opens in a sheet instead, under the car with its zone lit.
@@ -400,36 +411,31 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		reveal(sys.id);
 	}
 
-	function reportUrl(open: boolean) {
+	function navigateReport(step: ReportStep | null, from?: "car" | "settings") {
 		const url = new URL(window.location.href);
-		if (open) url.searchParams.set("view", "report");
+		if (step) url.searchParams.set("view", "report");
 		else url.searchParams.delete("view");
-		return url;
+		if (step === "preview") url.searchParams.set("preview", "1");
+		else url.searchParams.delete("preview");
+		const state = {...window.history.state, carvisioReportFrom: from ?? null};
+		if (from) window.history.pushState(state, "", url);
+		else window.history.replaceState(state, "", url);
+		setReportStep(step);
 	}
 
 	function openReport() {
-		setReportOpen(true);
-		window.history.pushState(window.history.state, "", reportUrl(true));
-		reportPushed.current = true;
-		// Bring the top of the report into view if the page was scrolled past it.
-		requestAnimationFrame(() => {
-			const el = document.getElementById("car-ledger");
-			if (demoMode) {
-				el?.focus({preventScroll: true});
-				el?.scrollIntoView({block: "nearest"});
-			} else if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({block: "start"});
-		});
+		if (reportStep) return;
+		carScroll.current = {left: window.scrollX, top: window.scrollY};
+		navigateReport("settings", "car");
 	}
 
-	// Our own entry: step back over it. Opened by link: just drop the flag.
-	function closeReport() {
-		setReportOpen(false);
-		if (reportPushed.current) {
-			reportPushed.current = false;
-			window.history.back();
-		} else {
-			window.history.replaceState(window.history.state, "", reportUrl(false));
-		}
+	function backFromReport() {
+		const preview = reportStep === "preview";
+		if (!preview) carScroll.current ??= {left: 0, top: 0};
+		const from = window.history.state?.carvisioReportFrom;
+		if (from === (preview ? "settings" : "car")) window.history.back();
+		// A direct link has no settings or car entry underneath it.
+		else navigateReport(preview ? "settings" : null);
 	}
 
 	function openHelp() {
@@ -459,8 +465,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 				break;
 			}
 			case "report":
-				if (!reportOpen) openReport();
-				else document.getElementById("car-ledger")?.focus();
+				openReport();
 				break;
 			case "inspection": {
 				const tyres = groups.find(({system}) => system.category === "tires");
@@ -469,6 +474,20 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 				break;
 			}
 		}
+	}
+
+	if (reportStep) {
+		return (
+			<ReportPanel
+				vehicle={vehicle}
+				data={{systems, components, installedParts, inspections, events}}
+				step={reportStep}
+				previewOnly={reportStep === "preview" && !desktopLayout}
+				onPreview={() => navigateReport("preview", "settings")}
+				onBack={backFromReport}
+				rememberOptions={!demoMode}
+			/>
+		);
 	}
 
 	const mileageButton = (
@@ -481,7 +500,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 			{vehicle.currentMileageKm === undefined ? t.car.setMileage : t.car.updateMileage}
 		</button>
 	);
-	const vehicleSetup = !reportOpen && !remote && !accessId && !vehicle.isDemo ? (
+	const vehicleSetup = !remote && !accessId && !vehicle.isDemo ? (
 		<VehicleSetup
 			key={vehicle.id}
 			vehicleId={vehicle.id}
@@ -542,15 +561,15 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 								<CarTitleActions
 									key={readOnly ? "direct" : "menu"}
 									onEdit={readOnly || demoMode ? undefined : () => setEditOpen(true)}
-									onReport={reportOpen ? closeReport : openReport}
-									reportOpen={reportOpen}
+									onReport={openReport}
+									trigger={reportTrigger}
 								/>
 							</div>
 						</div>
 						{!readOnly && (
 							<button
 								type="button"
-								className={`${shellStyles.primaryBtn} ${styles.headCta} ${reportOpen ? styles.ctaHidden : ""}`}
+								className={`${shellStyles.primaryBtn} ${styles.headCta}`}
 								data-press-feedback
 								onClick={() => setRecord({})}
 							>
@@ -582,7 +601,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 
 					{!desktopLayout && vehicleSetup}
 
-					<div className={`${styles.layout} ${reportOpen ? styles.reporting : ""}`}>
+					<div className={styles.layout}>
 						<div className={styles.stageColumn}>
 							<aside className={styles.stage} id="car-stage" aria-label={t.car.carState}>
 								<div className={styles.carCol}>
@@ -649,6 +668,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 									{hasComponents ? (
 										<AttentionList
 											rows={attention}
+											hasHealthyComponents={groups.some((g) => g.label === "ok")}
 											// On a phone the part's own sheet, rather than a jump down the page.
 											onSelect={(row) => (carScrollsAway() ? setOpenComponentId(row.component.id) : reveal(row.system.id, row.component.id))}
 										/>
@@ -658,15 +678,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 							{desktopLayout && vehicleSetup}
 						</div>
 
-						<div className={styles.ledger} id="car-ledger" tabIndex={demoMode && reportOpen ? -1 : undefined}>
-							{reportOpen ? (
-								<ReportPanel
-									vehicle={vehicle}
-									onClose={closeReport}
-									rememberOptions={!demoMode}
-									data={{systems, components, installedParts, inspections, events}}
-								/>
-							) : (
+						<div className={styles.ledger} id="car-ledger">
 							<section className={styles.systems} aria-label={t.car.carSystems}>
 								{groups.length === 0 ? (
 									<div className={styles.emptyNote}>{t.car.noSystems}</div>
@@ -682,24 +694,21 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 									/>
 								)}
 							</section>
-							)}
 						</div>
 
 						{/* Its own grid cell: under the systems up to 1599px, a third
 						    column on wide screens instead of below a long ledger. */}
-						{reportOpen ? null : (
-							<div className={styles.history}>
-								<RecentWork
-									events={vehicleEvents}
-									components={components}
-									onOpen={(e) => setEditEventId(e.id)}
-								/>
-							</div>
-						)}
+						<div className={styles.history}>
+							<RecentWork
+								events={vehicleEvents}
+								components={components}
+								onOpen={(e) => setEditEventId(e.id)}
+							/>
+						</div>
 					</div>
 				</main>
 				<VersionTag/>
-				{!readOnly && !reportOpen && <div className={styles.ctaSpacer} aria-hidden="true"/>}
+				{!readOnly && <div className={styles.ctaSpacer} aria-hidden="true"/>}
 			</div>
 
 			{practiceTopic && <DemoPracticeEntry topic={practiceTopic} onTry={tryDemoAction}/>}
@@ -792,15 +801,14 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	);
 }
 
-function CarTitleActions({onEdit, onReport, reportOpen}: {
+function CarTitleActions({onEdit, onReport, trigger}: {
 	onEdit?: () => void;
 	onReport: () => void;
-	reportOpen: boolean;
+	trigger: RefObject<HTMLButtonElement | null>;
 }) {
 	const t = useT().car;
 	const menuId = useId();
 	const root = useRef<HTMLDivElement>(null);
-	const trigger = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 
 	useEffect(() => {
@@ -822,8 +830,8 @@ function CarTitleActions({onEdit, onReport, reportOpen}: {
 
 	if (!onEdit) {
 		return (
-			<button type="button" className={styles.titleTool} onClick={onReport}
-				aria-label={t.report} aria-pressed={reportOpen} title={t.report}>
+			<button ref={trigger} type="button" className={styles.titleTool} onClick={onReport}
+				aria-label={t.report} title={t.report}>
 				<ExportIcon/>
 			</button>
 		);
@@ -850,7 +858,6 @@ function CarTitleActions({onEdit, onReport, reportOpen}: {
 				aria-label={t.actions}
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
-				data-report-open={reportOpen || undefined}
 				onClick={() => setOpen((value) => !value)}
 			>
 				<MoreIcon/>
@@ -861,7 +868,7 @@ function CarTitleActions({onEdit, onReport, reportOpen}: {
 						<PencilIcon/>
 						{t.editCar}
 					</button>
-					<button type="button" className={styles.carMenuAction} onClick={() => runAction(onReport)} aria-pressed={reportOpen}>
+					<button type="button" className={styles.carMenuAction} onClick={() => runAction(onReport)}>
 						<ExportIcon/>
 						{t.report}
 					</button>

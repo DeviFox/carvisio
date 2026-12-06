@@ -261,6 +261,26 @@
 }
 .attentionEmpty { font-size: var(--fs-sm); color: var(--muted); }
 
+.attentionHealthy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ok-ink);
+}
+.attentionHealthy svg { flex-shrink: 0; }
+
+@media (max-width: 360px) {
+  .attentionHealthy {
+    gap: 4px;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .attentionHealthy svg { width: 14px; height: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .system, .compRow, .chevron { transition: none; }
 }

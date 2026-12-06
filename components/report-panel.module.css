@@ -1,114 +1,261 @@
-/* One card, level with the car's: controls on top, the document below. */
-.panel {
-  min-width: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-}
-.controls {
+.screen {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 24px 18px;
-  border-bottom: 1px solid var(--line);
-}
-.body { padding: 32px clamp(16px, 4vw, 40px) 36px; }
-@media (max-width: 720px) {
-  .controls { padding: 16px; }
-  .body { padding: 24px 16px 28px; }
+  width: 100%;
+  max-width: 1240px;
+  min-height: 100svh;
+  margin-inline: auto;
+  padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
 }
 
-.head {
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
+  padding-block: max(16px, env(safe-area-inset-top)) 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
-.title {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.015em;
-}
-.actions { display: flex; align-items: center; gap: 8px; }
-
-.closeBtn {
-  padding: 9px 14px;
-  font-size: var(--fs-base);
-  font-weight: 500;
-  color: var(--body);
-  background: var(--card);
-  border: 1px solid var(--line);
+.back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -8px;
   border-radius: var(--r-sm);
-  transition: border-color 120ms ease, color 120ms ease;
+  color: var(--body);
 }
-.closeBtn:hover { border-color: var(--line-strong); color: var(--ink); }
+.back:hover { background: var(--card); color: var(--ink); }
+.headerText { flex: 1; min-width: 0; }
+.title {
+  color: var(--ink);
+  font-size: clamp(20px, 2.4vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.title:focus { outline: none; }
+.headerCar { margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
 
 .printBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
-  font-size: var(--fs-base);
-  padding: 10px 16px;
-  border-radius: var(--r-sm);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 18%, transparent);
-  transition: background-color 120ms ease, transform 120ms ease;
+  white-space: nowrap;
+  transition: background-color 120ms ease;
 }
-.printBtn:hover { background: var(--accent-hover); }
-.printBtn:active { transform: translateY(1px); }
-.printBtn svg { width: 16px; height: 16px; }
+.printBtn:not(:disabled):hover { background: var(--accent-hover); }
+.printBtn:disabled, .previewLink:disabled { opacity: 0.55; cursor: not-allowed; }
+.printBtn svg { width: 18px; height: 18px; }
+.mobileSave, .carIdentity, .previewLink, .zoom { display: none; }
 
-.closeBtn:focus-visible,
-.printBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(256px, 28vw, 330px) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding-block: 20px 32px;
+}
+.settings { display: grid; gap: 14px; min-width: 0; }
+.options, .summary {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+.options { display: grid; gap: 16px; }
+.sectionTitle { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.subheading { font-size: var(--fs-sm); font-weight: 600; color: var(--body); }
+.required ul { display: grid; gap: 9px; margin-top: 8px; list-style: none; }
+.required li { display: flex; align-items: center; gap: 10px; }
+.required svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
+.period { display: grid; gap: 8px; }
+.selectField { position: relative; }
+.selectField select, .dateFields input {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--card);
+}
+.selectField select { padding: 8px 34px 8px 12px; }
+.selectField svg {
+  position: absolute;
+  inset: 50% 11px auto auto;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.dateFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 8px;
+}
+.dateFields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--body);
+  font-size: var(--fs-sm);
+}
+.dateFields input {
+  min-width: 0;
+  padding: 8px;
+  color: var(--ink);
+  text-align: start;
+}
+.dateFields input::-webkit-date-and-time-value { margin: 0; text-align: start; }
+.dateFields input[aria-invalid="true"] { border-color: var(--danger); }
+.periodError { color: var(--danger-ink); font-size: var(--fs-sm); }
+.optional {
   border: 0;
-  margin: 0;
-  padding: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
   min-width: 0;
 }
-/* Named for screen readers; the checkboxes say enough on screen. */
-.legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.optional legend { padding-right: 8px; }
 .check {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--ink);
+  min-height: 40px;
+  padding-block: 5px;
   cursor: pointer;
 }
-.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.toggleMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.toggleMark input {
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.toggleMark input:checked { background: var(--ink); border-color: var(--ink); }
+.toggleMark svg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  color: var(--card);
+  visibility: hidden;
+  pointer-events: none;
+}
+.toggleMark input:checked + svg { visibility: visible; }
+.summary dl { display: grid; gap: 8px; margin-top: 10px; }
+.summary dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.summary dt { color: var(--muted); }
+.summary dd { display: grid; text-align: end; overflow-wrap: anywhere; }
+.printHint { color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
 
-.hint { font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; max-width: 72ch; }
+.viewer {
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--line) 45%, var(--card));
+}
+.viewerHead { display: flex; align-items: center; gap: 10px; }
+.previewTitle { flex: 1; font-size: var(--fs-md); font-weight: 600; }
+.paperViewport { overflow-x: auto; }
+.paper { width: max-content; margin-inline: auto; }
 
-/* ─── Print: only the copy at the top of <body> ─── */
+@media (max-width: 820px) {
+  .screen { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+  .header { gap: 6px; padding-bottom: 10px; }
+  .headerCar, .desktopSave, .viewer, .options > .sectionTitle, .required, .summary { display: none; }
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 16px 20px; }
+  .carIdentity { display: grid; gap: 4px; }
+  .carName { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .carMeta { color: var(--body); overflow-wrap: anywhere; }
+  .subheading { font-size: var(--fs-md); color: var(--ink); }
+  .options { gap: 18px; padding: 16px; }
+  .selectField select, .dateFields input { font-size: max(16px, var(--fs-base)); }
+  .check { min-height: 44px; }
+  .previewLink {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    text-align: start;
+  }
+  .previewLink > svg { flex: none; color: var(--muted); }
+  .previewLink > span { flex: 1; }
+  .previewLink strong { font-size: var(--fs-md); font-weight: 600; }
+  .previewLink:not(:disabled):hover { border-color: var(--line-strong); }
+  .records { display: block; color: var(--body); font-size: var(--fs-sm); }
+  .previewChevron { width: 16px; height: 16px; transform: rotate(-90deg); }
+  .mobileSave {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: block;
+    margin-top: auto;
+    padding-block: 10px max(16px, calc(env(safe-area-inset-bottom) + 8px));
+    background: var(--surface);
+  }
+  .mobileSave .printBtn { width: 100%; min-height: 48px; }
+  .previewOnly .settings, .previewOnly .previewTitle { display: none; }
+  .previewOnly .headerCar { display: block; }
+  .previewOnly .viewer { display: block; padding: 10px; }
+  .previewOnly .viewerHead { justify-content: flex-end; }
+  .zoom {
+    display: block;
+    min-height: 44px;
+    padding-inline: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    color: var(--body);
+  }
+  .zoom[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+}
+
+.back:focus-visible, .printBtn:focus-visible, .previewLink:focus-visible, .zoom:focus-visible,
+.selectField select:focus-visible, .dateFields input:focus-visible, .toggleMark input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 @media screen {
   .printRoot { display: none; }
 }
 
 @page {
   size: A4 portrait;
-  margin: 16mm 14mm 16mm;
+  margin: 16mm 14mm;
+  background: #fff;
 }
 
 @media print {
   :global(html):has(.printRoot),
-  :global(body):has(> .printRoot) { background: #fff !important; }
-  :global(body) > :not(.printRoot) { display: none !important; }
+  :global(body):has(> .printRoot) {
+    background: #fff !important;
+    color-scheme: light;
+  }
+  :global(body):has(> .printRoot) > :not(.printRoot) { display: none !important; }
+  .printRoot { print-color-adjust: exact; }
 }

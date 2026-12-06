@@ -36,7 +36,8 @@ const ru = {
 
   // Attention list and timeline
   needsAttention: "Требует внимания",
-  allGood: "Всё, что отслеживается, в норме.",
+  allGood: "Все отслеживаемые компоненты в норме",
+  noStatusData: "Пока нет данных о состоянии компонентов",
   collapse: "Свернуть",
   showMore: (n: number) => `Показать ещё ${n}`,
   showAll: (n: number) => `Показать все ${n}`,
@@ -138,7 +139,8 @@ const en: CarMessages = {
   installedAt: (km) => `installed at ${km}`,
 
   needsAttention: "Needs attention",
-  allGood: "Everything tracked is in good shape.",
+  allGood: "All tracked components are in good shape",
+  noStatusData: "No component status data yet",
   collapse: "Show less",
   showMore: (n) => `Show ${n} more`,
   showAll: (n) => `Show all ${n}`,

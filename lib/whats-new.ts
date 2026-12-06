@@ -10,6 +10,21 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "pdf-report-editor",
+    publishedAt: "2026-12-06T06:32:50Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Обновили отчёт для PDF",
+        description: "Отчёт открывается на отдельном экране с предпросмотром. Можно сохранить всю историю обслуживания или выбрать нужные даты.",
+      },
+      en: {
+        title: "Updated the vehicle PDF report",
+        description: "Preview the report on its own screen and save either the full service history or a selected date range.",
+      },
+    },
+  },
+  {
     id: "install-carvisio",
     publishedAt: "2026-12-04T10:08:01Z",
     audience: "everyone",

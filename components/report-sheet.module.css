@@ -13,37 +13,18 @@
   --p-line-strong: #cbd5e1;
   --p-accent: #2563eb;
 
-  container-type: inline-size;
-  width: 100%;
-  max-width: 210mm;
+  width: 210mm;
+  min-height: 297mm;
   margin: 0 auto;
   background: var(--paper);
   color: var(--p-body);
   color-scheme: light;
-  border: 1px solid var(--line);
   border-radius: 4px;
   box-shadow: var(--shadow-sm);
-  padding: clamp(24px, 5vw, 56px) clamp(16px, 4.5vw, 48px) clamp(20px, 4vw, 40px);
-  font-size: 13px;
+  padding: 16mm 14mm;
+  font-size: 10pt;
   line-height: 1.45;
   letter-spacing: -0.003em;
-}
-/* Preview inside the report card: the card is the page, so no second frame,
-   and the palette follows the app theme instead of staying white. */
-.inline {
-  --paper: transparent;
-  --p-ink: var(--ink);
-  --p-body: var(--body);
-  --p-muted: var(--muted);
-  --p-line: var(--line);
-  --p-line-strong: var(--line-strong);
-  --p-accent: var(--accent);
-  max-width: none;
-  color-scheme: inherit;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
 }
 .sheet ::selection { background: color-mix(in srgb, var(--p-accent) 22%, transparent); color: var(--p-ink); }
 
@@ -61,7 +42,7 @@
   letter-spacing: -0.02em;
   color: var(--p-accent);
 }
-.docKind { font-size: 12px; color: var(--p-muted); }
+.docKind { font-size: 13px; font-weight: 500; color: var(--p-body); }
 
 .vehicle { margin-top: 28px; }
 .carName {
@@ -74,7 +55,6 @@
 }
 .carMeta { margin-top: 6px; font-size: 13px; color: var(--p-muted); overflow-wrap: anywhere; }
 
-/* Three facts in one quiet row: the document's answer to "what is this". */
 .summary {
   margin: 20px 0 0;
   display: grid;
@@ -84,21 +64,23 @@
   border-top: 1px solid var(--p-line);
   border-bottom: 1px solid var(--p-line);
 }
+.twoFacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fact { min-width: 0; }
 .fact dt { font-size: 11.5px; color: var(--p-muted); }
 .fact dd {
   margin: 3px 0 0;
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 600;
   color: var(--p-ink);
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
-.total { white-space: nowrap; }
-.factNote { font-size: 11.5px; font-weight: 400; color: var(--p-muted); letter-spacing: 0; }
-.quiet { font-weight: 400; color: var(--p-muted); }
+.factNote { font-size: 11.5px; font-weight: 400; color: var(--p-muted); line-height: 1.45; letter-spacing: 0; }
+.quiet { font-size: 13px; font-weight: 400; color: var(--p-muted); line-height: 1.45; letter-spacing: 0; }
 
 .section { margin-top: 40px; }
 .sectionTitle {
@@ -108,7 +90,13 @@
   letter-spacing: -0.012em;
   break-after: avoid;
 }
-.sectionNote { margin-top: 4px; font-size: 11.5px; color: var(--p-muted); max-width: 68ch; }
+.sectionNote {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--p-muted);
+  max-width: 68ch;
+  break-after: avoid;
+}
 .empty { margin-top: 12px; color: var(--p-muted); }
 
 /* ─── Tables ─── */
@@ -206,66 +194,27 @@
   color: var(--p-muted);
   break-inside: avoid;
 }
-.issued { display: flex; align-items: baseline; gap: 12px; color: var(--p-ink); font-size: 12px; }
-.issued .brand { font-size: 13px; }
-.disclaimer { margin-top: 6px; max-width: 72ch; line-height: 1.5; }
-
-/* ─── Narrow column or phone: rows stack ─── */
-@container (max-width: 560px) {
-  .summary { grid-template-columns: 1fr 1fr; }
-
-  .log thead,
-  .status thead { display: none; }
-  .log tbody tr {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      "date km cost"
-      "work work work";
-    column-gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--p-line);
-  }
-  .log tbody td { display: block; padding: 0 !important; border: 0; width: auto; }
-  .log .dateCol { grid-area: date; }
-  .log .kmCol { grid-area: km; color: var(--p-muted); }
-  .log .costCol { grid-area: cost; }
-  .log .workCol { grid-area: work; margin-top: 4px; }
-
-  /* Out of table layout entirely: with table-layout: fixed the system row's
-     colspan sets the columns, and a grid row would be squeezed into the
-     first one (a component's name broke one letter per line). */
-  .status,
-  .status tbody,
-  .status tbody tr:first-child,
-  .status .systemName { display: block; }
-  .status tbody tr:not(:first-child) {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "name state" "detail detail";
-    column-gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid var(--p-line);
-  }
-  .status tbody tr:not(:first-child) > * { display: block; width: auto; padding: 0; border: 0; }
-  .componentName { grid-area: name; }
-  .statusCell { grid-area: state; }
-  .detail { grid-area: detail; font-size: 12px; }
-  .detail:has(.none) { display: none !important; }
+.issued {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--p-ink);
+  font-size: 12px;
 }
+.site { color: var(--p-muted); }
+.site:hover { text-decoration: underline; }
+.disclaimer { margin-top: 6px; max-width: 72ch; line-height: 1.5; }
 
 /* ─── Print ─── */
 @media print {
   .sheet {
-    container-type: normal;
-    max-width: none;
-    border: 0;
+    /* @page adds the same margins the on-screen sheet uses as padding. */
+    width: auto;
+    min-height: 0;
     border-radius: 0;
     box-shadow: none;
     padding: 0;
-    font-size: 10pt;
   }
-  .vehicle { margin-top: 20px; }
-  .log thead { display: table-header-group; }
-  .colophon { margin-top: 40px; }
 }
