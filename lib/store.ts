@@ -11,6 +11,7 @@ import {
   ID,
   InstalledPart,
   MaintenanceEvent,
+  MaintenanceReminder,
   MileageEntry,
   SCHEMA_VERSION,
   FLUIDS,
@@ -104,6 +105,10 @@ interface GarageState extends GarageData {
 
   addRecord: (input: AddRecordInput) => AddRecordResult;
 
+  addReminder: (input: Omit<MaintenanceReminder, "id" | "status" | "priority">) => MaintenanceReminder;
+  updateReminder: (id: ID, patch: Partial<Pick<MaintenanceReminder, "title" | "dueAtDate" | "componentId" | "status">>) => void;
+  deleteReminder: (id: ID) => void;
+
   updateMileage: (
     vehicleId: ID,
     mileageKm: number,
@@ -140,11 +145,18 @@ const garageState: StateCreator<GarageState> =
       },
 
       updateVehicle: (id, patch) => {
-        set((s) => ({
-          vehicles: s.vehicles.map((v) =>
-            v.id === id ? { ...v, ...patch, updatedAt: now() } : v,
-          ),
-        }));
+        set((s) => {
+          const current = s.vehicles.find((vehicle) => vehicle.id === id);
+          if (!current) return s;
+          const date = now();
+          const mileage = patch.currentMileageKm;
+          const entry: MileageEntry | undefined = mileage !== undefined && mileage !== current.currentMileageKm
+            ? { id: uid(), vehicleId: id, mileageKm: mileage, date, source: "owner" } : undefined;
+          return {
+            vehicles: s.vehicles.map((vehicle) => vehicle.id === id ? { ...vehicle, ...patch, updatedAt: date } : vehicle),
+            mileageHistory: entry ? [...s.mileageHistory, entry] : s.mileageHistory,
+          };
+        });
       },
 
       deleteVehicle: (id) => {
@@ -552,6 +564,22 @@ const garageState: StateCreator<GarageState> =
           inspections: inspection ? [...s.inspections, inspection] : s.inspections,
         }));
         return { ok: true, event };
+      },
+
+      addReminder: (input) => {
+        const reminder: MaintenanceReminder = { ...input, id: uid(), status: "open", priority: "normal" };
+        set((s) => ({ reminders: [...s.reminders, reminder] }));
+        return reminder;
+      },
+
+      updateReminder: (id, patch) => {
+        set((s) => ({
+          reminders: s.reminders.map((reminder) => reminder.id === id ? { ...reminder, ...patch } : reminder),
+        }));
+      },
+
+      deleteReminder: (id) => {
+        set((s) => ({ reminders: s.reminders.filter((reminder) => reminder.id !== id) }));
       },
 
       updateMileage: (vehicleId, mileageKm, source = "owner", date) => {

@@ -6,7 +6,9 @@ import shell from "@/app/page.module.css";
 import { setLocale, storeLocale, type Locale } from "@/lib/i18n";
 import { useLocale, usePageLocale, useT } from "@/lib/i18n/react";
 import { getPref, setPref, subscribe, type ThemePref } from "@/lib/theme";
-import { SettingsIcon } from "./icons";
+import { BellIcon, SettingsIcon } from "./icons";
+import PushSettings from "./push-settings";
+import { push } from "@/lib/i18n/messages/push";
 import { useInstallPrompt } from "./pwa-provider";
 import styles from "./settings-menu.module.css";
 
@@ -32,6 +34,7 @@ export default function SettingsMenu() {
   const install = useInstallPrompt();
   const theme = useSyncExternalStore(subscribe, getPref, defaultTheme);
   const [open, setOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -122,6 +125,14 @@ export default function SettingsMenu() {
               </label>
             ))}
           </fieldset>
+          <button type="button" className={`${styles.option} ${styles.notifications}`} onClick={() => {
+            setOpen(false);
+            buttonRef.current?.focus();
+            setNotificationsOpen(true);
+          }}>
+            <BellIcon width={16} height={16} />
+            {push[locale].settings}
+          </button>
           {install ? (
             <button
               type="button"
@@ -142,6 +153,7 @@ export default function SettingsMenu() {
           )}
         </div>
       )}
+      {notificationsOpen && <PushSettings onClose={() => setNotificationsOpen(false)} />}
     </div>
   );
 }

@@ -44,13 +44,15 @@ export const today = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-export function RecordDateField({ id, value, onChange, inputRef, error, warning }: {
+export function RecordDateField({ id, value, onChange, inputRef, error, warning, maxDate = today(), required }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
   error?: string;
   warning?: string;
+  maxDate?: string;
+  required?: boolean;
 }) {
   const t = useT();
   return (
@@ -65,7 +67,8 @@ export function RecordDateField({ id, value, onChange, inputRef, error, warning 
           {...errorAttrs(id, error)}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          max={today()}
+          max={maxDate}
+          required={required}
         />
       </div>
       {error ? <span className={s.error} id={`${id}-error`}>{error}</span>

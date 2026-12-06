@@ -1,0 +1,64 @@
+.settings { --dialog-width: 470px; gap: 16px; }
+.settings > header { align-items: center; }
+
+.tile {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--line) 22%, var(--card-raised));
+}
+
+.tile h3, .tile legend {
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.tile legend { padding-inline: 5px; }
+.topics { margin: 0; gap: 6px; }
+.topics:disabled { opacity: .8; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.choice input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.period { display: grid; gap: 6px; margin: 2px 0 8px; font-size: var(--fs-sm); color: var(--muted); }
+.family { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; }
+.family p { padding-inline-start: 28px; }
+.deviceStatus { display: flex; align-items: center; gap: 8px; color: var(--body); font-size: var(--fs-sm); }
+.deviceStatus > span { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.deviceStatus > span[data-active="true"] { background: var(--accent); }
+
+.install {
+  text-align: start;
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+
+.install summary { cursor: pointer; font-weight: 600; }
+.install p { margin-block-start: 8px; color: var(--body); line-height: 1.5; }
+.secondary { min-height: 38px; padding: 4px 8px; color: var(--muted); font-size: var(--fs-sm); }
+.secondary:hover { color: var(--ink); }
+
+.offerOverlay { z-index: 60; }
+.offer { text-align: center; align-items: stretch; gap: 16px; }
+.bell {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.offerBody { color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
+
+@media (max-width: 560px) {
+  .offerOverlay { place-items: center; padding: 20px; }
+  .offerOverlay .offer { width: 100%; max-height: 100%; border-radius: var(--r-lg); padding: 24px 20px 16px; }
+  .choice, .secondary { min-height: 44px; }
+}

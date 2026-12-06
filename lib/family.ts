@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { USER_KEY, useAuth } from "./auth";
 import { useLocale } from "./i18n/react";
+import { pendingPushDestination } from "./push-destination";
 
 import { FAMILY_INVITE_KEY as inviteKey } from "./family-invite-key";
 
@@ -23,8 +24,8 @@ export function rememberFamilyInvite(token: string | null) {
   }
 }
 
-export function afterFamilySignIn() {
-  return pendingFamilyInvite() ? "/family/" : "/";
+export function afterSignIn() {
+  return pendingPushDestination() ?? (pendingFamilyInvite() ? "/family/" : "/");
 }
 
 function subscribeToRememberedUser(onChange: () => void) {

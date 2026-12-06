@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { ApiError, api, type User } from "./api";
 import { clearFamilyCache } from "./family-offline";
 import { tr } from "./i18n";
+import { clearPushDevice } from "./push-device";
 
 // Who is signed in. "unknown" until the first /api/me answer arrives, so the
 // account control can stay quiet instead of flashing "Войти" for a signed-in
@@ -35,7 +36,10 @@ export const USER_KEY = "carvisio.user.v1";
 
 function rememberUser(user: User | null) {
   const previous = rememberedUser();
-  if (previous && previous.id !== user?.id) clearFamilyCache(previous.id);
+  if (previous && previous.id !== user?.id) {
+    clearFamilyCache(previous.id);
+    void clearPushDevice(previous.id).catch(() => undefined);
+  }
   try {
     if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
     else localStorage.removeItem(USER_KEY);

@@ -17,6 +17,7 @@ import (
 	"github.com/DeviFox/carfolio/server/internal/garage"
 	"github.com/DeviFox/carfolio/server/internal/httpx"
 	"github.com/DeviFox/carfolio/server/internal/mailer"
+	"github.com/DeviFox/carfolio/server/internal/notifications"
 	"github.com/DeviFox/carfolio/server/internal/recognize"
 )
 
@@ -30,6 +31,11 @@ func main() {
 
 func run(log *slog.Logger) error {
 	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	pushSender, err := notifications.NewSender(cfg.WebPushPublicKey, cfg.WebPushPrivateKey, cfg.WebPushSubject)
 	if err != nil {
 		return err
 	}
@@ -86,6 +92,7 @@ func run(log *slog.Logger) error {
 	})
 	authHandler.Routes(mux)
 	garage.NewHandler(garage.NewStore(pool), log, cfg.TrustProxy).Routes(mux, authHandler.RequireUser)
+	notifications.NewHandler(pool, pushSender, log).Routes(mux, authHandler.RequireUser)
 	recognize.NewHandler(recognize.Config{
 		APIKey:          cfg.OpenRouterAPIKey,
 		Model:           cfg.OpenRouterModel,
@@ -95,6 +102,19 @@ func run(log *slog.Logger) error {
 		To:         cfg.FeedbackTo,
 		TrustProxy: cfg.TrustProxy,
 	}).Routes(mux, authHandler.OptionalUser)
+
+	if pushSender != nil {
+		worker := notifications.NewWorker(pool, pushSender.Send, log)
+		workerDone := make(chan struct{})
+		go func() {
+			defer close(workerDone)
+			worker.Run(ctx)
+		}()
+		defer func() {
+			stop()
+			<-workerDone
+		}()
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,

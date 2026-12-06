@@ -1,5 +1,7 @@
 const CACHE_PREFIX = "carvisio-offline-";
 const OFFLINE_PAGE = "/pwa/offline.html";
+const PUSH_DEVICE_CACHE = "carvisio-push-device";
+const PUSH_DEVICE_PATH = "/__carvisio/push-device/";
 // The static export build fills this with its pages and checksums.
 const PRECACHE = null;
 const CACHE_NAME = CACHE_PREFIX + (PRECACHE?.version ?? "fallback");
@@ -71,4 +73,50 @@ self.addEventListener("fetch", (event) => {
   const flight = request.headers.get("RSC") === "1" && pathname.endsWith(".txt");
   const path = flight && !pathname.endsWith("/index.txt") ? pathname.replace(/\.txt$/, "/index.txt") : pathname;
   if (PRECACHED_PATHS.has(path)) event.respondWith(serveAsset(request, path, flight));
+});
+
+async function activePushDevice(installationId) {
+  if (typeof installationId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(installationId)) return false;
+  const marker = await caches.match(PUSH_DEVICE_PATH + installationId, { cacheName: PUSH_DEVICE_CACHE });
+  return marker ? await marker.text() === installationId : false;
+}
+
+function pushDestination(path) {
+  if (typeof path !== "string") return null;
+  try {
+    const url = new URL(path, self.location.origin);
+    return url.origin === self.location.origin && (url.pathname === "/" || url.pathname === "/car/") ? url : null;
+  } catch { return null; }
+}
+
+self.addEventListener("push", (event) => {
+  event.waitUntil((async () => {
+    let payload;
+    try { payload = event.data?.json(); } catch { return; }
+    if (!payload || typeof payload.title !== "string" || typeof payload.body !== "string"
+      || !await activePushDevice(payload.installationId)) return;
+    const url = pushDestination(payload.url);
+    if (!url) return;
+    const tag = typeof payload.tag === "string" && payload.tag ? payload.tag : undefined;
+    await self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/pwa/icon-512.png",
+      tag,
+      renotify: !!tag,
+      data: { url: url.href, installationId: payload.installationId },
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const data = event.notification.data;
+    const url = pushDestination(data?.url);
+    if (!url || !await activePushDevice(data?.installationId)) return;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find((client) => client.url === url.href);
+    if (existing) await existing.focus();
+    else await self.clients.openWindow(url.href);
+  })());
 });

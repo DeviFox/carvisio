@@ -72,6 +72,9 @@
   text-align: start;
 }
 
+.notifications { width: 100%; text-align: start; font-weight: 600; }
+.notifications svg { color: var(--accent); }
+
 .installSummary {
   display: list-item;
   align-content: center;

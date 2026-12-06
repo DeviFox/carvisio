@@ -11,7 +11,8 @@ import { DaysInput } from "./add-event-parts";
 import { ComponentPositionField, PositionBadge } from "./position-picker";
 import { useModal } from "@/lib/use-modal";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
-import { useCarGarage } from "@/lib/store";
+import { useCarGarage, useGarage, useGarageStore } from "@/lib/store";
+import { hasReplacementIntervals, offerPushAfterFirstInterval } from "@/lib/push-offer";
 import { componentDeleteEffect } from "@/lib/records";
 import {
   eventTypeLabel,
@@ -425,6 +426,7 @@ type LifeFormProps = {
 };
 
 function LifeForm({ partId, initialKm, initialDays, unit, onDone, onCancel }: LifeFormProps) {
+  const garageStore = useGarageStore();
   const t = useT();
   const updateInstalledPart = useCarGarage((st) => st.updateInstalledPart);
   const [km, setKm] = useState(initialKm ? intText(initialKm) : "");
@@ -443,8 +445,10 @@ function LifeForm({ partId, initialKm, initialDays, unit, onDone, onCancel }: Li
       setError(t.records.err.lifePositive);
       return;
     }
+    const mayOfferPush = garageStore === useGarage && !hasReplacementIntervals(garageStore.getState());
     updateInstalledPart(partId, { expectedLifeKm: kmNum, expectedLifeDays: daysNum });
     onDone();
+    if (mayOfferPush && hasReplacementIntervals(garageStore.getState())) offerPushAfterFirstInterval();
   }
 
   return (

@@ -4,7 +4,8 @@ import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { CalendarClockIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
-import { useCarGarage, useGarageStore } from "@/lib/store";
+import { useCarGarage, useGarage, useGarageStore } from "@/lib/store";
+import { hasReplacementIntervals, offerPushAfterFirstInterval } from "@/lib/push-offer";
 import { eventTypeLabel, componentLabel, findActiveInstalledPart, findComponentByName, formatKm } from "@/lib/compute";
 import { sortComponentsByName, systemForCategory, type ComponentPosition } from "@/lib/compute";
 import { groupInt, groupedChange, intText } from "@/lib/number-input";
@@ -153,7 +154,7 @@ export default function AddEventDialog({
     [type, pick, name, systemId, position, date, mileage, cost, currency, lifeKm, lifeDays, condition, notes],
   );
   // Repeating a job, the price is the one thing to judge, so focus starts there.
-  const { overlayClick, trapTab, stacked, dismiss, close } = useModal(open, onClose, dialogRef, {
+  const { overlayClick, trapTab, stacked, dismiss, close, animateClose } = useModal(open, onClose, dialogRef, {
     initialFocus: template ? costRef : typeRef,
     confirmDismiss,
   });
@@ -279,7 +280,10 @@ export default function AddEventDialog({
     // Replacing: the old record goes first (undoing what it did to the parts),
     // then the new one is added. If the new one is refused, the garage is put
     // back exactly as it was, so a failed save never loses the old record.
-    const before = replacing ? garageStore.getState() : undefined;
+    const snapshot = garageStore.getState();
+    const mayOfferPush = garageStore === useGarage && !vehicle.isDemo && !hasReplacementIntervals(snapshot)
+      && (expectedLifeKm !== undefined || expectedLifeDays !== undefined);
+    const before = replacing ? snapshot : undefined;
     if (replacing) deleteEvent(replacing.id);
     const result = addRecord({
       vehicleId: vehicle.id,
@@ -310,7 +314,9 @@ export default function AddEventDialog({
       setSubmitting(false);
       return;
     }
-    close();
+    if (mayOfferPush && hasReplacementIntervals(garageStore.getState())) {
+      animateClose(() => { onClose(); offerPushAfterFirstInterval(); });
+    } else close();
   }
 
   const componentField = (

@@ -48,6 +48,14 @@ export function PhoneIcon(p: Props) {
   );
 }
 
+export function BellIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2.1 2.1 0 0 0 4 0M3.3 7a8.6 8.6 0 0 1 1.4-3.5M20.7 7a8.6 8.6 0 0 0-1.4-3.5" />
+    </svg>
+  );
+}
+
 export function LayersIcon(p: Props) {
   return (
     <svg {...base} {...p}>

@@ -1,0 +1,43 @@
+const ru = {
+  heading: "Планы работ",
+  add: "Запланировать работу",
+  empty: "Предстоящих работ пока нет.",
+  closed: "Завершённые планы",
+  done: "Выполнено",
+  dismissed: "Отменено",
+  edit: "Изменить план",
+  titleLabel: "Что нужно сделать",
+  titlePlaceholder: "Например, заменить масло",
+  component: "Деталь",
+  anyComponent: "Без привязки",
+  noDate: "Без даты",
+  markDone: "Отметить выполненной",
+  restore: "Вернуть в планы",
+  delete: "Удалить план",
+  deleteConfirm: "Удалить этот план работы?",
+  titleError: "Укажите название работы длиной до 200 символов.",
+  dateError: "Укажите дату работы.",
+};
+
+const en: typeof ru = {
+  heading: "Planned work",
+  add: "Schedule work",
+  empty: "No upcoming work.",
+  closed: "Closed plans",
+  done: "Completed",
+  dismissed: "Canceled",
+  edit: "Edit plan",
+  titleLabel: "What needs doing",
+  titlePlaceholder: "For example, change the oil",
+  component: "Part",
+  anyComponent: "No linked part",
+  noDate: "No date",
+  markDone: "Mark as completed",
+  restore: "Reopen plan",
+  delete: "Delete plan",
+  deleteConfirm: "Delete this work plan?",
+  titleError: "Enter a title of up to 200 characters.",
+  dateError: "Enter a date for the work.",
+};
+
+export const plans = { ru, en };

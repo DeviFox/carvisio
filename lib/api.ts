@@ -15,6 +15,23 @@ export type User = {
   createdAt: string;
 };
 
+export type PushPreferences = {
+  replacement: boolean;
+  plans: boolean;
+  mileage: boolean;
+  mileageDays: number;
+  family: boolean;
+};
+
+export type PushDeviceInput = {
+  userId: string;
+  installationId: string;
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  locale: "ru" | "en";
+  timeZone: string;
+};
+
 // status 0 means no answer came back (offline, DNS, CORS, 15 s timeout).
 export class ApiError extends Error {
   constructor(
@@ -55,7 +72,7 @@ export type GarageChanges = {
 };
 
 async function request<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
   timeoutMs = 15_000,
@@ -124,6 +141,15 @@ export const api = {
   linkGoogle: (email: string, password: string) =>
     request<User>("POST", "/api/auth/google/link", { email, password }),
   logout: () => request<void>("POST", "/api/auth/logout"),
+  pushConfig: () => request<{ publicKey: string }>("GET", "/api/push/config"),
+  pushStatus: (installationId: string) =>
+    request<{ active: boolean }>("GET", `/api/push/subscription?installationId=${encodeURIComponent(installationId)}`),
+  savePushDevice: (input: PushDeviceInput) => request<void>("PUT", "/api/push/subscription", input),
+  removePushDevice: (installationId: string) => request<void>("DELETE", "/api/push/subscription", { installationId }, 5_000),
+  sendTestPush: (installationId: string) => request<void>("POST", "/api/push/test", { installationId }),
+  pushPreferences: () => request<PushPreferences>("GET", "/api/push/preferences"),
+  savePushPreferences: (userId: string, input: PushPreferences) =>
+    request<PushPreferences>("PUT", "/api/push/preferences", { ...input, userId }),
   forgotPassword: (email: string) => request<void>("POST", "/api/auth/password/forgot", { email }),
   resetPassword: (token: string, password: string) =>
     request<User>("POST", "/api/auth/password/reset", { token, password }),

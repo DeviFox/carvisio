@@ -22,6 +22,8 @@ import VehicleSetup from "@/components/vehicle-setup";
 import AttentionList from "@/components/attention-list";
 import ComponentPanel from "@/components/component-panel";
 import EventDialog from "@/components/event-dialog";
+import PlanDialog from "@/components/plan-dialog";
+import PlannedWork from "@/components/planned-work";
 import RecentWork from "@/components/recent-work";
 import SystemList, {type ComponentRow, type SystemGroup} from "@/components/system-list";
 import SystemSheet from "@/components/system-sheet";
@@ -47,6 +49,7 @@ import {createDemoGarage, readDemoHelpTopic, type DemoHelpTopic} from "@/lib/dem
 import {DELOREAN_RASTER} from "@/lib/iso/raster-cars";
 import {useT} from "@/lib/i18n/react";
 import {useHydrated} from "@/lib/use-hydrated";
+import {clearPushDestination, pendingPushDestination, rememberPushDestination} from "@/lib/push-destination";
 import {
 	componentStatus,
 	computeResource,
@@ -65,6 +68,7 @@ import type {MaintenanceEvent, MaintenanceType, SystemCategory} from "@/lib/type
 const DESKTOP_LAYOUT = "(min-width: 821px)";
 
 type ReportStep = "settings" | "preview";
+type PushAction = "attention" | "mileage" | "component" | "plan";
 
 function readReportStep(params: Pick<URLSearchParams, "get">): ReportStep | null {
 	if (params.get("view") !== "report") return null;
@@ -83,17 +87,42 @@ function hasDesktopLayout() {
 
 export default function CarPageClient() {
 	const searchParams = useSearchParams();
+	const router = useScreenRouter();
+	const authStatus = useAuth((state) => state.status);
+	const redirectedPush = useRef<string | null>(null);
 	const accessId = searchParams.get("family");
 	const initialReportStep = readReportStep(searchParams);
-	if (accessId) {
-		return <FamilyCar accessId={accessId}>{(vehicleId, familyOffline) => (
-			<CarPage id={vehicleId} accessId={accessId} familyOffline={familyOffline} legacyGuestLink={false} initialReportStep={initialReportStep}/>
-		)}</FamilyCar>;
-	}
+	const action = searchParams.get("action");
+	const target = searchParams.get("target");
+	const pushAction = action === "attention" || action === "mileage" || action === "component" || action === "plan" ? action : undefined;
 	const legacyGuestId = searchParams.get("guest");
 	const id = searchParams.get("id") ?? legacyGuestId ?? "";
 	const legacyGuestLink = legacyGuestId !== null && !searchParams.has("id");
-	return <CarPage key={legacyGuestLink ? `guest:${id}` : id} id={id} legacyGuestLink={legacyGuestLink} initialReportStep={initialReportStep}/>;
+	useEffect(() => {
+		if (!pushAction) return;
+		const {href, pathname, search} = window.location;
+		if (authStatus === "user" && pendingPushDestination() === pathname + search) clearPushDestination();
+		if (authStatus !== "guest" || redirectedPush.current === href || !rememberPushDestination(href)) return;
+		redirectedPush.current = href;
+		router.replace("/login/");
+	}, [accessId, authStatus, id, pushAction, router, target]);
+
+	if (accessId) {
+		return <FamilyCar accessId={accessId}>{(vehicleId, familyOffline) => (
+			<CarPage id={vehicleId} accessId={accessId} familyOffline={familyOffline} legacyGuestLink={false}
+				initialReportStep={initialReportStep} pushAction={pushAction} pushTarget={target}/>
+		)}</FamilyCar>;
+	}
+	return (
+		<CarPage
+			key={legacyGuestLink ? `guest:${id}` : id}
+			id={id}
+			legacyGuestLink={legacyGuestLink}
+			initialReportStep={initialReportStep}
+			pushAction={pushAction}
+			pushTarget={target}
+		/>
+	);
 }
 
 export function DemoCarClient() {
@@ -128,8 +157,9 @@ function DemoPracticeEntry({topic, onTry}: {topic: DemoHelpTopic; onTry: (topic:
 	return null;
 }
 
-function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialReportStep, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
+function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialReportStep, pushAction, pushTarget, demoMode = false, practiceTopic, demoOilComponentId, demoTyreComponentId}: {
 	id: string; accessId?: string; familyOffline?: boolean; legacyGuestLink: boolean; initialReportStep: ReportStep | null; demoMode?: boolean;
+	pushAction?: PushAction; pushTarget?: string | null;
 	practiceTopic?: DemoHelpTopic; demoOilComponentId?: string; demoTyreComponentId?: string;
 }) {
 	const router                        = useScreenRouter();
@@ -156,6 +186,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	// Phones: the system opened from the car, shown in a sheet under it.
 	const [sheetSystemId, setSheetSystemId]     = useState<string | null>(null);
 	const [editEventId, setEditEventId]         = useState<string | null>(null);
+	const [planDialog, setPlanDialog]           = useState<{id?: string} | null>(null);
 	const [editOpen, setEditOpen]       = useState(false);
 	const [reportStep, setReportStep]   = useState(initialReportStep);
 	const reportTrigger                 = useRef<HTMLButtonElement>(null);
@@ -176,6 +207,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const ownedInspections = useCarGarage((s) => s.inspections);
 	const ownedEvents      = useCarGarage((s) => s.events);
 	const ownedMileage     = useCarGarage((s) => s.mileageHistory);
+	const ownedReminders   = useCarGarage((s) => s.reminders);
 	const ownerId          = useCarGarage((s) => s.ownerId);
 	const refused          = useSync((s) => s.refused);
 	const mileagePending   = useSync((s) => ownerId !== null && s.pendingMileage.ownerId === ownerId
@@ -202,6 +234,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const inspections = remote?.inspections ?? ownedInspections;
 	const events = remote?.events ?? ownedEvents;
 	const mileageHistory = remote?.mileageHistory ?? ownedMileage;
+	const reminders = remote?.reminders ?? ownedReminders;
 	const vehicleId = vehicle?.id;
 	const ownedVehicleId = ownedVehicle?.id;
 	const vanished = hydrated && !vehicle && id !== "" && expandedFor === id;
@@ -262,6 +295,37 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		if (vanished) router.replace("/");
 	}, [vanished, router]);
 
+	const canOpenPushAction = hydrated && !leaving && !reportStep && !demoMode
+		&& authStatus === "user" && (!!accessId || ownerId === viewerId) && !!ownedVehicle && !ownedVehicle.isDemo;
+	const pushTargetReady = pushAction === "mileage" || pushAction === "attention"
+		|| (pushAction === "component" && components.some((component) => component.id === pushTarget
+			&& component.vehicleId === ownedVehicleId && !component.isArchived
+			&& systems.some((system) => system.id === component.systemId && !system.isArchived)))
+		|| (pushAction === "plan" && reminders.some((reminder) => reminder.id === pushTarget && reminder.vehicleId === ownedVehicleId));
+	useEffect(() => {
+		if (!canOpenPushAction || !pushAction || !pushTargetReady) return;
+		// A notification can focus a car whose store is still waiting for sync.
+		// Consume the URL after its target exists and before the modal adds its own history entry.
+		const frame = requestAnimationFrame(() => {
+			const url = new URL(window.location.href);
+			const carMatches = accessId ? url.searchParams.get("family") === accessId : url.searchParams.get("id") === ownedVehicleId;
+			if (!carMatches || url.searchParams.get("action") !== pushAction
+				|| url.searchParams.get("target") !== pushTarget) return;
+			url.searchParams.delete("action");
+			url.searchParams.delete("target");
+			window.history.replaceState(window.history.state, "", url);
+			if (pushAction === "attention") {
+				const attention = document.getElementById("attention-title") ?? document.getElementById("planned-work");
+				attention?.scrollIntoView({block: "start"});
+			} else if (pushAction === "mileage") {
+				if (readOnly) document.getElementById("car-mileage")?.scrollIntoView({block: "start"});
+				else setMileageOpen(true);
+			} else if (pushAction === "component" && pushTarget) setOpenComponentId(pushTarget);
+			else if (pushTarget) setPlanDialog({id: pushTarget});
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [accessId, canOpenPushAction, ownedVehicleId, pushAction, pushTarget, pushTargetReady, readOnly]);
+
 	const waiting = !vehicle && id !== "" && (authStatus === "unknown" || (canLookUp && !result));
 	if (!hydrated || leaving || vanished || waiting) {
 		return <GarageLoader />;
@@ -313,11 +377,14 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const mileageAt = mileageHistory
 		.filter((m) => m.vehicleId === vehicle.id)
 		.reduce<string>((latest, m) => (m.date > latest ? m.date : latest), vehicle.createdAt);
-	const mileageStale = now - new Date(mileageAt).getTime() > 30 * 24 * 60 * 60 * 1000;
+	const mileageStale = now - new Date(mileageAt).getTime() >= 14 * 24 * 60 * 60 * 1000;
 
 	const vehicleEvents = sortEventsByDateDesc(
 		events.filter((e) => e.vehicleId === vehicle.id),
 	);
+	const vehiclePlans = reminders.filter((reminder) => reminder.vehicleId === vehicle.id);
+	const planComponents = components.filter((component) => component.vehicleId === vehicle.id);
+	const selectedPlan = vehiclePlans.find((reminder) => reminder.id === planDialog?.id);
 
 	const groups: SystemGroup[] = vehicleSystems.map((system) => {
 		const rows = sortComponentsByName(
@@ -638,7 +705,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 									) : null}
 								</div>
 								<div className={styles.stageSide}>
-									<div className={styles.mileage}>
+									<div className={styles.mileage} id="car-mileage">
 										<div>
 											<div className={styles.mileageLabel}>{t.car.currentMileage}</div>
 											{vehicle.currentMileageKm !== undefined ? (
@@ -679,6 +746,15 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 						</div>
 
 						<div className={styles.ledger} id="car-ledger">
+							{!demoMode && !vehicle.isDemo && (
+								<PlannedWork
+									reminders={vehiclePlans}
+									components={planComponents}
+									readOnly={readOnly}
+									onAdd={() => setPlanDialog({})}
+									onSelect={(id) => setPlanDialog({id})}
+								/>
+							)}
 							<section className={styles.systems} aria-label={t.car.carSystems}>
 								{groups.length === 0 ? (
 									<div className={styles.emptyNote}>{t.car.noSystems}</div>
@@ -717,6 +793,16 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 				<UpdateMileageDialog
 					onClose={() => setMileageOpen(false)}
 					vehicle={vehicle}
+				/>
+			)}
+			{planDialog && (selectedPlan || (!planDialog.id && !readOnly)) && (
+				<PlanDialog
+					key={selectedPlan?.id ?? "new"}
+					vehicle={vehicle}
+					reminder={selectedPlan}
+					components={planComponents}
+					readOnly={readOnly}
+					onClose={() => setPlanDialog(null)}
 				/>
 			)}
 			{sheetGroup ? (

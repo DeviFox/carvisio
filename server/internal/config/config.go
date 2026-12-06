@@ -26,6 +26,10 @@ type Config struct {
 	GoogleClientSecret string
 	GoogleRedirectURI  string
 
+	WebPushPublicKey  string
+	WebPushPrivateKey string
+	WebPushSubject    string
+
 	// Document recognition through OpenRouter. Off while the key is empty.
 	OpenRouterAPIKey string
 	OpenRouterModel  string
@@ -56,6 +60,10 @@ func Load() (Config, error) {
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleRedirectURI:  os.Getenv("GOOGLE_REDIRECT_URI"),
 
+		WebPushPublicKey:  strings.TrimSpace(os.Getenv("WEB_PUSH_PUBLIC_KEY")),
+		WebPushPrivateKey: strings.TrimSpace(os.Getenv("WEB_PUSH_PRIVATE_KEY")),
+		WebPushSubject:    strings.TrimSpace(os.Getenv("WEB_PUSH_SUBJECT")),
+
 		OpenRouterAPIKey: os.Getenv("OPENROUTER_API_KEY"),
 		OpenRouterModel:  getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5"),
 		OpenRouterEffort: os.Getenv("OPENROUTER_REASONING_EFFORT"),
@@ -71,6 +79,12 @@ func Load() (Config, error) {
 	}
 	if cfg.AppURL == "" {
 		return Config{}, errors.New("APP_URL is required")
+	}
+	if (cfg.WebPushPublicKey == "") != (cfg.WebPushPrivateKey == "") {
+		return Config{}, errors.New("WEB_PUSH_PUBLIC_KEY and WEB_PUSH_PRIVATE_KEY must be set together")
+	}
+	if cfg.WebPushSubject == "" {
+		cfg.WebPushSubject = cfg.AppURL
 	}
 	if (cfg.GoogleClientID == "") != (cfg.GoogleClientSecret == "") {
 		return Config{}, errors.New("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together")

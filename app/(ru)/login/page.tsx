@@ -8,7 +8,7 @@ import styles from "@/components/auth.module.css";
 import form from "@/components/dialog.module.css";
 import { ApiError, api, type User } from "@/lib/api";
 import { emailFormatError, commonAuthError, focusOnDesktop, looksLikeEmail, useAuth } from "@/lib/auth";
-import { afterFamilySignIn } from "@/lib/family";
+import { afterSignIn } from "@/lib/family";
 import { useT } from "@/lib/i18n/react";
 
 type Errors = { email?: string; password?: string; code?: string };
@@ -77,7 +77,7 @@ function LoginForm({ googleResult }: { googleResult: string | null }) {
 
   // Already signed in (opened from a bookmark): nothing to do here.
   useEffect(() => {
-    if (status === "user" && !busy) router.replace(afterFamilySignIn());
+    if (status === "user" && !busy) router.replace(afterSignIn());
   }, [status, busy, router]);
 
   // A field's message goes away as soon as the owner starts fixing it.
@@ -102,7 +102,7 @@ function LoginForm({ googleResult }: { googleResult: string | null }) {
 
   function finishSignIn(user: User, linkGoogle = false) {
     signedIn(user, linkGoogle ? t.auth.google.linked : t.auth.login.signedIn(user.email), linkGoogle ? "inline" : "toast");
-    router.replace(afterFamilySignIn());
+    router.replace(afterSignIn());
   }
 
   async function sendCode() {

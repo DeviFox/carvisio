@@ -76,6 +76,18 @@ For a quick look around, open the demo mode:
 
 Locally, emails such as password resets aren't actually sent: they're printed to the API log instead.
 
+### Web Push
+
+From `server`, run `go run ./cmd/vapid-keygen` and set `WEB_PUSH_PUBLIC_KEY` and
+`WEB_PUSH_PRIVATE_KEY` in the API environment. Replace the blank values in `server/.env` locally.
+The production service reads `/etc/carfolio/api.env`. Keep one stable key pair per environment
+across deployments. Set `WEB_PUSH_SUBJECT=mailto:your-address` for local development.
+Production uses the HTTPS address in `APP_URL` by default.
+
+Restart the API, sign in, and open **Settings → Notifications**. Enable notifications on the
+device, send a test notification, and tap it. On iPhone, add Carvisio to the Home Screen first,
+then open it from its icon.
+
 ## Checks
 
 ```bash
