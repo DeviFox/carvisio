@@ -41,7 +41,7 @@ import {
 	ExportIcon,
 } from "@/components/icons";
 import {api, ApiError, type VehicleView} from "@/lib/api";
-import {useAuth} from "@/lib/auth";
+import {canUseMaintenancePreview, useAuth} from "@/lib/auth";
 import {confirmAction} from "@/lib/confirmation";
 import {GarageStoreContext, useCarGarage} from "@/lib/store";
 import {useSync} from "@/lib/sync";
@@ -216,6 +216,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const deleteVehicle    = useCarGarage((s) => s.deleteVehicle);
 	const authStatus       = useAuth((s) => s.status);
 	const viewerId         = useAuth((s) => s.user?.id);
+	const showPlannedWork  = useAuth(canUseMaintenancePreview);
 	const [attempt, setAttempt] = useState(0);
 	const [lookup, setLookup] = useState<{
 		viewerId: string;
@@ -301,7 +302,8 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		|| (pushAction === "component" && components.some((component) => component.id === pushTarget
 			&& component.vehicleId === ownedVehicleId && !component.isArchived
 			&& systems.some((system) => system.id === component.systemId && !system.isArchived)))
-		|| (pushAction === "plan" && reminders.some((reminder) => reminder.id === pushTarget && reminder.vehicleId === ownedVehicleId));
+		|| (pushAction === "plan" && showPlannedWork
+			&& reminders.some((reminder) => reminder.id === pushTarget && reminder.vehicleId === ownedVehicleId));
 	useEffect(() => {
 		if (!canOpenPushAction || !pushAction || !pushTargetReady) return;
 		// A notification can focus a car whose store is still waiting for sync.
@@ -746,7 +748,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 						</div>
 
 						<div className={styles.ledger} id="car-ledger">
-							{!demoMode && !vehicle.isDemo && (
+							{showPlannedWork && !demoMode && !vehicle.isDemo && (
 								<PlannedWork
 									reminders={vehiclePlans}
 									components={planComponents}
@@ -795,7 +797,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 					vehicle={vehicle}
 				/>
 			)}
-			{planDialog && (selectedPlan || (!planDialog.id && !readOnly)) && (
+			{showPlannedWork && planDialog && (selectedPlan || (!planDialog.id && !readOnly)) && (
 				<PlanDialog
 					key={selectedPlan?.id ?? "new"}
 					vehicle={vehicle}
