@@ -21,7 +21,6 @@ import { DELOREAN_IMAGE } from "@/lib/iso/vehicle-images";
 import { HelpIcon, PlusIcon } from "@/components/icons";
 import { useGarage } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
-import { useSync } from "@/lib/sync";
 import { useHydrated } from "@/lib/use-hydrated";
 import { formatKm, fuelLabel, vehicleHealth, type VehicleHealth } from "@/lib/compute";
 import { useT } from "@/lib/i18n/react";
@@ -86,11 +85,8 @@ export default function HomeClient() {
   const userId = useAuth((s) => s.user?.id);
   const inAccount = ownerId !== null;
   const garageReady = authStatus === "guest" ? !inAccount : authStatus === "user" && ownerId === userId;
-  const offline = useSync((s) => s.offline);
-  const refused = useSync((s) => s.refused);
   const waitingForGarage = !hydrated || (vehicles.length === 0 && !garageReady);
   const emptyGarage = !waitingForGarage && vehicles.length === 0;
-  const showStatus = !waitingForGarage && (!emptyGarage || (inAccount && (offline || refused > 0)));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -224,23 +220,6 @@ export default function HomeClient() {
 
           {hydrated && <FamilySection />}
 
-          {showStatus && (
-            <div className={styles.statusLine}>
-              <span className={styles.statusDot} aria-hidden="true" />
-              <strong>{vehicles.length}</strong>
-              {t.garage.cars(vehicles.length)}
-              <span className={styles.sep}>·</span>
-              <span className={styles.statusNote}>
-                {!inAccount
-                  ? t.garage.storedLocally
-                  : refused > 0
-                    ? t.garage.refused
-                    : offline
-                    ? t.garage.offline
-                    : t.garage.synced}
-              </span>
-            </div>
-          )}
         </main>
         <VersionTag />
       </div>

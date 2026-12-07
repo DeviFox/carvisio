@@ -35,7 +35,7 @@ async function workerBuild(worker: ServiceWorker): Promise<Build | null> {
   };
 }
 
-export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
+export function startPwaUpdates(onState: (state: PwaUpdateState) => void, onPull: (distance: number) => void = () => {}) {
   const version = document.querySelector<HTMLMetaElement>('meta[name="carvisio-build"]')?.content;
   const appVersion = document.querySelector<HTMLMetaElement>('meta[name="carvisio-app-version"]')?.content ?? APP_VERSION;
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
@@ -354,9 +354,8 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   let pullStart: { x: number; y: number } | null = null;
   let pullDistance = 0;
   function onTouchStart(event: TouchEvent) {
-    pullStart = null;
-    pullDistance = 0;
-    if (event.touches.length !== 1 || window.scrollY > 0 || busy
+    onTouchCancel();
+    if (event.touches.length !== 1 || window.scrollY > 0 || busy || state.status === "checking"
       || document.documentElement.hasAttribute("data-modal-open") || document.querySelector("form")) return;
     let node = event.target instanceof Element ? event.target : null;
     while (node && node !== document.body) {
@@ -374,8 +373,9 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
     // A tap naturally drifts a few pixels. Cancelling even its first tiny
     // touchmove suppresses the click on iOS, leaving a focused control.
     if (Math.hypot(x, y) < 12 && !pullDistance) return;
-    if (y <= 0 || Math.abs(x) > y) { pullStart = null; return; }
+    if (y <= 0 || Math.abs(x) > y) { onTouchCancel(); return; }
     pullDistance = y;
+    onPull(Math.min(y, 180));
     if (event.cancelable) event.preventDefault();
   }
   function onTouchEnd() {
@@ -385,6 +385,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   function onTouchCancel() {
     pullStart = null;
     pullDistance = 0;
+    onPull(0);
   }
 
   const observer = new MutationObserver(safetyChanged);
@@ -423,7 +424,9 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
     registration = value;
     value.addEventListener("updatefound", onFound);
     if (value.installing) onFound();
-    void check(navigation?.type === "reload" && !returned ? "pull" : "startup");
+    // Loading a page is a silent startup check. Only an explicit refresh
+    // should display the checking notice and request a garage refresh.
+    void check("startup");
   }).catch((error) => {
     console.warn("Could not register the Carvisio service worker", error);
     if (state.status === "checking") publish({ status: "error", reason: "failed" });

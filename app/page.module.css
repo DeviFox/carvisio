@@ -214,29 +214,6 @@ a.toolBtn:active, button.toolBtn:active { background: color-mix(in srgb, var(--l
   line-height: 1.5;
 }
 
-.statusLine {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--muted);
-  font-family: var(--font-geist-mono);
-  font-size: var(--fs-xs);
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.statusDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--line-dash);
-  flex-shrink: 0;
-}
-.statusLine strong { color: var(--ink); font-weight: 600; }
-.statusLine .sep { color: var(--line-dash); margin: 0 2px; }
-/* The count is data and stays mono; the note after it is a sentence, so it
-   speaks in the interface voice (Mono-for-Numbers Rule). */
-.statusLine .statusNote { font-family: var(--font-geist-sans), system-ui, sans-serif; letter-spacing: -0.005em; line-height: 1.5; }
 /* Mobile top bar: help, theme and account icons on the right. */
 .topActions { display: flex; align-items: center; gap: 4px; }
 
@@ -391,10 +368,6 @@ a.toolBtn:active, button.toolBtn:active { background: color-mix(in srgb, var(--l
   .emptySlotMore .emptyTitle { font-size: var(--fs-base); }
   .header .primaryBtn { display: none; }
 
-  /* Phones: the second clause gets its own line instead of a dangling "·". */
-  .statusLine { flex-wrap: wrap; row-gap: 4px; }
-  .statusLine .sep { display: none; }
-  .statusLine .statusNote { flex-basis: 100%; }
 }
 
 /* Touch: the 36px tool icons and the footer's text links keep their look but

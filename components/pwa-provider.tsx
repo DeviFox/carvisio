@@ -18,11 +18,12 @@ export function useInstallPrompt() {
 export default function PwaProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
   const [updateState, setUpdateState] = useState<PwaUpdateState>({ status: "idle" });
+  const [pullDistance, setPullDistance] = useState(0);
   const updates = useRef<ReturnType<typeof startPwaUpdates> | null>(null);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    const controller = startPwaUpdates(setUpdateState);
+    const controller = startPwaUpdates(setUpdateState, setPullDistance);
     updates.current = controller;
     return () => {
       updates.current = null;
@@ -61,7 +62,7 @@ export default function PwaProvider({ children }: { children: ReactNode }) {
   return (
     <InstallContext.Provider value={install}>
       {children}
-      <PwaUpdateNotice state={updateState} onUpdate={() => updates.current?.apply()} onDismiss={() => updates.current?.dismiss()} />
+      <PwaUpdateNotice state={updateState} pullDistance={pullDistance} onUpdate={() => updates.current?.apply()} onDismiss={() => updates.current?.dismiss()} />
     </InstallContext.Provider>
   );
 }
