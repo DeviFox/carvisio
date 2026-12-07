@@ -3,7 +3,7 @@
 import { create } from "zustand";
 
 // Shown in the footer and sent with each feedback message.
-export const APP_VERSION = "1.0.9";
+export const APP_VERSION = "1.0.10";
 // Same bound as the server (server/internal/feedback), in characters.
 export const FEEDBACK_MAX = 2000;
 

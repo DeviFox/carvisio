@@ -8,6 +8,105 @@ const CACHE_NAME = CACHE_PREFIX + (PRECACHE?.version ?? "fallback");
 const DOCUMENTS = new Set(PRECACHE?.documents);
 const ENTRIES = PRECACHE?.entries ?? [[OFFLINE_PAGE, ""]];
 const PRECACHED_PATHS = new Set(ENTRIES.map(([url]) => url));
+const clientBuilds = new Map();
+
+function requestReply(target, type) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => {
+      channel.port1.close();
+      resolve(null);
+    }, 2_000);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(data ?? null);
+    };
+    try { target.postMessage({ type }, [channel.port2]); }
+    catch {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(null);
+    }
+  });
+}
+
+async function readBuild(target, type) {
+  const data = await requestReply(target, type);
+  return typeof data?.version === "string" && /^[a-f0-9]{20}$/.test(data.version) ? data.version : null;
+}
+
+async function activateUpdate(event) {
+  const reply = (value) => event.ports[0]?.postMessage(value);
+  try {
+    if (!PRECACHE?.version || event.data.version !== PRECACHE.version || !event.source?.id || !event.ports[0]) {
+      reply({ status: "failed" });
+      return;
+    }
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (!windows.some((client) => client.id === event.source.id)) {
+      reply({ status: "failed" });
+      return;
+    }
+    const permissions = await Promise.all(windows.map((client) => requestReply(client, "CAN_ACTIVATE_UPDATE")));
+    if (permissions.some((permission) => permission?.allowed !== true)) {
+      const reason = permissions.some((permission) => permission?.allowed !== true && permission?.reason === "data")
+        ? "data" : "other-tab";
+      reply({ status: "blocked", reason });
+      return;
+    }
+    reply({ status: "activating" });
+    await self.skipWaiting();
+  } catch {
+    reply({ status: "failed" });
+  }
+}
+
+async function clientBuild(client) {
+  if (clientBuilds.has(client.id)) return clientBuilds.get(client.id);
+  const version = await readBuild(client, "GET_CLIENT_BUILD");
+  clientBuilds.set(client.id, version);
+  return version;
+}
+
+async function cleanUnusedCaches() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const versions = await Promise.all(windows.map(clientBuild));
+  // Older app versions cannot report their build. Keep their offline files
+  // until those tabs have closed or loaded an app version that can reply.
+  if (versions.includes(null)) return;
+  const retained = new Set([CACHE_NAME, ...versions.map((version) => CACHE_PREFIX + version)]);
+  const keys = await caches.keys();
+  // An older worker can finish a request after its replacement activates.
+  // Its cleanup must also retain the currently active worker's build.
+  const activeVersion = self.registration.active && await readBuild(self.registration.active, "GET_BUILD");
+  if (!activeVersion) return;
+  retained.add(CACHE_PREFIX + activeVersion);
+  if (self.registration.installing || self.registration.waiting) return;
+  await Promise.all(keys
+    .filter((key) => key.startsWith(CACHE_PREFIX) && !retained.has(key))
+    .map((key) => caches.delete(key)));
+  const liveIds = new Set(windows.map((client) => client.id));
+  for (const id of clientBuilds.keys()) {
+    if (!liveIds.has(id)) clientBuilds.delete(id);
+  }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "GET_BUILD") {
+    event.ports[0]?.postMessage({ version: PRECACHE?.version, appVersion: PRECACHE?.appVersion, documents: PRECACHE?.documents ?? [] });
+  } else if (event.data?.type === "ACTIVATE_UPDATE") {
+    event.waitUntil(activateUpdate(event));
+  } else if (event.data?.type === "CLIENT_READY") {
+    event.waitUntil((async () => {
+      const client = event.source?.id && await self.clients.get(event.source.id);
+      if (!client) return;
+      clientBuilds.delete(client.id);
+      if (!await clientBuild(client)) return;
+      await cleanUnusedCaches();
+    })());
+  }
+});
 
 self.addEventListener("install", (event) => {
   const requests = ENTRIES.map(([url, integrity]) => new Request(url, {
@@ -15,21 +114,29 @@ self.addEventListener("install", (event) => {
     credentials: "omit",
     integrity,
   }));
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(requests);
+    // Older pages cannot expose the update dialog. Bridge that first rollout
+    // only when every open page lacks the new protocol. Existing pages keep
+    // their data and choose when to reload; cooperative pages keep us waiting.
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (windows.length > 0) {
+      const permissions = await Promise.all(windows.map((client) => requestReply(client, "CAN_ACTIVATE_UPDATE")));
+      if (permissions.every((permission) => permission === null)) await self.skipWaiting();
+    }
+  })());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys
-      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-      .map((key) => caches.delete(key)));
     await self.clients.claim();
+    await cleanUnusedCaches();
   })());
 });
 
-function readCache(path) {
-  return caches.match(path, { cacheName: CACHE_NAME }).catch(() => undefined);
+function readCache(path, cacheName = CACHE_NAME) {
+  return caches.match(path, { cacheName }).catch(() => undefined);
 }
 
 async function navigate(request, documentPath) {
@@ -47,8 +154,16 @@ async function navigate(request, documentPath) {
   }
 }
 
-async function serveAsset(request, path, flight) {
-  const cached = await readCache(path);
+async function serveAsset(request, path, flight, clientId) {
+  let cacheName = CACHE_NAME;
+  if (flight && clientId) {
+    const client = await self.clients.get(clientId);
+    const version = client && await clientBuild(client);
+    if (version) cacheName = CACHE_PREFIX + version;
+  }
+  let cached = await readCache(path, cacheName);
+  // A tab with an open form can still load lazy chunks from its own build.
+  if (!cached && path.startsWith("/_next/static/")) cached = await caches.match(path);
   if (!cached) return fetch(request);
   if (!flight) return cached;
 
@@ -72,7 +187,9 @@ self.addEventListener("fetch", (event) => {
 
   const flight = request.headers.get("RSC") === "1" && pathname.endsWith(".txt");
   const path = flight && !pathname.endsWith("/index.txt") ? pathname.replace(/\.txt$/, "/index.txt") : pathname;
-  if (PRECACHED_PATHS.has(path)) event.respondWith(serveAsset(request, path, flight));
+  if (PRECACHED_PATHS.has(path) || path.startsWith("/_next/static/")) {
+    event.respondWith(serveAsset(request, path, flight, event.clientId));
+  }
 });
 
 async function activePushDevice(installationId) {

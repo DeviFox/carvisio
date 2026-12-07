@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { startPwaUpdates, type PwaUpdateState } from "@/lib/pwa-update";
+import PwaUpdateNotice from "./pwa-update-notice";
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<unknown>;
@@ -14,6 +17,18 @@ export function useInstallPrompt() {
 
 export default function PwaProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
+  const [updateState, setUpdateState] = useState<PwaUpdateState>({ status: "idle" });
+  const updates = useRef<ReturnType<typeof startPwaUpdates> | null>(null);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    const controller = startPwaUpdates(setUpdateState);
+    updates.current = controller;
+    return () => {
+      updates.current = null;
+      controller.dispose();
+    };
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
@@ -30,12 +45,6 @@ export default function PwaProvider({ children }: { children: ReactNode }) {
     window.addEventListener("beforeinstallprompt", onInstallPrompt);
     window.addEventListener("appinstalled", onInstalled);
 
-    if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((error) => {
-        console.warn("Could not register the Carvisio service worker", error);
-      });
-    }
-
     return () => {
       window.removeEventListener("beforeinstallprompt", onInstallPrompt);
       window.removeEventListener("appinstalled", onInstalled);
@@ -49,5 +58,10 @@ export default function PwaProvider({ children }: { children: ReactNode }) {
     setPrompt(null);
   } : null;
 
-  return <InstallContext.Provider value={install}>{children}</InstallContext.Provider>;
+  return (
+    <InstallContext.Provider value={install}>
+      {children}
+      <PwaUpdateNotice state={updateState} onUpdate={() => updates.current?.apply()} onDismiss={() => updates.current?.dismiss()} />
+    </InstallContext.Provider>
+  );
 }

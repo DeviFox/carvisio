@@ -77,19 +77,23 @@ type Entry = { c: GarageCollection; id: ID; item: Rec | null; refused?: string }
 
 let outbox = new Map<string, Entry>();
 let outboxOwner: ID | null = null;
+let outboxLoaded = false;
 
 function put(c: GarageCollection, id: ID, item: Rec | null) {
   outbox.set(`${c}:${id}`, { c, id, item });
 }
 
 function saveOutbox() {
+  let saved = false;
   try {
     if (outbox.size === 0) localStorage.removeItem(OUTBOX_KEY);
     else localStorage.setItem(OUTBOX_KEY, JSON.stringify({ owner: outboxOwner, entries: [...outbox.values()] }));
+    saved = true;
   } catch {
     // Storage full or blocked: the changes still go out from memory.
   }
   publishOutbox();
+  if (saved) window.dispatchEvent(new Event("carvisio:update-safety-changed"));
 }
 
 function loadOutbox() {
@@ -105,7 +109,59 @@ function loadOutbox() {
     outboxOwner = null;
     outbox = new Map();
   }
+  outboxLoaded = true;
   publishOutbox();
+}
+
+// Updating can reload an offline garage once its snapshot and unsent writes
+// are durable. A stale tab must not overwrite data saved by another tab.
+export function canReloadGarageForUpdate(): boolean {
+  if (!useGarage.persist?.hasHydrated() || !outboxLoaded || entering || pendingOffer) return false;
+  const options = useGarage.persist.getOptions();
+  if (!options.storage || !options.name) return false;
+  try {
+    const savedOutbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? "null") as
+      | { owner: ID; entries: Entry[] }
+      | null;
+    if (savedOutbox && (typeof savedOutbox.owner !== "string" || !Array.isArray(savedOutbox.entries)
+      || savedOutbox.entries.some((entry) => !entry || !COLLECTIONS.includes(entry.c)
+        || typeof entry.id !== "string" || (entry.item !== null
+          && (typeof entry.item !== "object" || typeof entry.item.id !== "string"))))) return false;
+    if (outbox.size > 0) {
+      if (!savedOutbox || savedOutbox.owner !== outboxOwner) return false;
+      const savedEntries = new Map(savedOutbox.entries.map((entry) => [`${entry.c}:${entry.id}`, entry]));
+      for (const [key, entry] of outbox) {
+        if (JSON.stringify(savedEntries.get(key)) !== JSON.stringify(entry)) return false;
+      }
+    }
+    const snapshot = { ...useGarage.getState() };
+    const state = options.partialize ? options.partialize(snapshot) : snapshot;
+    if (!state || typeof state !== "object") return false;
+    const savedGarage = options.storage.getItem(options.name);
+    if (savedGarage instanceof Promise) {
+      void savedGarage.catch(() => undefined);
+      return false;
+    }
+    const persisted = { state, version: options.version };
+    if (savedGarage) {
+      if (!savedGarage.state || typeof savedGarage.state !== "object") return false;
+      // Each tab remembers its own car. That preference does not affect the
+      // durable records required by the update and stays untouched on disk.
+      const savedState = { ...savedGarage.state, lastViewedVehicleId: undefined };
+      const currentState = { ...state, lastViewedVehicleId: undefined };
+      return savedGarage.version === options.version && JSON.stringify(savedState) === JSON.stringify(currentState);
+    }
+    const writing = options.storage.setItem(options.name, persisted);
+    // The app uses synchronous localStorage. An asynchronous replacement
+    // must finish saving before a caller can safely reload the page.
+    if (writing !== undefined) {
+      void Promise.resolve(writing).catch(() => undefined);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // The writes that turn prev into next. The store never mutates a record in
@@ -439,7 +495,10 @@ async function enterAccount(user: User) {
       useSync.setState({ offer: { newCars, accountCars: server.vehicles.length } });
     }
   } finally {
-    if (entering === user.id) entering = null;
+    if (entering === user.id) {
+      entering = null;
+      window.dispatchEvent(new Event("carvisio:update-safety-changed"));
+    }
   }
 }
 
@@ -593,13 +652,19 @@ export function subscribeToGarageRefresh(refresh: (reconnected: boolean) => void
     lastRefresh = performance.now();
     refresh(true);
   };
+  const manual = () => {
+    lastRefresh = performance.now();
+    refresh(false);
+  };
   document.addEventListener("visibilitychange", visible);
   window.addEventListener("pageshow", restored);
   window.addEventListener("online", online);
+  window.addEventListener("carvisio:refresh-data", manual);
   return () => {
     document.removeEventListener("visibilitychange", visible);
     window.removeEventListener("pageshow", restored);
     window.removeEventListener("online", online);
+    window.removeEventListener("carvisio:refresh-data", manual);
   };
 }
 
@@ -636,6 +701,7 @@ export function startSync(): () => void {
   window.addEventListener("offline", onOffline);
   onAuth();
   useAuth.getState().load();
+  window.dispatchEvent(new Event("carvisio:update-safety-changed"));
 
   return () => {
     unsubStore();

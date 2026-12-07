@@ -7,6 +7,8 @@ import GarageSync from "@/components/garage-sync";
 import ConfirmationDialogHost from "@/components/confirmation-dialog";
 import AuthNotice from "@/components/auth-notice";
 import PwaProvider from "@/components/pwa-provider";
+import { PwaUpdateSplash } from "@/components/pwa-update-notice";
+import { PWA_UPDATE_BOOT_SCRIPT } from "@/lib/pwa-update-state";
 import { NavigationProvider } from "@/components/screen-navigation";
 import TouchInteractions from "@/components/touch-interactions";
 import PushOfferHost from "@/components/push-offer-host";
@@ -28,8 +30,10 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
         <script dangerouslySetInnerHTML={{ __html: FAMILY_INVITE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PWA_UPDATE_BOOT_SCRIPT }} />
       </head>
       <body>
+        <PwaUpdateSplash locale={lang} />
         <TouchInteractions />
         <LocaleProvider>
           <PwaProvider>

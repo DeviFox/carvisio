@@ -131,7 +131,11 @@ function FamilyEditor({ accessId, userId, initial, initialOffline, children }: {
     let refreshing = false;
     let accessChecked = !initialOffline;
     const sameUser = () => isCurrentFamilyUser(userId);
-    const publish = (value: SaveStatus) => { if (mounted) setStatus(value); };
+    const publish = (value: SaveStatus) => {
+      if (!mounted) return;
+      setStatus(value);
+      if (value === "saved") window.dispatchEvent(new Event("carvisio:update-safety-changed"));
+    };
     const hasChanges = () => !!changesBetween(session.saved, store.getState());
 
     function applyView(view: FamilyView) {
@@ -235,10 +239,14 @@ function FamilyEditor({ accessId, userId, initial, initialOffline, children }: {
       event.preventDefault();
       event.returnValue = "";
     };
+    const beforeAppUpdate = (event: Event) => {
+      if (hasChanges()) event.preventDefault();
+    };
     const unsubscribeRefresh = subscribeToGarageRefresh(() => { void reload(); });
     window.addEventListener("offline", offlineView);
     if (initialOffline && navigator.onLine) void reload();
     window.addEventListener("beforeunload", beforeUnload);
+    window.addEventListener("carvisio:before-app-update", beforeAppUpdate);
     return () => {
       mounted = false;
       actions.current = null;
@@ -246,6 +254,7 @@ function FamilyEditor({ accessId, userId, initial, initialOffline, children }: {
       unsubscribeRefresh();
       window.removeEventListener("offline", offlineView);
       window.removeEventListener("beforeunload", beforeUnload);
+      window.removeEventListener("carvisio:before-app-update", beforeAppUpdate);
     };
   }, [accessId, initial, initialOffline, store, userId]);
 
