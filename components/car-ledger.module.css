@@ -267,7 +267,7 @@
   gap: 6px;
   font-size: var(--fs-sm);
   font-weight: 500;
-  color: var(--ok-ink);
+  color: var(--ok);
 }
 .attentionHealthy svg { flex-shrink: 0; }
 

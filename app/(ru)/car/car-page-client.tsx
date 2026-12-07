@@ -41,7 +41,7 @@ import {
 	ExportIcon,
 } from "@/components/icons";
 import {api, ApiError, type VehicleView} from "@/lib/api";
-import {canUseMaintenancePreview, useAuth} from "@/lib/auth";
+import {useAuth} from "@/lib/auth";
 import {confirmAction} from "@/lib/confirmation";
 import {GarageStoreContext, useCarGarage} from "@/lib/store";
 import {useSync} from "@/lib/sync";
@@ -216,7 +216,6 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 	const deleteVehicle    = useCarGarage((s) => s.deleteVehicle);
 	const authStatus       = useAuth((s) => s.status);
 	const viewerId         = useAuth((s) => s.user?.id);
-	const showPlannedWork  = useAuth(canUseMaintenancePreview);
 	const [attempt, setAttempt] = useState(0);
 	const [lookup, setLookup] = useState<{
 		viewerId: string;
@@ -302,7 +301,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		|| (pushAction === "component" && components.some((component) => component.id === pushTarget
 			&& component.vehicleId === ownedVehicleId && !component.isArchived
 			&& systems.some((system) => system.id === component.systemId && !system.isArchived)))
-		|| (pushAction === "plan" && showPlannedWork
+		|| (pushAction === "plan"
 			&& reminders.some((reminder) => reminder.id === pushTarget && reminder.vehicleId === ownedVehicleId));
 	useEffect(() => {
 		if (!canOpenPushAction || !pushAction || !pushTargetReady) return;
@@ -385,7 +384,6 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		events.filter((e) => e.vehicleId === vehicle.id),
 	);
 	const vehiclePlans = reminders.filter((reminder) => reminder.vehicleId === vehicle.id);
-	const planComponents = components.filter((component) => component.vehicleId === vehicle.id);
 	const selectedPlan = vehiclePlans.find((reminder) => reminder.id === planDialog?.id);
 
 	const groups: SystemGroup[] = vehicleSystems.map((system) => {
@@ -744,19 +742,18 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 									) : null}
 								</div>
 							</aside>
-							{desktopLayout && vehicleSetup}
-						</div>
-
-						<div className={styles.ledger} id="car-ledger">
-							{showPlannedWork && !demoMode && !vehicle.isDemo && (
+							{!demoMode && !vehicle.isDemo && (
 								<PlannedWork
 									reminders={vehiclePlans}
-									components={planComponents}
 									readOnly={readOnly}
 									onAdd={() => setPlanDialog({})}
 									onSelect={(id) => setPlanDialog({id})}
 								/>
 							)}
+							{desktopLayout && vehicleSetup}
+						</div>
+
+						<div className={styles.ledger} id="car-ledger">
 							<section className={styles.systems} aria-label={t.car.carSystems}>
 								{groups.length === 0 ? (
 									<div className={styles.emptyNote}>{t.car.noSystems}</div>
@@ -797,12 +794,11 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 					vehicle={vehicle}
 				/>
 			)}
-			{showPlannedWork && planDialog && (selectedPlan || (!planDialog.id && !readOnly)) && (
+			{planDialog && (selectedPlan || (!planDialog.id && !readOnly)) && (
 				<PlanDialog
 					key={selectedPlan?.id ?? "new"}
 					vehicle={vehicle}
 					reminder={selectedPlan}
-					components={planComponents}
 					readOnly={readOnly}
 					onClose={() => setPlanDialog(null)}
 				/>

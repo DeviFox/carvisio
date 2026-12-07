@@ -2,16 +2,15 @@
 
 import { useId } from "react";
 import { CalendarClockIcon, ChevronDownIcon, PlusIcon } from "./icons";
-import { componentLabel, formatKm } from "@/lib/compute";
+import { formatKm } from "@/lib/compute";
 import { formatDate } from "@/lib/i18n";
 import { plans } from "@/lib/i18n/messages/plans";
 import { useLocale } from "@/lib/i18n/react";
-import type { Component, MaintenanceReminder } from "@/lib/types";
+import type { MaintenanceReminder } from "@/lib/types";
 import s from "./planned-work.module.css";
 
 type Props = {
   reminders: MaintenanceReminder[];
-  components: Component[];
   readOnly: boolean;
   onAdd: () => void;
   onSelect: (id: string) => void;
@@ -31,7 +30,7 @@ export function PlanDue({ reminder }: { reminder: MaintenanceReminder }) {
   );
 }
 
-export default function PlannedWork({ reminders, components, readOnly, onAdd, onSelect }: Props) {
+export default function PlannedWork({ reminders, readOnly, onAdd, onSelect }: Props) {
   const headingId = useId();
   const text = plans[useLocale()];
   const active = reminders
@@ -46,7 +45,6 @@ export default function PlannedWork({ reminders, components, readOnly, onAdd, on
     return (
       <ul className={s.list}>
         {items.map((reminder) => {
-          const part = components.find((component) => component.id === reminder.componentId);
           const status = reminder.status === "done" ? text.done : reminder.status === "dismissed" ? text.dismissed : null;
           return (
             <li key={reminder.id}>
@@ -56,7 +54,6 @@ export default function PlannedWork({ reminders, components, readOnly, onAdd, on
                   <strong className={s.name}>{reminder.title}</strong>
                   <span className={s.meta}>
                     <PlanDue reminder={reminder} />
-                    {part && ` · ${componentLabel(part)}`}
                     {status && ` · ${status}`}
                   </span>
                 </span>
@@ -70,6 +67,16 @@ export default function PlannedWork({ reminders, components, readOnly, onAdd, on
   }
 
   if (readOnly && reminders.length === 0) return null;
+  if (reminders.length === 0) return (
+    <button type="button" className={s.emptyAdd} id="planned-work" onClick={onAdd} data-press-feedback>
+      <CalendarClockIcon className={s.calendar} />
+      <span className={s.summary}>
+        <span className={s.emptyTitle}>{text.add}</span>
+        <span className={s.meta}>{text.empty}</span>
+      </span>
+      <ChevronDownIcon className={s.arrow} />
+    </button>
+  );
   return (
     <section className={s.card} id="planned-work" aria-labelledby={headingId}>
       <div className={s.header}>
@@ -80,7 +87,7 @@ export default function PlannedWork({ reminders, components, readOnly, onAdd, on
           </button>
         )}
       </div>
-      {active.length ? list(active) : <p className={s.empty}>{text.empty}</p>}
+      {active.length > 0 && list(active)}
       {closed.length > 0 && (
         <details className={s.closed}>
           <summary>{text.closed}<ChevronDownIcon /></summary>

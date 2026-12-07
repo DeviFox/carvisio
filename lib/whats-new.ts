@@ -10,6 +10,36 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "planned-maintenance",
+    publishedAt: "2026-12-07T10:00:00Z",
+    audience: "account",
+    text: {
+      ru: {
+        title: "Добавили планы работ",
+        description: "В карточке автомобиля можно запланировать обслуживание по дате или пробегу либо сохранить работу без срока.",
+      },
+      en: {
+        title: "Added planned work",
+        description: "Plan maintenance from the vehicle page by date or mileage, or save a task without a deadline.",
+      },
+    },
+  },
+  {
+    id: "maintenance-push-notifications",
+    publishedAt: "2026-12-06T10:00:00Z",
+    audience: "account",
+    text: {
+      ru: {
+        title: "Добавили push-уведомления",
+        description: "Включите уведомления в настройках, чтобы получать напоминания о замене деталей и обновлении пробега.\n\nДля iPhone добавили пошаговую инструкцию по установке Carvisio на экран «Домой» и включению уведомлений.",
+      },
+      en: {
+        title: "Added push notifications",
+        description: "Turn on notifications in settings to receive reminders about part replacements and mileage updates.\n\nOn iPhone, step-by-step instructions explain how to add Carvisio to your Home Screen and enable notifications.",
+      },
+    },
+  },
+  {
     id: "pdf-report-editor",
     publishedAt: "2026-12-06T06:32:50Z",
     audience: "everyone",

@@ -156,6 +156,9 @@ export interface MaintenanceReminder {
   title: string;
   dueAtMileageKm?: number;
   dueAtDate?: string;
+  estimatedCostMinorUnits?: number;
+  currency?: string;
+  notes?: string;
   priority: ReminderPriority;
   status: ReminderStatus;
 }

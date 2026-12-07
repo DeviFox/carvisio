@@ -216,12 +216,13 @@ func loadInspections(ctx context.Context, tx pgx.Tx, userID string, vehicleID *s
 
 func loadReminders(ctx context.Context, tx pgx.Tx, userID string, vehicleID *string) ([]Reminder, error) {
 	return collect(ctx, tx, `
-		SELECT id, vehicle_id, component_id, title, due_at_mileage_km, due_at_date::text, priority, status
+		SELECT id, vehicle_id, component_id, title, due_at_mileage_km, due_at_date::text,
+		       estimated_cost_minor_units, currency, notes, priority, status
 		FROM reminders WHERE user_id = $1 AND ($2::uuid IS NULL OR vehicle_id = $2)
 		ORDER BY vehicle_id, id`, userID, vehicleID,
 		func(r pgx.Rows, x *Reminder) error {
 			return r.Scan(&x.ID, &x.VehicleID, &x.ComponentID, &x.Title, &x.DueAtMileageKm, &x.DueAtDate,
-				&x.Priority, &x.Status)
+				&x.EstimatedCostMinorUnits, &x.Currency, &x.Notes, &x.Priority, &x.Status)
 		})
 }
 
@@ -310,10 +311,10 @@ func queueUpserts(b *pgx.Batch, userID string, g *Garage, merge bool) {
 	}
 
 	reminders := upsertSQL(merge, "reminders", "vehicle_id", "component_id", "title", "due_at_mileage_km",
-		"due_at_date", "priority", "status")
+		"due_at_date", "estimated_cost_minor_units", "currency", "notes", "priority", "status")
 	for _, x := range g.Reminders {
 		b.Queue(reminders, userID, x.ID, x.VehicleID, x.ComponentID, x.Title, x.DueAtMileageKm, x.DueAtDate,
-			x.Priority, x.Status)
+			x.EstimatedCostMinorUnits, x.Currency, x.Notes, x.Priority, x.Status)
 	}
 }
 

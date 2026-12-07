@@ -48,6 +48,24 @@ export function PhoneIcon(p: Props) {
   );
 }
 
+export function ShareIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M12 15V3m-4 4 4-4 4 4" />
+      <path d="M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2" />
+    </svg>
+  );
+}
+
+export function AddToHomeIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7" />
+      <path d="M18 15v8m-4-4h8" />
+    </svg>
+  );
+}
+
 export function BellIcon(p: Props) {
   return (
     <svg {...base} {...p}>

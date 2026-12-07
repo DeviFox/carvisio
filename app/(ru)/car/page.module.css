@@ -508,6 +508,7 @@
   /* Room after the page footer so the pinned bar never covers the end of the page. */
   .ctaSpacer { display: block; height: calc(76px + env(safe-area-inset-bottom)); }
   .carName { font-size: 24px; }
+  .stageColumn { gap: 24px; }
   .stage {
     grid-template-columns: 1fr;
     padding: 16px;

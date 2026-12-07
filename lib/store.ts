@@ -106,7 +106,9 @@ interface GarageState extends GarageData {
   addRecord: (input: AddRecordInput) => AddRecordResult;
 
   addReminder: (input: Omit<MaintenanceReminder, "id" | "status" | "priority">) => MaintenanceReminder;
-  updateReminder: (id: ID, patch: Partial<Pick<MaintenanceReminder, "title" | "dueAtDate" | "componentId" | "status">>) => void;
+  updateReminder: (id: ID, patch: Partial<Pick<MaintenanceReminder,
+    "title" | "dueAtDate" | "dueAtMileageKm" | "componentId" | "estimatedCostMinorUnits" | "currency" | "notes" | "status"
+  >>) => void;
   deleteReminder: (id: ID) => void;
 
   updateMileage: (

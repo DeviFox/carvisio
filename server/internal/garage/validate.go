@@ -136,6 +136,11 @@ func (g *Garage) validate(v *checker) {
 		v.id("vehicleId", x.VehicleID)
 		v.optID("componentId", x.ComponentID)
 		v.text("title", x.Title, maxNameLen)
+		if x.EstimatedCostMinorUnits != nil && *x.EstimatedCostMinorUnits < 0 {
+			v.fail("estimatedCostMinorUnits", "negative")
+		}
+		v.optText("currency", x.Currency, maxCurrencyLen)
+		v.optText("notes", x.Notes, maxNotesLen)
 		v.oneOf("priority", x.Priority, priorities)
 		v.oneOf("status", x.Status, reminderStatuses)
 	}

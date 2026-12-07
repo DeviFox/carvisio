@@ -290,8 +290,9 @@
   font-size: inherit;
   font-weight: 500;
   padding: 0;
+  transition: color 120ms ease;
 }
-.linkBtn:hover { text-decoration: underline; }
+.linkBtn:hover { color: var(--accent-hover); }
 
 .footer {
   display: flex;
@@ -343,9 +344,9 @@
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--accent);
-  text-underline-offset: 3px;
+  transition: color 120ms ease;
 }
-.subtitleLink:hover { text-decoration: underline; }
+.subtitleLink:hover { color: var(--accent-hover); }
 .subtitleLink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
 .deleteLink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
 

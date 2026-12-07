@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { canUseMaintenancePreview, useAuth } from "./auth";
 import type { GarageData } from "./types";
 
 const seenKey = "carvisio.push-offer-seen.v1";
@@ -16,7 +15,6 @@ export function hasReplacementIntervals(garage: Pick<GarageData, "components" | 
 }
 
 export function offerPushAfterFirstInterval() {
-  if (!canUseMaintenancePreview(useAuth.getState())) return;
   try { if (localStorage.getItem(seenKey)) return; } catch {}
   usePushOffer.setState({ requested: true });
 }

@@ -6,6 +6,7 @@ import { getConfirmation, settleConfirmation, subscribeToConfirmation } from "@/
 import { useT } from "@/lib/i18n/react";
 import { useModal } from "@/lib/use-modal";
 import s from "./dialog.module.css";
+import styles from "./confirmation-dialog.module.css";
 
 export default function ConfirmationDialogHost() {
   const request = useSyncExternalStore(subscribeToConfirmation, getConfirmation, () => null);
@@ -27,21 +28,21 @@ function ConfirmationDialog({ request }: { request: NonNullable<ReturnType<typeo
   const formPageOpen = document.documentElement.hasAttribute("data-modal-page");
   const overlay = (
     <div
-      className={`${s.overlay} ${s.confirmationOverlay}`}
+      className={`${s.overlay} ${s.confirmationOverlay} ${styles.overlay}`}
       data-modal-page-layer={formPageOpen ? "" : undefined}
       onClick={overlayClick}
       role="presentation"
     >
       <div
         ref={dialogRef}
-        className={`${s.dialog} ${s.narrow}`}
+        className={`${s.dialog} ${styles.dialog}`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={(event) => trapTab(event, dialogRef.current)}
       >
         <h2 id={titleId} className={s.title}>{request.message}</h2>
-        <div className={s.footerActions} data-modal-footer>
+        <div className={styles.actions} data-modal-footer>
           <button type="button" className={s.ghostBtn} ref={cancelRef} onClick={close}>
             {t.common.cancel}
           </button>

@@ -29,10 +29,6 @@ type AuthState = {
 
 const maintenancePreviewUserId = "9b6e594e-6b62-4f24-b68e-fb4b3db160e6";
 
-export function canUseMaintenancePreview({ status, user }: AuthState) {
-  return status === "user" && user?.id === maintenancePreviewUserId;
-}
-
 let loading: Promise<void> | null = null;
 
 // The last signed-in user, so a visit without a connection still opens the

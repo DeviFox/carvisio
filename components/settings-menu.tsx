@@ -3,7 +3,6 @@
 import { useScreenRouter } from "./screen-navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import shell from "@/app/page.module.css";
-import { canUseMaintenancePreview, useAuth } from "@/lib/auth";
 import { setLocale, storeLocale, type Locale } from "@/lib/i18n";
 import { useLocale, usePageLocale, useT } from "@/lib/i18n/react";
 import { getPref, setPref, subscribe, type ThemePref } from "@/lib/theme";
@@ -34,7 +33,6 @@ export default function SettingsMenu() {
   const router = useScreenRouter();
   const install = useInstallPrompt();
   const theme = useSyncExternalStore(subscribe, getPref, defaultTheme);
-  const showNotifications = useAuth(canUseMaintenancePreview);
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,7 +125,7 @@ export default function SettingsMenu() {
               </label>
             ))}
           </fieldset>
-          {showNotifications && (
+          {(
             <button type="button" className={`${styles.option} ${styles.notifications}`} onClick={() => {
               setOpen(false);
               buttonRef.current?.focus();
@@ -157,7 +155,7 @@ export default function SettingsMenu() {
           )}
         </div>
       )}
-      {showNotifications && notificationsOpen && <PushSettings onClose={() => setNotificationsOpen(false)} />}
+      {notificationsOpen && <PushSettings onClose={() => setNotificationsOpen(false)} />}
     </div>
   );
 }

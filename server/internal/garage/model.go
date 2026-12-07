@@ -127,14 +127,17 @@ type Inspection struct {
 }
 
 type Reminder struct {
-	ID             string  `json:"id"`
-	VehicleID      string  `json:"vehicleId"`
-	ComponentID    *string `json:"componentId,omitempty"`
-	Title          string  `json:"title"`
-	DueAtMileageKm *Km     `json:"dueAtMileageKm,omitempty"`
-	DueAtDate      *Date   `json:"dueAtDate,omitempty"`
-	Priority       string  `json:"priority"`
-	Status         string  `json:"status"`
+	ID                      string  `json:"id"`
+	VehicleID               string  `json:"vehicleId"`
+	ComponentID             *string `json:"componentId,omitempty"`
+	Title                   string  `json:"title"`
+	DueAtMileageKm          *Km     `json:"dueAtMileageKm,omitempty"`
+	DueAtDate               *Date   `json:"dueAtDate,omitempty"`
+	EstimatedCostMinorUnits *int64  `json:"estimatedCostMinorUnits,omitempty"`
+	Currency                *string `json:"currency,omitempty"`
+	Notes                   *string `json:"notes,omitempty"`
+	Priority                string  `json:"priority"`
+	Status                  string  `json:"status"`
 }
 
 // Km is a distance in whole kilometres. The client may send a fraction (a

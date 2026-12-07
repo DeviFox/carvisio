@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { ApiError, api, type PushPreferences } from "@/lib/api";
 import { useAuth, USER_KEY } from "@/lib/auth";
 import { push } from "@/lib/i18n/messages/push";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { clearPushDevice, pushBinding, pushRegistration, pushSupport, savePushDevice, vapidKey } from "@/lib/push-device";
 import { useModal } from "@/lib/use-modal";
-import { BellIcon, CloseIcon } from "./icons";
+import { AddToHomeIcon, BellIcon, CloseIcon, ShareIcon } from "./icons";
 import { useScreenRouter } from "./screen-navigation";
 import d from "./dialog.module.css";
 import s from "./push-settings.module.css";
@@ -32,11 +33,11 @@ function useDevice(userId: string | undefined) {
     let active = true;
     async function load() {
       try {
+        const support = pushSupport();
+        if (support !== "supported") return setDevice({ kind: support });
         const { publicKey } = await api.pushConfig();
         if (!active) return;
         if (!publicKey) return setDevice({ kind: "unavailable" });
-        const support = pushSupport();
-        if (support !== "supported") return setDevice({ kind: support });
         if (!userId) return setDevice({ kind: "signIn" });
 
         const registration = await pushRegistration();
@@ -127,8 +128,30 @@ function useDevice(userId: string | undefined) {
   return { device, permission, busy, message, enable, disable, test, refresh };
 }
 
-function InstallSteps({ text }: { text: Text }) {
-  return <details className={s.install}><summary>{text.install}</summary><p>{text.installHint}</p></details>;
+function InstallGuide({ text }: { text: Text }) {
+  const headingId = useId();
+  return <>
+    <section className={s.installCard} aria-labelledby={headingId}>
+      <div className={s.bell}><BellIcon width={32} height={32} /></div>
+      <h3 className={s.installHeading} id={headingId}>{text.offer}</h3>
+      <p className={s.installIntro}>{text.installHint}</p>
+      <ol className={s.installSteps} aria-label={text.install}>
+        <li>
+          <span className={s.installIcon}><ShareIcon /></span>
+          <span>{text.installShare}</span>
+        </li>
+        <li>
+          <span className={s.installIcon}><AddToHomeIcon /></span>
+          <span>{text.installHome}</span>
+        </li>
+        <li>
+          <Image className={s.installAppIcon} src="/pwa/icon-512.png" width={40} height={40} alt="" unoptimized />
+          <span>{text.installOpen}</span>
+        </li>
+      </ol>
+    </section>
+    <p className={s.installFooter}>{text.installFooter}</p>
+  </>;
 }
 
 function useGoToSignIn() {
@@ -139,12 +162,34 @@ function useGoToSignIn() {
   };
 }
 
+function Switch({ label, description, checked, disabled, onChange }: {
+  label: string;
+  description?: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const labelId = useId();
+  const descriptionId = useId();
+  return (
+    <label className={s.choice}>
+      <span className={s.choiceText}>
+        <span id={labelId}>{label}</span>
+        {description && <span className={s.hint} id={descriptionId}>{description}</span>}
+      </span>
+      <input className={s.switch} type="checkbox" role="switch" checked={checked} disabled={disabled}
+        aria-labelledby={labelId} aria-describedby={description ? descriptionId : undefined}
+        onChange={(event) => onChange(event.target.checked)} />
+    </label>
+  );
+}
+
 function DeviceActions({ text, state, offer, onEnabled }: {
   text: Text; state: ReturnType<typeof useDevice>; offer?: boolean; onEnabled?: () => void;
 }) {
   const signIn = useGoToSignIn();
   const { device, permission, busy, message } = state;
-  if (device.kind === "install") return <InstallSteps text={text} />;
+  if (device.kind === "install") return null;
   if (device.kind === "signIn") return <>
     <p className={d.subtitle}>{text.signInHint}</p>
     <button className={d.primary} type="button" onClick={signIn}>{text.signIn}</button>
@@ -156,15 +201,15 @@ function DeviceActions({ text, state, offer, onEnabled }: {
   if (device.kind !== "ready") return <p className={d.subtitle} role="status">{text[device.kind]}</p>;
   const enabled = !!device.installationId;
   return <>
-    {!offer && <p className={s.deviceStatus}>
-      <span data-active={enabled && permission !== "denied"} />
-      {permission === "denied" ? text.blockedStatus : enabled ? text.on : text.off}
-    </p>}
+    {!offer && <Switch label={text.device}
+      description={permission === "denied" ? text.blockedStatus : enabled ? text.on : text.off}
+      checked={enabled} disabled={busy || (!enabled && permission === "denied")}
+      onChange={(checked) => { void (checked ? state.enable() : state.disable()); }} />}
     {permission === "denied" && <p className={d.subtitle}>{text.blocked}</p>}
     {enabled ? <>
-      {permission !== "denied" && <button className={d.ghostBtn} type="button" disabled={busy} onClick={state.test}>{text.test}</button>}
-      <button className={s.secondary} type="button" disabled={busy} onClick={state.disable}>{text.disable}</button>
-    </> : permission !== "denied" && (
+      {permission !== "denied" && <button className={offer ? d.ghostBtn : s.test} type="button" disabled={busy} onClick={state.test}>{text.test}</button>}
+      {offer && <button className={s.secondary} type="button" disabled={busy} onClick={state.disable}>{text.disable}</button>}
+    </> : offer && permission !== "denied" && (
       <button className={d.primary} type="button" disabled={busy} onClick={() => {
         void state.enable().then((success) => { if (success) onEnabled?.(); });
       }}>{busy ? text.saving : text.enable}</button>
@@ -199,35 +244,33 @@ function Preferences({ userId, text }: { userId: string; text: Text }) {
   }
 
   if (!prefs) return error ? (
-    <div className={s.tile}>
+    <div className={s.loadError}>
       <p className={d.subtitle} role="status">{text.backendError}</p>
       <button className={d.ghostBtn} type="button" onClick={() => { setError(false); setAttempt((n) => n + 1); }}>{text.retry}</button>
     </div>
   ) : null;
 
-  return <fieldset className={`${s.tile} ${s.topics}`} disabled={busy}>
-    <legend>{text.topics}</legend>
-    {(["replacement", "plans", "mileage"] as const).map((topic) => (
-      <label className={s.choice} key={topic}>
-        <input type="checkbox" checked={prefs[topic]} onChange={(e) => { void change({ [topic]: e.target.checked }); }} />
-        <span>{text[topic]}</span>
-      </label>
-    ))}
-    {prefs.mileage && <label className={s.period}>
-      <span>{text.mileageDays}</span>
-      <select className={d.select} value={prefs.mileageDays} onChange={(e) => { void change({ mileageDays: Number(e.target.value) }); }}>
-        {[7, 14, 30].map((days) => <option value={days} key={days}>{text.days(days)}</option>)}
-      </select>
-    </label>}
-    <div className={s.family}>
-      <label className={s.choice}>
-        <input type="checkbox" checked={prefs.family} onChange={(e) => { void change({ family: e.target.checked }); }} />
-        <span>{text.family}</span>
-      </label>
-      <p className={d.subtitle}>{text.familyHint}</p>
-    </div>
+  return <>
+    <section className={s.topics} aria-label={text.topics} aria-busy={busy}>
+      <h3 className={s.groupHeading}>{text.topics}</h3>
+      {(["replacement", "plans", "mileage"] as const).map((topic) => (
+        <Switch key={topic} label={text[topic]} checked={prefs[topic]} disabled={busy}
+          onChange={(checked) => { void change({ [topic]: checked }); }} />
+      ))}
+      {prefs.mileage && <label className={s.period}>
+        <span>{text.mileageDays}</span>
+        <select className={d.select} value={prefs.mileageDays} disabled={busy}
+          onChange={(e) => { void change({ mileageDays: Number(e.target.value) }); }}>
+          {[7, 14, 30].map((days) => <option value={days} key={days}>{text.days(days)}</option>)}
+        </select>
+      </label>}
+    </section>
+    <section className={s.family} aria-label={text.family} aria-busy={busy}>
+      <Switch label={text.family} description={text.familyHint} checked={prefs.family} disabled={busy}
+        onChange={(checked) => { void change({ family: checked }); }} />
+    </section>
     {error && <p className={d.subtitle} role="alert">{text.saveError}</p>}
-  </fieldset>;
+  </>;
 }
 
 export default function PushSettings({ onClose, offer = false }: { onClose: () => void; offer?: boolean }) {
@@ -242,16 +285,18 @@ function PushSettingsPanel({ onClose, offer, userId }: { onClose: () => void; of
   const ref = useRef<HTMLDivElement>(null);
   const state = useDevice(userId);
   const kind = state.device.kind;
+  const installNeeded = kind === "install";
   const hidden = offer && (kind === "loading" || kind === "unsupported" || kind === "unavailable" || kind === "error"
     || (kind === "ready" && !!state.device.installationId));
   const { overlayClick, trapTab, dismiss } = useModal(!hidden, onClose, ref);
   if (hidden) return null;
 
   return createPortal(
-    <div className={`${d.overlay} ${offer ? s.offerOverlay : ""}`} onClick={overlayClick}>
-      <div className={`${d.dialog} ${d.narrow} ${offer ? s.offer : s.settings}`} ref={ref} role="dialog"
+    <div className={`${d.overlay} ${offer ? s.offerOverlay : ""} ${installNeeded ? s.installOverlay : ""}`}
+      role="presentation" onClick={overlayClick}>
+      <div className={`${d.dialog} ${d.narrow} ${offer && !installNeeded ? s.offer : s.settings} ${installNeeded ? s.installDialog : ""}`} ref={ref} role="dialog"
         aria-modal="true" aria-labelledby={titleId} onKeyDown={(e) => trapTab(e, ref.current)}>
-        {offer ? <>
+        {offer && !installNeeded ? <>
           <div className={s.bell}><BellIcon width={32} height={32} /></div>
           <h2 className={d.title} id={titleId}>{text.offer}</h2>
           <p className={s.offerBody}>{text.offerHint}</p>
@@ -262,11 +307,13 @@ function PushSettingsPanel({ onClose, offer, userId }: { onClose: () => void; of
             <h2 className={d.title} id={titleId}>{text.settings}</h2>
             <button type="button" className={d.close} aria-label={t.common.close} onClick={dismiss}><CloseIcon /></button>
           </header>
-          <section className={s.tile} aria-label={text.device}>
-            <h3>{text.device}</h3>
-            <DeviceActions state={state} text={text} />
-          </section>
-          {userId && <Preferences userId={userId} text={text} />}
+          {installNeeded ? <InstallGuide text={text} /> : <>
+            <section className={s.device} aria-label={text.device} aria-busy={state.busy}>
+              {kind !== "ready" && <h3 className={s.groupHeading}>{text.device}</h3>}
+              <DeviceActions state={state} text={text} />
+            </section>
+            {userId && <Preferences userId={userId} text={text} />}
+          </>}
         </>}
       </div>
     </div>, document.body,

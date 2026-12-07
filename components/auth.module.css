@@ -134,6 +134,7 @@
   border-radius: var(--r-xs);
 }
 .link:hover { text-decoration: underline; }
+button.link:hover { color: var(--accent-hover); text-decoration: none; }
 button.link:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
 
 .labelLink {

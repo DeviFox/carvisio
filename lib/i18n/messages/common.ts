@@ -10,7 +10,7 @@ const ru = {
   delete: "Удалить",
   notSet: "не указан",
   optional: "необязательно",
-  discardConfirm: "Закрыть без сохранения? Введённое пропадёт.",
+  discardConfirm: "Закрыть без сохранения?",
   discardChanges: "Сбросить изменения",
 
   status: {
@@ -123,7 +123,7 @@ const en: CommonMessages = {
   delete: "Delete",
   notSet: "not set",
   optional: "optional",
-  discardConfirm: "Close without saving? What you entered will be lost.",
+  discardConfirm: "Close without saving?",
   discardChanges: "Discard changes",
 
   status: {

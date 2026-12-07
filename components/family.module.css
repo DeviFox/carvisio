@@ -29,8 +29,9 @@
   font-weight: 550;
   min-height: 36px;
   text-align: left;
+  transition: color 120ms ease;
 }
-.action:hover { text-decoration: underline; }
+.action:hover { color: var(--accent-hover); }
 
 .status {
   padding: 10px 16px;
