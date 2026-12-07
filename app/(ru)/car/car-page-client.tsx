@@ -13,7 +13,6 @@ import styles from "./page.module.css";
 import shellStyles from "@/app/page.module.css";
 import CarIllustration from "@/components/car-illustration";
 import AppBar, { VersionTag } from "@/components/app-bar";
-import WhatsNew from "@/components/whats-new";
 import AccountControl from "@/components/account-control";
 import OfflineBanner from "@/components/offline-banner";
 import SettingsMenu from "@/components/settings-menu";
@@ -33,7 +32,6 @@ import AddCarDialog from "@/components/add-car-dialog";
 import ReportPanel from "@/components/report-panel";
 import {
 	ArrowLeftIcon,
-	HelpIcon,
 	HistoryIcon,
 	PlusIcon,
 	MoreIcon,
@@ -346,9 +344,8 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 						<ArrowLeftIcon/>
 					</button>
 					<div className={shellStyles.topActions}>
-						<WhatsNew/>
-						<AccountControl compact/>
 						<SettingsMenu/>
+						<AccountControl compact/>
 					</div>
 				</header>
 				<AppBar home/>
@@ -596,12 +593,8 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 						</button>
 					)}
 					<div className={`${shellStyles.topActions} ${demoMode ? styles.demoTopTools : ""}`}>
-						<WhatsNew/>
-						<button type="button" className={shellStyles.toolBtn} onClick={openHelp} aria-label={t.garage.howItWorks}>
-							<HelpIcon/>
-						</button>
+						<SettingsMenu onHelp={openHelp}/>
 						<AccountControl compact/>
-						<SettingsMenu/>
 					</div>
 				</header>
 

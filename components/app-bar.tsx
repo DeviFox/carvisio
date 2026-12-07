@@ -3,11 +3,9 @@
 import BrandMark from "@/components/brand-mark";
 import { ScreenLink as Link } from "./screen-navigation";
 import styles from "@/app/page.module.css";
-import { GarageIcon, HelpIcon, MessageIcon } from "./icons";
+import { GarageIcon, MessageIcon } from "./icons";
 import AccountControl from "./account-control";
 import SettingsMenu from "./settings-menu";
-import WhatsNew from "./whats-new";
-import FeedbackHost from "./feedback-dialog";
 import { APP_VERSION, useFeedback } from "@/lib/feedback";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { LOCALIZED_PATHS } from "@/lib/i18n";
@@ -42,20 +40,14 @@ export default function AppBar({ home, onHelp, bare }: Props) {
         )}
       </nav>
       <div className={styles.appTools}>
-        {bare ? null : <WhatsNew />}
-        {onHelp ? (
-          <button type="button" className={styles.toolBtn} onClick={onHelp} aria-label={t.garage.howItWorks} title={t.garage.howItWorks}>
-            <HelpIcon />
-          </button>
-        ) : null}
+        <SettingsMenu onHelp={onHelp} />
         {bare ? null : <AccountControl />}
-        <SettingsMenu />
       </div>
     </div>
   );
 }
 
-// The footer also hosts the feedback dialog.
+// Secondary reading links and a shortcut to feedback.
 export function VersionTag() {
   const t = useT();
   const locale = useLocale();
@@ -73,7 +65,6 @@ export function VersionTag() {
         {t.feedback.link}
       </button>
       <span className={styles.versionNumber}>v{APP_VERSION}</span>
-      <FeedbackHost />
     </footer>
   );
 }

@@ -21,12 +21,10 @@ import styles from "./whats-new.module.css";
 
 const unreadOnServer = () => false;
 
-export default function WhatsNew() {
-  const t = useT().whatsNew;
+export function useReleaseUpdates() {
   const status = useAuth((state) => state.status);
   const user = useAuth((state) => state.user);
   const scope = user ? `account.${user.id}` : status === "guest" ? "guest" : null;
-  const [open, setOpen] = useState(false);
   const unread = useSyncExternalStore(
     subscribeToReleaseReads,
     () => scope !== null && unreadReleaseIds(visibleReleaseNotes(!!user), scope, user?.createdAt).length > 0,
@@ -47,9 +45,13 @@ export default function WhatsNew() {
     rememberGuestSince(since);
   }, [status]);
 
-  useEffect(() => {
-    if (open && scope !== null) markReleasesRead(visibleReleaseNotes(scope !== "guest"), scope);
-  }, [open, scope]);
+  return { unread, scope, inAccount: !!user, accountSince: user?.createdAt };
+}
+
+export default function WhatsNew() {
+  const t = useT().whatsNew;
+  const [open, setOpen] = useState(false);
+  const { unread, ...releases } = useReleaseUpdates();
 
   return (
     <>
@@ -66,14 +68,14 @@ export default function WhatsNew() {
         <span className={styles.label}>{t.title}</span>
       </button>
       {open && createPortal(
-        <WhatsNewDialog inAccount={!!user} scope={scope} accountSince={user?.createdAt} onClose={() => setOpen(false)} />,
+        <WhatsNewDialog {...releases} onClose={() => setOpen(false)} />,
         document.body,
       )}
     </>
   );
 }
 
-function WhatsNewDialog({ inAccount, scope, accountSince, onClose }: {
+export function WhatsNewDialog({ inAccount, scope, accountSince, onClose }: {
   inAccount: boolean;
   scope: string | null;
   accountSince?: string;
@@ -87,6 +89,9 @@ function WhatsNewDialog({ inAccount, scope, accountSince, onClose }: {
   const notes = visibleReleaseNotes(inAccount);
   // Opening the dialog marks the list as read. Keep its markers visible until it closes.
   const [unreadAtOpen] = useState(() => new Set(scope === null ? [] : unreadReleaseIds(notes, scope, accountSince)));
+  useEffect(() => {
+    if (scope !== null) markReleasesRead(visibleReleaseNotes(inAccount), scope);
+  }, [inAccount, scope]);
   const notesByDay = new Map<string, typeof notes>();
   for (const note of notes) {
     const day = new Date(note.publishedAt).toISOString().slice(0, 10);

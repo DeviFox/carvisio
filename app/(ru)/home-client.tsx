@@ -11,14 +11,13 @@ import AddCarDialog from "@/components/add-car-dialog";
 import AppBar, { VersionTag } from "@/components/app-bar";
 import AccountControl from "@/components/account-control";
 import SettingsMenu from "@/components/settings-menu";
-import WhatsNew from "@/components/whats-new";
 import AuthNotice from "@/components/auth-notice";
 import OfflineBanner from "@/components/offline-banner";
 import HelpReference from "@/components/intro-card";
 import GarageWelcome, { hasSeenGarageWelcome, rememberGarageWelcome } from "@/components/garage-welcome";
 import { createDemoGarage, DEMO_PATH } from "@/lib/demo-garage";
 import { DELOREAN_IMAGE } from "@/lib/iso/vehicle-images";
-import { HelpIcon, PlusIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
 import { useGarage } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -149,12 +148,8 @@ export default function HomeClient() {
             <div className={styles.brandName}>carvisio</div>
           </div>
           <div className={styles.topActions}>
-            <WhatsNew />
-            <button type="button" className={styles.toolBtn} onClick={openHelp} aria-label={t.garage.howItWorks}>
-              <HelpIcon />
-            </button>
+            <SettingsMenu onHelp={openHelp} />
             <AccountControl compact />
-            <SettingsMenu />
           </div>
         </header>
         <AppBar onHelp={openHelp} />

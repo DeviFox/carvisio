@@ -10,6 +10,21 @@ type ReleaseNote = {
 // Keep IDs stable when correcting copy. Give each new announcement its own ID.
 const releaseNotes: readonly ReleaseNote[] = [
   {
+    id: "settings-and-account-menus",
+    publishedAt: "2026-12-07T17:12:18Z",
+    audience: "everyone",
+    text: {
+      ru: {
+        title: "Обновили меню настроек и аккаунта",
+        description: "Собрали настройки языка и оформления, уведомлений, справочник, раздел «Что нового?» и обратную связь в меню под шестерёнкой. Жёлтая точка отмечает непрочитанные обновления.\n\n  Справочник на компьютере стал компактнее.",
+      },
+      en: {
+        title: "Updated settings and account menus",
+        description: "Language, appearance, notifications, the help guide, What’s new and feedback now live in the menu under the gear icon. A yellow dot marks unread updates.\n\n  The help guide on desktop is now more compact.",
+      },
+    },
+  },
+  {
     id: "planned-maintenance",
     publishedAt: "2026-12-07T10:00:00Z",
     audience: "account",

@@ -20,8 +20,8 @@
 .root { position: relative; }
 
 .avatar {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
@@ -30,6 +30,56 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1;
+}
+
+.overlay {
+  composes: gridOverlay from "./modal-viewport.module.css";
+  z-index: 50;
+  --modal-align: end;
+  background: var(--overlay);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-height: min(90dvh, var(--modal-max-height, 100%));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 28px 20px max(20px, var(--modal-safe-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--card-raised);
+  box-shadow: var(--shadow-lg);
+}
+
+.handle {
+  position: absolute;
+  inset: 10px auto auto 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.header h2 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.close { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--r-sm); color: var(--muted); }
+.close:hover { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink); }
+
+.identity { display: flex; align-items: center; gap: 14px; padding-block: 26px 28px; }
+.profileAvatar { width: 52px; height: 52px; flex: none; font-size: 24px; }
+.identityText { display: grid; gap: 6px; min-width: 0; }
+.identity .email { font-size: 16px; }
+.syncStatus { margin: 0; color: var(--ok-ink); font-size: var(--fs-sm); line-height: 1.4; }
+.syncPending { color: var(--muted); }
+.sheetActions { border-top: 1px solid var(--line); padding-top: 18px; }
+.sheet .logout { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 0; font-size: var(--fs-base); font-weight: 400; }
+.sheet .logout svg { flex: none; color: var(--muted); }
+.sheet .error { padding: 8px 0 0; }
+
+@media (max-width: 820px) {
+  .trigger { width: 40px; height: 40px; }
+  .avatar:not(.profileAvatar) { width: 30px; height: 30px; font-size: var(--fs-base); }
 }
 
 /* Signed in: the person icon is in ink, a step up from the tools at rest. */

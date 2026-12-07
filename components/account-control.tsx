@@ -1,13 +1,25 @@
 "use client";
 
 import { ScreenLink as Link } from "./screen-navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import shell from "@/app/page.module.css";
 import styles from "./account-control.module.css";
-import { UserIcon } from "./icons";
+import { CloseIcon, UserIcon } from "./icons";
 import { commonAuthError, useAuth } from "@/lib/auth";
-import { flushBeforeLogout } from "@/lib/sync";
+import { flushBeforeLogout, useSync } from "@/lib/sync";
+import { useGarage } from "@/lib/store";
+import { useModal } from "@/lib/use-modal";
 import { useT } from "@/lib/i18n/react";
+
+const mobileQuery = "(max-width: 820px)";
+const subscribeToViewport = (notify: () => void) => {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+};
+const isMobile = () => window.matchMedia(mobileQuery).matches;
+const desktopOnServer = () => false;
 
 type Props = {
   // Phones: an icon only, the top bar has no room for a word.
@@ -29,11 +41,12 @@ export default function AccountControl({ compact }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const mobile = useSyncExternalStore(subscribeToViewport, isMobile, desktopOnServer);
 
   useEffect(load, [load]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || mobile) return;
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -49,7 +62,7 @@ export default function AccountControl({ compact }: Props) {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, mobile]);
 
   // Until /api/me answers, hold the guest control's exact footprint, invisibly:
   // most visitors are guests, so the row doesn't jump when the answer lands.
@@ -104,7 +117,7 @@ export default function AccountControl({ compact }: Props) {
       className={styles.root}
       // Tabbing away (either direction) closes the panel instead of leaving it over the page.
       onBlur={(e) => {
-        if (open && !rootRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (open && !mobile && !rootRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
       <button
@@ -113,7 +126,8 @@ export default function AccountControl({ compact }: Props) {
         className={`${shell.toolBtn} ${styles.trigger}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
+        aria-haspopup={mobile ? "dialog" : undefined}
         aria-label={t.auth.account.label(user.email)}
         title={user.email}
       >
@@ -121,7 +135,18 @@ export default function AccountControl({ compact }: Props) {
             signed out must look different at a glance. */}
         <span className={styles.avatar} aria-hidden="true">{initial(user.email)}</span>
       </button>
-      {open ? (
+      {open && mobile ? createPortal(
+        <AccountSheet
+          id={panelId}
+          email={user.email}
+          userId={user.id}
+          busy={busy}
+          error={error}
+          onClose={() => setOpen(false)}
+          onLogout={onLogout}
+        />,
+        document.body,
+      ) : open ? (
         <div id={panelId} className={styles.panel}>
           <div className={styles.who}>
             <span className={styles.whoLabel}>{t.auth.account.signedInAs}</span>
@@ -133,6 +158,66 @@ export default function AccountControl({ compact }: Props) {
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function AccountSheet({ id, email, userId, busy, error, onClose, onLogout }: {
+  id: string;
+  email: string;
+  userId: string;
+  busy: boolean;
+  error: string;
+  onClose: () => void;
+  onLogout: () => void;
+}) {
+  const t = useT();
+  const offline = useSync((state) => state.offline);
+  const refused = useSync((state) => state.refused);
+  const garageOwner = useGarage((state) => state.ownerId);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const { dismiss, overlayClick, trapTab } = useModal(true, onClose, dialogRef);
+  const waiting = garageOwner !== userId;
+  const syncStatus = refused ? t.auth.account.pendingSync : offline ? t.garage.offlineMode
+    : waiting ? t.auth.account.syncing : t.garage.synced;
+
+  return (
+    <div className={styles.overlay} role="presentation" onClick={overlayClick}>
+      <div
+        ref={dialogRef}
+        id={id}
+        className={styles.sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={(event) => trapTab(event, dialogRef.current)}
+      >
+        <span className={styles.handle} aria-hidden="true" />
+        <div className={styles.header}>
+          <h2 id={titleId}>{t.auth.account.title}</h2>
+          <button type="button" className={styles.close} onClick={dismiss} aria-label={t.common.close}>
+            <CloseIcon />
+          </button>
+        </div>
+        <div className={styles.identity}>
+          <span className={`${styles.avatar} ${styles.profileAvatar}`} aria-hidden="true">{initial(email)}</span>
+          <div className={styles.identityText}>
+            <span className={styles.email}>{email}</span>
+            <p className={`${styles.syncStatus} ${refused || offline || waiting ? styles.syncPending : ""}`} role="status">{syncStatus}</p>
+          </div>
+        </div>
+        <div className={styles.sheetActions}>
+          <button type="button" className={styles.logout} onClick={onLogout} disabled={busy}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 4H5v16h4M10 12h10m-4-4 4 4-4 4" />
+            </svg>
+            {busy ? t.auth.account.signingOut : t.auth.account.signOutAccount}
+          </button>
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+        </div>
+      </div>
     </div>
   );
 }
