@@ -19,13 +19,6 @@ const languages = [
 const themes: readonly ThemePref[] = ["system", "light", "dark"];
 const defaultTheme = () => "system" as const;
 
-function showIosInstallHelp() {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
-    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return ios && !("standalone" in navigator && navigator.standalone)
-    && !window.matchMedia("(display-mode: standalone)").matches;
-}
-
 export default function SettingsMenu() {
   const t = useT().garage.settings;
   const locale = useLocale();
@@ -134,24 +127,6 @@ export default function SettingsMenu() {
               <BellIcon width={16} height={16} />
               {push[locale].settings}
             </button>
-          )}
-          {install ? (
-            <button
-              type="button"
-              className={`${styles.option} ${styles.installButton}`}
-              onClick={() => {
-                install();
-                setOpen(false);
-                buttonRef.current?.focus();
-              }}
-            >
-              {t.install}
-            </button>
-          ) : showIosInstallHelp() && (
-            <details>
-              <summary className={`${styles.option} ${styles.installSummary}`}>{t.install}</summary>
-              <p className={styles.installHelp}>{t.installIos}</p>
-            </details>
           )}
         </div>
       )}

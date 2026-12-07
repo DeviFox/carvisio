@@ -39,10 +39,14 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   const version = document.querySelector<HTMLMetaElement>('meta[name="carvisio-build"]')?.content;
   const appVersion = document.querySelector<HTMLMetaElement>('meta[name="carvisio-app-version"]')?.content ?? APP_VERSION;
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const networkNavigation = navigation?.workerStart === 0;
+  let initialController = navigator.serviceWorker.controller;
   const returned = readUpdateReturn();
   let restoring = returned?.version === version;
   let registration: ServiceWorkerRegistration | undefined;
   let candidate: Candidate | null = null;
+  let alignmentTarget: Candidate | null = null;
+  let aligning = false;
   let intent: Intent | null = null;
   let state: PwaUpdateState = { status: "idle" };
   let disposed = false;
@@ -53,6 +57,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   let checking = false;
   let lastCheck = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let alignmentRetry: ReturnType<typeof setTimeout> | undefined;
   let activationTimeout: ReturnType<typeof setTimeout> | undefined;
   let toastTimeout: ReturnType<typeof setTimeout> | undefined;
   const workerListeners = new Map<ServiceWorker, () => void>();
@@ -104,6 +109,29 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   function retryApply() {
     clearTimeout(retry);
     retry = setTimeout(() => { void applyWhenSafe(); }, 3_000);
+  }
+
+  async function alignWorker() {
+    if (disposed || !alignmentTarget || aligning || busy || !navigator.onLine
+      || document.visibilityState !== "visible") return;
+    if (reloadBlock()) {
+      if (state.status === "checking") publish({ status: "idle" });
+      return;
+    }
+    const target = alignmentTarget;
+    if (target.worker.state === "redundant") { alignmentTarget = null; return; }
+    aligning = true;
+    try {
+      const result = await workerReply(target.worker, { type: "ACTIVATE_UPDATE", version: target.version });
+      if (disposed || alignmentTarget?.worker !== target.worker) return;
+      if (result?.status === "blocked") {
+        clearTimeout(alignmentRetry);
+        alignmentRetry = setTimeout(() => { void alignWorker(); }, 3_000);
+      } else if (result?.status !== "activating") {
+        console.warn("Could not align the Carvisio worker with the loaded page");
+        if (state.status === "checking") { intent = null; publish({ status: "idle" }); }
+      }
+    } finally { aligning = false; }
   }
 
   function reloadCandidate(build: Candidate) {
@@ -162,6 +190,25 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
     const build = await workerBuild(worker);
     if (disposed || !build) return;
     if (build.version === version) {
+      // A hard reload can already contain the new app while its matching
+      // worker is still waiting. Activate it without reloading that page.
+      if (!active && worker.state === "installed") {
+        alignmentTarget = { ...build, worker, active: false };
+        void alignWorker();
+        return;
+      }
+      if (active && alignmentTarget?.version === build.version) {
+        alignmentTarget = null;
+        clearTimeout(alignmentRetry);
+        const announce = intent === "pull" || intent === "user";
+        intent = null;
+        candidate = null;
+        if (announce) {
+          publish({ status: "updated", appVersion });
+          toastTimeout = setTimeout(() => { publish({ status: "idle" }); presentCandidate(); }, 3_000);
+        } else if (state.status === "checking" || state.status === "error") publish({ status: "idle" });
+        return;
+      }
       if (state.status === "checking" && !registration?.installing && !registration?.waiting) {
         intent = null;
         publish({ status: "idle" });
@@ -169,6 +216,9 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
       return;
     }
     if (active && navigator.serviceWorker.controller !== worker) return;
+    // Forced reloads bypass the worker. Their network HTML can be newer
+    // than the initial controller, which must not be offered as an update.
+    if (active && networkNavigation && worker === initialController && candidate?.version !== build.version) return;
     if (!active && worker.state !== "installed" && worker.state !== "activating" && worker.state !== "activated") return;
     if (busy) {
       if (active && candidate?.version === build.version) {
@@ -205,6 +255,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   function controllerChanged() {
     const controller = navigator.serviceWorker.controller;
     if (!controller) return;
+    initialController ??= controller;
     controller.postMessage({ type: "CLIENT_READY" });
     void inspectWorker(controller, startupEligible ? "startup" : "background", true);
   }
@@ -267,6 +318,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
 
   function safetyChanged() {
     finishReturn();
+    void alignWorker();
     if (intent) void applyWhenSafe();
     else if (state.status === "ready" || state.status === "idle") presentCandidate();
   }
@@ -280,6 +332,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
   function onVisible() {
     if (document.visibilityState !== "visible") return;
     finishReturn();
+    void alignWorker();
     if (intent) void applyWhenSafe();
     void check();
   }
@@ -385,6 +438,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
     dismiss: () => {
       intent = null;
       clearTimeout(retry);
+      clearTimeout(alignmentRetry);
       if (candidate) {
         dismissed = candidate.appVersion;
         try { sessionStorage.setItem(dismissedKey, dismissed); } catch {}
@@ -395,6 +449,7 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
       disposed = true;
       clearInterval(interval);
       clearTimeout(retry);
+      clearTimeout(alignmentRetry);
       clearTimeout(activationTimeout);
       clearTimeout(toastTimeout);
       observer.disconnect();

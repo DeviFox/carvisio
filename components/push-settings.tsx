@@ -9,7 +9,7 @@ import { push } from "@/lib/i18n/messages/push";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { clearPushDevice, pushBinding, pushRegistration, pushSupport, savePushDevice, vapidKey } from "@/lib/push-device";
 import { useModal } from "@/lib/use-modal";
-import { AddToHomeIcon, BellIcon, CloseIcon, ShareIcon } from "./icons";
+import { AddToHomeIcon, BellIcon, ChevronDownIcon, CloseIcon, ShareIcon } from "./icons";
 import { useScreenRouter } from "./screen-navigation";
 import d from "./dialog.module.css";
 import s from "./push-settings.module.css";
@@ -128,13 +128,15 @@ function useDevice(userId: string | undefined) {
   return { device, permission, busy, message, enable, disable, test, refresh };
 }
 
-function InstallGuide({ text }: { text: Text }) {
+function InstallGuide({ text, compact = false }: { text: Text; compact?: boolean }) {
   const headingId = useId();
   return <>
-    <section className={s.installCard} aria-labelledby={headingId}>
-      <div className={s.bell}><BellIcon width={32} height={32} /></div>
-      <h3 className={s.installHeading} id={headingId}>{text.offer}</h3>
-      <p className={s.installIntro}>{text.installHint}</p>
+    <section className={compact ? s.inlineGuide : s.installCard} aria-labelledby={compact ? undefined : headingId} aria-label={compact ? text.install : undefined}>
+      {!compact && <>
+        <div className={s.bell}><BellIcon width={32} height={32} /></div>
+        <h3 className={s.installHeading} id={headingId}>{text.offer}</h3>
+        <p className={s.installIntro}>{text.installHint}</p>
+      </>}
       <ol className={s.installSteps} aria-label={text.install}>
         <li>
           <span className={s.installIcon}><ShareIcon /></span>
@@ -189,7 +191,15 @@ function DeviceActions({ text, state, offer, onEnabled }: {
 }) {
   const signIn = useGoToSignIn();
   const { device, permission, busy, message } = state;
-  if (device.kind === "install") return null;
+  if (device.kind === "install") return <>
+    <h3 className={s.statusHeading}><BellIcon width={20} height={20} />{text.off}</h3>
+    <p className={s.hint}>{text.reminderBenefit}</p>
+    <p className={s.hint}>{text.installHint}</p>
+    <details className={s.installDisclosure}>
+      <summary>{text.setup}<ChevronDownIcon width={18} height={18} /></summary>
+      <InstallGuide text={text} compact />
+    </details>
+  </>;
   if (device.kind === "signIn") return <>
     <p className={d.subtitle}>{text.signInHint}</p>
     <button className={d.primary} type="button" onClick={signIn}>{text.signIn}</button>
@@ -218,7 +228,7 @@ function DeviceActions({ text, state, offer, onEnabled }: {
   </>;
 }
 
-function Preferences({ userId, text }: { userId: string; text: Text }) {
+function Preferences({ userId, text, needsConnection }: { userId: string; text: Text; needsConnection: boolean }) {
   const [prefs, setPrefs] = useState<PushPreferences>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -253,6 +263,7 @@ function Preferences({ userId, text }: { userId: string; text: Text }) {
   return <>
     <section className={s.topics} aria-label={text.topics} aria-busy={busy}>
       <h3 className={s.groupHeading}>{text.topics}</h3>
+      {needsConnection && <p className={`${s.hint} ${s.topicsHint}`}>{text.topicsHint}</p>}
       {(["replacement", "plans", "mileage"] as const).map((topic) => (
         <Switch key={topic} label={text[topic]} checked={prefs[topic]} disabled={busy}
           onChange={(checked) => { void change({ [topic]: checked }); }} />
@@ -285,18 +296,20 @@ function PushSettingsPanel({ onClose, offer, userId }: { onClose: () => void; of
   const ref = useRef<HTMLDivElement>(null);
   const state = useDevice(userId);
   const kind = state.device.kind;
-  const installNeeded = kind === "install";
+  const installOffer = offer && kind === "install";
+  const needsConnection = kind === "install" || kind === "unsupported"
+    || (kind === "ready" && (!state.device.installationId || state.permission === "denied"));
   const hidden = offer && (kind === "loading" || kind === "unsupported" || kind === "unavailable" || kind === "error"
     || (kind === "ready" && !!state.device.installationId));
   const { overlayClick, trapTab, dismiss } = useModal(!hidden, onClose, ref);
   if (hidden) return null;
 
   return createPortal(
-    <div className={`${d.overlay} ${offer ? s.offerOverlay : ""} ${installNeeded ? s.installOverlay : ""}`}
+    <div className={`${d.overlay} ${offer ? s.offerOverlay : ""} ${installOffer ? s.installOverlay : ""}`}
       role="presentation" onClick={overlayClick}>
-      <div className={`${d.dialog} ${d.narrow} ${offer && !installNeeded ? s.offer : s.settings} ${installNeeded ? s.installDialog : ""}`} ref={ref} role="dialog"
+      <div className={`${d.dialog} ${d.narrow} ${offer && !installOffer ? s.offer : s.settings} ${installOffer ? s.installDialog : ""}`} ref={ref} role="dialog"
         aria-modal="true" aria-labelledby={titleId} onKeyDown={(e) => trapTab(e, ref.current)}>
-        {offer && !installNeeded ? <>
+        {offer && !installOffer ? <>
           <div className={s.bell}><BellIcon width={32} height={32} /></div>
           <h2 className={d.title} id={titleId}>{text.offer}</h2>
           <p className={s.offerBody}>{text.offerHint}</p>
@@ -307,12 +320,12 @@ function PushSettingsPanel({ onClose, offer, userId }: { onClose: () => void; of
             <h2 className={d.title} id={titleId}>{text.settings}</h2>
             <button type="button" className={d.close} aria-label={t.common.close} onClick={dismiss}><CloseIcon /></button>
           </header>
-          {installNeeded ? <InstallGuide text={text} /> : <>
+          {installOffer ? <InstallGuide text={text} /> : <>
             <section className={s.device} aria-label={text.device} aria-busy={state.busy}>
-              {kind !== "ready" && <h3 className={s.groupHeading}>{text.device}</h3>}
+              {kind !== "ready" && kind !== "install" && <h3 className={s.groupHeading}>{text.device}</h3>}
               <DeviceActions state={state} text={text} />
             </section>
-            {userId && <Preferences userId={userId} text={text} />}
+            {userId && <Preferences userId={userId} text={text} needsConnection={needsConnection} />}
           </>}
         </>}
       </div>
