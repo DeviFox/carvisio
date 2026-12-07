@@ -11,7 +11,7 @@ type ReleaseNote = {
 const releaseNotes: readonly ReleaseNote[] = [
   {
     id: "settings-and-account-menus",
-    publishedAt: "2026-12-07T17:12:18Z",
+    publishedAt: "2026-12-08T17:12:18Z",
     audience: "everyone",
     text: {
       ru: {
