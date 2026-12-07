@@ -367,9 +367,13 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
     pullStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
   }
   function onTouchMove(event: TouchEvent) {
-    if (!pullStart || event.touches.length !== 1) return;
+    if (!pullStart) return;
+    if (event.touches.length !== 1) { onTouchCancel(); return; }
     const x = event.touches[0].clientX - pullStart.x;
     const y = event.touches[0].clientY - pullStart.y;
+    // A tap naturally drifts a few pixels. Cancelling even its first tiny
+    // touchmove suppresses the click on iOS, leaving a focused control.
+    if (Math.hypot(x, y) < 12 && !pullDistance) return;
     if (y <= 0 || Math.abs(x) > y) { pullStart = null; return; }
     pullDistance = y;
     if (event.cancelable) event.preventDefault();

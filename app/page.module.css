@@ -52,7 +52,10 @@
 }
 .toolBtn :global(svg) { width: 20px; height: 20px; }
 .appTools { display: flex; align-items: center; gap: 4px; }
-a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink); }
+}
+a.toolBtn:active, button.toolBtn:active { background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--ink); }
 /* On its own page the garage mark is a "you are here" sign, not a button. */
 .toolCurrent { color: var(--ink); cursor: default; }
 /* Version: quiet, in the page's bottom-right corner. */
@@ -251,11 +254,14 @@ a.toolBtn:hover, button.toolBtn:hover { background: color-mix(in srgb, var(--lin
   min-height: 180px;
   transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease, scale 130ms ease-out;
 }
-.carCard:hover {
-  border-color: var(--accent);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 10%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 8%, transparent);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .carCard:hover {
+    border-color: var(--accent);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 10%, transparent), 0 10px 24px color-mix(in srgb, var(--accent) 8%, transparent);
+    transform: translateY(-1px);
+  }
 }
+.carCard:active { border-color: var(--accent); background: var(--accent-soft); }
 .demoBadge {
   align-self: flex-start;
   margin-block-end: 6px;

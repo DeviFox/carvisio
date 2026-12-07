@@ -479,7 +479,10 @@
   color: var(--body);
   transition: background-color 120ms ease, scale 130ms ease-out;
 }
-.backBtn:hover { background: color-mix(in srgb, var(--line) 55%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .backBtn:hover { background: color-mix(in srgb, var(--line) 55%, transparent); }
+}
+.backBtn:active { background: color-mix(in srgb, var(--line) 55%, transparent); }
 
 @media (max-width: 820px) {
   /* clip, not hidden: hidden makes .main a scroll container (see globals.css). */
