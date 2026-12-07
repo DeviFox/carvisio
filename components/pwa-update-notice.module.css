@@ -13,7 +13,7 @@
 }
 .pill {
   --pill-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
-  margin-top: max(calc(var(--pwa-header-bottom, 61px) + 12px), calc(env(safe-area-inset-top) + 12px));
+  margin-top: max(var(--pwa-top, 73px), calc(env(safe-area-inset-top) + 12px));
   display: grid;
   grid-template-columns: 20px 0fr;
   align-items: center;

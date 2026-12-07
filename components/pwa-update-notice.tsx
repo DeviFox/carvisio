@@ -43,8 +43,15 @@ export default function PwaUpdateNotice({ state, pullDistance = 0, onUpdate, onD
     function positionPill() {
       const header = Array.from(document.querySelectorAll("header"))
         .find((element) => element.getBoundingClientRect().height > 0);
-      const bottom = header?.getBoundingClientRect().bottom ?? 61;
-      pillRef.current?.style.setProperty("--pwa-header-bottom", `${Math.max(0, bottom)}px`);
+      // Wide screens have a quiet middle in the top bar: the pill sits in that
+      // row, level with the brand. Narrower bars are full, so it goes under them.
+      const row = header?.firstElementChild ?? header;
+      let top = (header?.getBoundingClientRect().bottom ?? 61) + 12;
+      if (row && window.matchMedia("(min-width: 1100px)").matches) {
+        const { top: rowTop, height } = row.getBoundingClientRect();
+        top = rowTop + height / 2 - 22;
+      }
+      pillRef.current?.style.setProperty("--pwa-top", `${Math.max(12, top)}px`);
     }
 
     positionPill();
