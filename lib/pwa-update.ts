@@ -86,7 +86,8 @@ export function startPwaUpdates(onState: (state: PwaUpdateState) => void) {
 
   function presentCandidate() {
     if (disposed || busy || restoring || state.status === "updated") return;
-    if (candidate && candidate.appVersion !== appVersion && dismissed !== candidate.appVersion && !reloadBlock()) {
+    if (candidate && sameScreenAvailable(candidate) && candidate.appVersion !== appVersion
+      && dismissed !== candidate.appVersion && !reloadBlock()) {
       publish({ status: "ready", appVersion: candidate.appVersion });
     } else publish({ status: "idle" });
   }

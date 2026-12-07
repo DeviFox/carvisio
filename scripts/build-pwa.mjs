@@ -7,13 +7,13 @@ const images = await readdir(new URL("images/", out));
 const exportedFiles = await readdir(out, { recursive: true });
 const exportedPaths = new Set(exportedFiles);
 const htmlFiles = exportedFiles.filter((file) => file.endsWith(".html")).sort();
-// Every exported React route has an HTML document and its RSC payload.
-// Public redirects, the offline document and Next's error pages are excluded.
+// Public React routes have an HTML document and its RSC payload. Protected
+// admin routes can return hosting challenges and are loaded normally online.
 const documents = htmlFiles
   .filter((file) => (file === "index.html" || file.endsWith("/index.html"))
     && exportedPaths.has(file.replace(/\.html$/, ".txt"))
     && !file.startsWith("pwa/")
-    && !file.split("/").some((part) => part === "404" || part.startsWith("_")))
+    && !file.split("/").some((part) => part === "admin" || part === "404" || part.startsWith("_")))
   .map((file) => `/${file.slice(0, -"index.html".length)}`);
 const buildMeta = /<meta\b(?=[^>]*\bname\s*=\s*(?:"carvisio-(?:build|app-version)"|'carvisio-(?:build|app-version)'|carvisio-(?:build|app-version)(?=\s|\/?>)))[^>]*>/gi;
 const pages = new Map(await Promise.all(htmlFiles.map(async (file) => {

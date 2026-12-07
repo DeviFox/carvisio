@@ -109,14 +109,28 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  const requests = ENTRIES.map(([url, integrity]) => new Request(url, {
-    cache: url.startsWith("/_next/static/") ? "default" : "reload",
-    credentials: "omit",
-    integrity,
-  }));
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(requests);
+    let next = 0;
+    let failed = false;
+    async function download() {
+      while (next < ENTRIES.length && !failed) {
+        const [url, integrity] = ENTRIES[next++];
+        const request = new Request(url, {
+          cache: url.startsWith("/_next/static/") ? "default" : "reload",
+          credentials: "omit",
+          integrity,
+        });
+        try { await cache.addAll([request]); }
+        catch (error) {
+          failed = true;
+          throw new Error(`Could not download an offline file: ${url}`, { cause: error });
+        }
+      }
+    }
+    // Keep requests within the hosting connection limits. The worker stays
+    // installing until every file has passed its integrity check.
+    await Promise.all(Array.from({ length: Math.min(4, ENTRIES.length) }, download));
     // Older pages cannot expose the update dialog. Bridge that first rollout
     // only when every open page lacks the new protocol. Existing pages keep
     // their data and choose when to reload; cooperative pages keep us waiting.
