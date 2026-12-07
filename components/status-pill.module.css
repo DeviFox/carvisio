@@ -9,6 +9,8 @@
   background: color-mix(in srgb, var(--line) 55%, transparent);
   color: var(--body);
   white-space: nowrap;
+  /* A state change after a new record crossfades instead of snapping. */
+  transition: background-color 220ms ease, color 220ms ease;
 }
 .sm { font-size: 11px; padding: 2px 8px; gap: 5px; }
 .md { font-size: 12px; }
@@ -19,6 +21,7 @@
   border-radius: 50%;
   background: var(--muted);
   flex-shrink: 0;
+  transition: background-color 220ms ease;
 }
 
 .ok { background: color-mix(in srgb, var(--ok) 12%, var(--card)); color: var(--ok-ink); }

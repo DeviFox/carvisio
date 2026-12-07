@@ -147,7 +147,10 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     const position = existing && scrollPositions.current.get(entry.index);
     const stopRestore = position && restoreScroll(position);
     const back = intent?.direction === "back" || entry.index < previous.index;
-    const animate = window.matchMedia("(any-pointer: coarse) and (prefers-reduced-motion: no-preference)").matches;
+    // History swipes already animate in the browser. Replaying our slide
+    // after the route commits makes the arriving page jump sideways again.
+    const animate = intent !== null
+      && window.matchMedia("(any-pointer: coarse) and (prefers-reduced-motion: no-preference)").matches;
     let motion: Animation | undefined;
     let waitingForScreen: MutationObserver | undefined;
     function animateScreen() {

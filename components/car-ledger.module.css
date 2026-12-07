@@ -76,6 +76,11 @@
   flex-direction: column;
   gap: 10px;
 }
+/* The rows settle in under the header that opened them; closing is instant. */
+.opening { animation: ledgerOpen 180ms cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes ledgerOpen {
+  from { opacity: 0; transform: translateY(-4px); }
+}
 
 /* ─── Component rows ─── */
 .compList { list-style: none; border-top: 1px solid var(--line); }
@@ -145,7 +150,7 @@
 .resourceFill {
   height: 100%;
   border-radius: var(--r-pill);
-  transition: width 320ms ease, background-color 160ms ease;
+  transition: width 320ms cubic-bezier(0.2, 0.9, 0.2, 1), background-color 220ms ease;
 }
 .rf-ok { background: var(--ok); }
 .rf-attention { background: var(--warn); }
@@ -283,4 +288,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .system, .compRow, .chevron { transition: none; }
+  .resourceFill { transition: background-color 220ms ease; }
+  .opening { animation-name: ledgerFade; }
 }
+@keyframes ledgerFade { from { opacity: 0; } }

@@ -93,12 +93,23 @@
   transition: transform 120ms ease;
 }
 .switch:checked { background: var(--accent); border-color: var(--accent); }
+/* Loaded values arrive in place of the waiting track, so the dialog never resizes. */
+.switch { animation: switchIn 180ms ease-out; }
+@keyframes switchIn { from { opacity: 0; } }
+.switchPending {
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
 .switch:checked::after { transform: translateX(16px); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .switch:disabled { opacity: .55; cursor: default; }
 .choice:has(.switch:disabled) { cursor: default; }
 
 .period {
+  animation: switchIn 180ms ease-out;
   display: flex;
   align-items: center;
   justify-content: space-between;

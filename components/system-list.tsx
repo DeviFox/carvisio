@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import s from "./car-ledger.module.css";
 import StatusPill from "./status-pill";
 import { PositionBadge } from "./position-picker";
@@ -70,6 +72,8 @@ export default function SystemList({
   onAddComponent,
   onOpenComponent,
 }: Props) {
+  // Only a row the owner just opened animates; rows restored open on load stay still.
+  const [justOpened, setJustOpened] = useState<string | null>(null);
   return (
     <ul className={s.systemList}>
       {groups.map(({ system, rows, label }) => {
@@ -88,7 +92,10 @@ export default function SystemList({
                 className={s.systemHead}
                 aria-expanded={open}
                 aria-controls={`system-body-${system.id}`}
-                onClick={() => onToggle(system.id)}
+                onClick={() => {
+                  setJustOpened(open ? null : system.id);
+                  onToggle(system.id);
+                }}
                 onFocus={() => onHover(system.category)}
                 onBlur={() => onHover(null)}
               >
@@ -107,7 +114,10 @@ export default function SystemList({
             </h3>
 
             {open ? (
-              <div id={`system-body-${system.id}`} className={s.systemBody}>
+              <div
+                id={`system-body-${system.id}`}
+                className={`${s.systemBody} ${justOpened === system.id ? s.opening : ""}`}
+              >
                 {rows.length > 0 ? (
                   <ul className={s.compList}>
                     {rows.map((row) => (

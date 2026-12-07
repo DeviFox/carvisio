@@ -167,7 +167,8 @@ function useGoToSignIn() {
 function Switch({ label, description, checked, disabled, onChange }: {
   label: string;
   description?: string;
-  checked: boolean;
+  /** Undefined while the value is loading: the row keeps its place, the control waits. */
+  checked: boolean | undefined;
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -179,9 +180,11 @@ function Switch({ label, description, checked, disabled, onChange }: {
         <span id={labelId}>{label}</span>
         {description && <span className={s.hint} id={descriptionId}>{description}</span>}
       </span>
-      <input className={s.switch} type="checkbox" role="switch" checked={checked} disabled={disabled}
-        aria-labelledby={labelId} aria-describedby={description ? descriptionId : undefined}
-        onChange={(event) => onChange(event.target.checked)} />
+      {checked === undefined ? <span className={s.switchPending} aria-hidden="true" /> : (
+        <input className={s.switch} type="checkbox" role="switch" checked={checked} disabled={disabled}
+          aria-labelledby={labelId} aria-describedby={description ? descriptionId : undefined}
+          onChange={(event) => onChange(event.target.checked)} />
+      )}
     </label>
   );
 }
@@ -208,6 +211,9 @@ function DeviceActions({ text, state, offer, onEnabled }: {
     <p className={d.subtitle} role="status">{text.backendError}</p>
     <button className={d.ghostBtn} type="button" onClick={state.refresh}>{text.retry}</button>
   </>;
+  if (device.kind === "loading" && !offer) {
+    return <Switch label={text.device} description={text.loading} checked={undefined} disabled onChange={() => undefined} />;
+  }
   if (device.kind !== "ready") return <p className={d.subtitle} role="status">{text[device.kind]}</p>;
   const enabled = !!device.installationId;
   return <>
@@ -253,22 +259,22 @@ function Preferences({ userId, text, needsConnection }: { userId: string; text: 
     finally { setBusy(false); }
   }
 
-  if (!prefs) return error ? (
+  if (!prefs && error) return (
     <div className={s.loadError}>
       <p className={d.subtitle} role="status">{text.backendError}</p>
       <button className={d.ghostBtn} type="button" onClick={() => { setError(false); setAttempt((n) => n + 1); }}>{text.retry}</button>
     </div>
-  ) : null;
+  );
 
   return <>
-    <section className={s.topics} aria-label={text.topics} aria-busy={busy}>
+    <section className={s.topics} aria-label={text.topics} aria-busy={busy || !prefs}>
       <h3 className={s.groupHeading}>{text.topics}</h3>
       {needsConnection && <p className={`${s.hint} ${s.topicsHint}`}>{text.topicsHint}</p>}
       {(["replacement", "plans", "mileage"] as const).map((topic) => (
-        <Switch key={topic} label={text[topic]} checked={prefs[topic]} disabled={busy}
+        <Switch key={topic} label={text[topic]} checked={prefs?.[topic]} disabled={busy}
           onChange={(checked) => { void change({ [topic]: checked }); }} />
       ))}
-      {prefs.mileage && <label className={s.period}>
+      {prefs?.mileage && <label className={s.period}>
         <span>{text.mileageDays}</span>
         <select className={d.select} value={prefs.mileageDays} disabled={busy}
           onChange={(e) => { void change({ mileageDays: Number(e.target.value) }); }}>
@@ -276,8 +282,8 @@ function Preferences({ userId, text, needsConnection }: { userId: string; text: 
         </select>
       </label>}
     </section>
-    <section className={s.family} aria-label={text.family} aria-busy={busy}>
-      <Switch label={text.family} description={text.familyHint} checked={prefs.family} disabled={busy}
+    <section className={s.family} aria-label={text.family} aria-busy={busy || !prefs}>
+      <Switch label={text.family} description={text.familyHint} checked={prefs?.family} disabled={busy}
         onChange={(checked) => { void change({ family: checked }); }} />
     </section>
     {error && <p className={d.subtitle} role="alert">{text.saveError}</p>}
@@ -322,7 +328,7 @@ function PushSettingsPanel({ onClose, offer, userId }: { onClose: () => void; of
           </header>
           {installOffer ? <InstallGuide text={text} /> : <>
             <section className={s.device} aria-label={text.device} aria-busy={state.busy}>
-              {kind !== "ready" && kind !== "install" && <h3 className={s.groupHeading}>{text.device}</h3>}
+              {kind !== "ready" && kind !== "install" && kind !== "loading" && <h3 className={s.groupHeading}>{text.device}</h3>}
               <DeviceActions state={state} text={text} />
             </section>
             {userId && <Preferences userId={userId} text={text} needsConnection={needsConnection} />}
