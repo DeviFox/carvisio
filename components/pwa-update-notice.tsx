@@ -6,7 +6,7 @@ import { useLocale } from "@/lib/i18n/react";
 import type { Locale } from "@/lib/i18n";
 import type { PwaUpdateState } from "@/lib/pwa-update";
 import BrandMark from "./brand-mark";
-import { CheckCircleIcon, CloseIcon, RepeatIcon, WifiOffIcon } from "./icons";
+import { AlertCircleIcon, CheckCircleIcon, CloseIcon, RepeatIcon, WifiOffIcon } from "./icons";
 import styles from "./pwa-update-notice.module.css";
 
 type Props = {
@@ -16,30 +16,22 @@ type Props = {
   onDismiss: () => void;
 };
 
-// The pull gesture, its check and the "updated" confirmation share a small
-// native-style indicator. Only messages that ask for a decision use the card.
-const indicatorStatuses = new Set<PwaUpdateState["status"]>(["checking", "updated"]);
-const cardStatuses = new Set<PwaUpdateState["status"]>(["ready", "deferred", "error"]);
+// One pill speaks for every update state. It is a 36px disc while the owner
+// pulls and while the check runs, and widens to carry words and an action.
+type Tone = "accent" | "muted" | "ok" | "danger";
 
 export default function PwaUpdateNotice({ state, pullDistance = 0, onUpdate, onDismiss }: Props) {
   const text = pwa[useLocale()];
-  const indicatorRef = useRef<HTMLDivElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
   const pulling = pullDistance > 0 && state.status !== "updating";
-  const indicatorVisible = pulling || indicatorStatuses.has(state.status);
-  const cardVisible = !pulling && cardStatuses.has(state.status);
+  const visible = pulling || state.status !== "idle";
 
-  // Each surface keeps its last content in place while CSS fades it out.
-  const [indicatorState, setIndicatorState] = useState(state);
-  const [cardState, setCardState] = useState(state);
-  if (indicatorVisible && state !== indicatorState) setIndicatorState(state);
-  if (cardVisible && state !== cardState) setCardState(state);
+  // Keep the last content in place while CSS fades the pill out.
+  const [shown, setShown] = useState(state);
+  if (visible && state !== shown) setShown(state);
 
   const progress = Math.min(1, pullDistance / 72);
   const reveal = Math.min(1, pullDistance / 48);
-  const armed = pulling && progress >= 1;
-  const checking = !pulling && indicatorState.status === "checking";
-  const updated = !pulling && indicatorState.status === "updated";
   const pullStyle = pulling ? {
     opacity: reveal,
     transform: `translateY(${(reveal - 1) * 20 + Math.max(0, pullDistance - 72) * 0.12}px) scale(${0.8 + reveal * 0.2})`,
@@ -47,97 +39,131 @@ export default function PwaUpdateNotice({ state, pullDistance = 0, onUpdate, onD
   } as CSSProperties : undefined;
 
   useEffect(() => {
-    if (!indicatorVisible && !cardVisible) return;
-    function positionNotice() {
+    if (!visible) return;
+    function positionPill() {
       const header = Array.from(document.querySelectorAll("header"))
         .find((element) => element.getBoundingClientRect().height > 0);
-      const bottom = `${Math.max(0, header?.getBoundingClientRect().bottom ?? 61)}px`;
-      indicatorRef.current?.style.setProperty("--pwa-header-bottom", bottom);
-      noticeRef.current?.style.setProperty("--pwa-header-bottom", bottom);
+      const bottom = header?.getBoundingClientRect().bottom ?? 61;
+      pillRef.current?.style.setProperty("--pwa-header-bottom", `${Math.max(0, bottom)}px`);
     }
 
-    positionNotice();
-    const observer = new ResizeObserver(positionNotice);
+    positionPill();
+    const observer = new ResizeObserver(positionPill);
     observer.observe(document.documentElement);
-    window.addEventListener("scroll", positionNotice, { passive: true });
-    window.addEventListener("resize", positionNotice);
+    window.addEventListener("scroll", positionPill, { passive: true });
+    window.addEventListener("resize", positionPill);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", positionNotice);
-      window.removeEventListener("resize", positionNotice);
+      window.removeEventListener("scroll", positionPill);
+      window.removeEventListener("resize", positionPill);
     };
-  }, [indicatorVisible, cardVisible]);
+  }, [visible]);
 
-  let title = text.ready;
-  let description = text.readyHint;
-  if (cardState.status === "deferred") {
+  let icon: "arc" | "spin" | "refresh" | "check" | "alert" | "offline" = "refresh";
+  let tone: Tone = "accent";
+  let title = "";
+  let hint: string | undefined;
+  let action: string | undefined;
+  let dismissible = true;
+  if (pulling || shown.status === "idle") {
+    icon = "arc";
+    dismissible = false;
+  } else if (shown.status === "checking") {
+    icon = "spin";
+    dismissible = false;
+  } else if (shown.status === "updating") {
+    icon = "spin";
+    title = `${text.updating}…`;
+    dismissible = false;
+  } else if (shown.status === "updated") {
+    icon = "check";
+    tone = "ok";
+    title = text.updated;
+    hint = text.version(shown.appVersion);
+    dismissible = false;
+  } else if (shown.status === "ready") {
+    title = text.ready;
+    action = text.update;
+  } else if (shown.status === "deferred") {
+    tone = "muted";
     title = text.deferred;
-    description = {
-      form: text.deferredForm,
-      data: text.deferredData,
-      "other-tab": text.deferredOtherTab,
-    }[cardState.reason];
-  } else if (cardState.status === "error") {
-    title = { offline: text.offline, data: text.dataFailed, failed: text.failed }[cardState.reason];
-    description = { offline: text.offlineHint, data: text.dataFailedHint, failed: text.failedHint }[cardState.reason];
+    hint = { form: text.deferredForm, data: text.deferredData, "other-tab": text.deferredOtherTab }[shown.reason];
+  } else if (shown.status === "error" && shown.reason === "offline") {
+    icon = "offline";
+    tone = "muted";
+    title = text.offline;
+    hint = text.offlineHint;
+  } else if (shown.status === "error" && shown.reason === "data") {
+    tone = "muted";
+    title = text.dataFailed;
+    hint = text.dataFailedHint;
+    action = text.retry;
+  } else {
+    icon = "alert";
+    tone = "danger";
+    title = text.failed;
+    action = text.retry;
   }
-  const canUpdate = cardState.status === "ready" || (cardState.status === "error" && cardState.reason !== "offline");
+  const open = !!title;
+  // "Updated" carries its version inline; reasons need their own line.
+  const inlineHint = shown.status === "updated";
 
-  const indicatorClass = [
-    styles.indicator,
-    indicatorVisible && styles.visible,
+  const pillClass = [
+    styles.pill,
+    styles[tone],
+    visible && styles.visible,
+    open && styles.open,
     pulling && styles.pulling,
-    armed && styles.armed,
-    checking && styles.spinning,
-    updated && styles.done,
+    pulling && progress >= 1 && styles.armed,
+    icon === "spin" && styles.spinning,
+    hint && !inlineHint && styles.twoLine,
+    (action || dismissible) && styles.interactive,
     // A cached check can finish in one frame; let the spinner register before it leaves.
-    !indicatorVisible && indicatorState.status === "checking" && styles.settling,
+    !visible && shown.status === "checking" && styles.settling,
   ].filter(Boolean).join(" ");
 
-  return <>
-    <div className={styles.indicatorTrack} aria-hidden={!indicatorVisible || pulling}>
-      <div className={indicatorClass} style={pullStyle} ref={indicatorRef}
-        role={pulling ? undefined : "status"} aria-live={pulling ? "off" : "polite"}>
-        {updated ? <CheckCircleIcon className={styles.doneIcon} /> : (
-          <svg className={styles.arc} viewBox="0 0 24 24" aria-hidden="true">
-            <circle className={styles.arcTrack} cx="12" cy="12" r="8.5" />
-            <circle className={styles.arcFill} cx="12" cy="12" r="8.5" pathLength={1} />
-          </svg>
-        )}
-        <span className={styles.indicatorLabel}>
-          <span>
-            {indicatorState.status === "updated" ? <>
-              <strong>{text.updated}</strong>
-              <span className="numeric">{text.version(indicatorState.appVersion)}</span>
-            </> : checking ? <span className="sr-only">{text.checking}</span> : null}
-          </span>
+  return (
+    <div className={styles.track}>
+      <div className={pillClass} style={pullStyle} ref={pillRef}
+        role={pulling ? undefined : "status"} aria-live={pulling ? "off" : "polite"}
+        aria-hidden={!visible || pulling} inert={!visible}>
+        <span className={styles.iconSlot} key={icon === "spin" ? "arc" : icon}>
+          {icon === "arc" || icon === "spin" ? (
+            <svg className={styles.arc} viewBox="0 0 24 24" aria-hidden="true">
+              <circle className={styles.arcTrack} cx="12" cy="12" r="8.5" />
+              <circle className={styles.arcFill} cx="12" cy="12" r="8.5" pathLength={1} />
+            </svg>
+          ) : icon === "check" ? <CheckCircleIcon />
+            : icon === "alert" ? <AlertCircleIcon />
+            : icon === "offline" ? <WifiOffIcon />
+            : <RepeatIcon />}
         </span>
-      </div>
-    </div>
-
-    <div className={`${styles.notice} ${cardVisible ? styles.visible : ""}`}
-      ref={noticeRef} role="status" aria-live="polite" aria-hidden={!cardVisible} inert={!cardVisible}>
-      {cardState.status === "error" && cardState.reason === "offline"
-        ? <WifiOffIcon className={styles.noticeIcon} />
-        : <RepeatIcon className={styles.noticeIcon} />}
-      <div className={styles.copy}>
-        <strong>{title}</strong>
-        <p>{description}</p>
-      </div>
-      {canUpdate ? (
-        <div className={styles.actions}>
-          <button type="button" className={styles.later} onClick={onDismiss}>{text.later}</button>
-          <button type="button" className={styles.update} onClick={onUpdate}>
-            {cardState.status === "error" ? text.retry : text.update}
-          </button>
+        <div className={styles.reveal}>
+          <div className={styles.revealInner}>
+            <div className={styles.row}>
+              {open ? (
+                <div className={`${styles.copy} ${inlineHint ? styles.inline : ""}`}>
+                  <strong>{title}</strong>
+                  {hint && <span className={inlineHint ? "numeric" : undefined}>{hint}</span>}
+                  {shown.status === "ready" && <span className="sr-only">{text.readyHint}</span>}
+                  {shown.status === "error" && shown.reason === "failed" && <span className="sr-only">{text.failedHint}</span>}
+                </div>
+              ) : shown.status === "checking" ? <span className="sr-only">{text.checking}</span> : null}
+              {action && (
+                <button type="button" className={styles.action} onClick={onUpdate}>{action}</button>
+              )}
+              {open && dismissible && (
+                <button type="button" className={styles.close} onClick={onDismiss}
+                  aria-label={action === text.update ? text.later : text.close}>
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
-      ) : (
-        <button type="button" className={styles.close} onClick={onDismiss} aria-label={text.close}>
-          <CloseIcon />
-        </button>
-      )}
+      </div>
     </div>
-  </>;
+  );
 }
 
 export function PwaUpdateSplash({ locale }: { locale: Locale }) {

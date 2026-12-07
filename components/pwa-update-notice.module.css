@@ -1,35 +1,9 @@
-.notice {
-  position: fixed;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: max(24px, env(safe-area-inset-bottom));
-  z-index: 45;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  width: min(380px, calc(100vw - 48px));
-  padding: 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--card-raised);
-  box-shadow: var(--shadow-md);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-12px) scale(.98);
-  transition: opacity 220ms ease, transform 260ms cubic-bezier(.2, .75, .25, 1), visibility 0s linear 260ms;
-}
-.visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-  transition-delay: 0s;
-}
-/* ─── Pull indicator ───
-   A 36px disc under the header: the arc fills as the owner pulls, spins while
-   the check runs, and the disc widens into a pill only to confirm an update. */
-.indicatorTrack {
+/* ─── Update pill ───
+   One shape for every update state. A 36px disc while the owner pulls (the arc
+   fills, then turns blue past the threshold) and while the check spins; it
+   widens into a 44px pill when there are words: icon, one line, one text
+   action, dismiss. States that need a reason wrap to a second line. */
+.track {
   position: fixed;
   inset: 0 0 auto;
   z-index: 45;
@@ -37,29 +11,46 @@
   justify-content: center;
   pointer-events: none;
 }
-.indicator {
+.pill {
+  --pill-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
   margin-top: max(calc(var(--pwa-header-bottom, 61px) + 12px), calc(env(safe-area-inset-top) + 12px));
   display: grid;
   grid-template-columns: 20px 0fr;
   align-items: center;
+  max-width: min(460px, calc(100vw - 24px));
   padding: 7px;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: 22px;
   background: var(--card-raised);
   box-shadow: var(--shadow-sm);
+  color: var(--accent);
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   transform: translateY(-12px) scale(.8);
   transition:
     opacity 160ms ease,
-    transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1),
-    grid-template-columns 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    transform 220ms var(--pill-ease),
+    grid-template-columns 220ms var(--pill-ease),
+    padding 220ms var(--pill-ease),
+    border-radius 220ms var(--pill-ease),
+    visibility 0s linear 220ms;
 }
-.indicator.visible { opacity: 1; transform: none; pointer-events: none; }
-.indicator.pulling { transition: none; }
-.indicator.settling { transition-delay: 400ms; }
-.indicator.done { grid-template-columns: 20px 1fr; }
+.pill.visible { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.pill.interactive.visible { pointer-events: auto; }
+.pill.pulling { transition: none; }
+.pill.settling { transition-delay: 400ms; }
+.pill.open { grid-template-columns: 20px 1fr; padding: 0 2px 0 13px; }
+.pill.open.twoLine { border-radius: var(--r-lg); }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); }
+.danger { color: var(--danger); }
 
-.arc { width: 20px; height: 20px; transform: rotate(calc(var(--pwa-pull-progress, 0) * 270deg - 90deg)); }
+.iconSlot { display: grid; place-items: center; width: 20px; height: 20px; animation: iconIn 160ms ease-out; }
+.iconSlot > svg { width: 20px; height: 20px; }
+@keyframes iconIn { from { opacity: 0; transform: scale(.7); } }
+
+.arc { transform: rotate(calc(var(--pwa-pull-progress, 0) * 270deg - 90deg)); }
 .arc circle { fill: none; stroke-width: 2.25; }
 .arcTrack { stroke: var(--line); }
 .arcFill {
@@ -67,67 +58,53 @@
   stroke-linecap: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: calc(1 - var(--pwa-pull-progress, 0) * 0.8);
-  transition: stroke 120ms ease, stroke-dashoffset 220ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: stroke 120ms ease, stroke-dashoffset 220ms var(--pill-ease);
 }
 .pulling .arcFill { transition: stroke 120ms ease; }
-.armed .arcFill, .spinning .arcFill { stroke: var(--accent); }
-.spinning .arc { transform: rotate(-90deg); animation: checking 900ms linear infinite; }
+.armed .arcFill, .spinning .arcFill { stroke: currentColor; }
+.spinning .arc { transform: rotate(-90deg); animation: spin 900ms linear infinite; }
 .spinning .arcFill { stroke-dashoffset: .72; }
 
-.doneIcon { width: 20px; height: 20px; color: var(--ok); animation: doneIn 160ms ease-out; }
-@keyframes doneIn { from { opacity: 0; } }
-.indicatorLabel { min-width: 0; overflow: hidden; }
-.indicatorLabel > span {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 0 6px 0 8px;
-  white-space: nowrap;
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
-.indicatorLabel strong { color: var(--ink); font-weight: 600; }
-
-.noticeIcon { width: 24px; height: 24px; margin-top: 1px; }
-.noticeIcon { color: var(--accent); }
-.copy { min-width: 0; }
-.copy strong { color: var(--ink); font-size: var(--fs-base); font-weight: 600; line-height: 1.4; }
-.copy p { margin-top: 3px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
-
-.actions {
-  grid-column: 2;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 2px;
-}
-.actions button {
-  min-height: 44px;
-  padding: 8px 14px;
+/* The words column grows in both directions with the disc. */
+.reveal { display: grid; grid-template-rows: 0fr; min-width: 0; transition: grid-template-rows 220ms var(--pill-ease); }
+.open .reveal { grid-template-rows: 1fr; }
+.revealInner { min-height: 0; overflow: hidden; }
+.row { display: flex; align-items: center; min-height: 42px; padding-left: 10px; }
+.copy { min-width: 0; padding-block: 10px; }
+.copy strong { display: block; color: var(--ink); font-size: var(--fs-base); font-weight: 500; line-height: 1.35; white-space: nowrap; }
+.copy > span:not(:global(.sr-only)) { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
+.copy.inline { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; padding-right: 10px; }
+.copy.inline > span:not(:global(.sr-only)) { margin-top: 0; }
+.twoLine .copy { padding-right: 4px; }
+.twoLine .copy > span:not(:global(.sr-only)) { min-width: 24ch; }
+.action {
+  flex: none;
+  align-self: stretch;
+  margin-left: 6px;
+  padding: 0 8px;
   border-radius: var(--r-sm);
-  font-size: var(--fs-sm);
+  color: var(--accent);
+  font-size: var(--fs-base);
   font-weight: 600;
-  transition: background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+  transition: color 120ms ease;
 }
-.later { color: var(--muted); }
-.later:hover { color: var(--ink); background: var(--surface); }
-.update { color: var(--accent-ink); background: var(--accent); }
-.update:hover { background: var(--accent-hover); }
-.actions button:focus-visible, .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.action:hover { color: var(--accent-hover); }
 .close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  flex: none;
+  align-self: stretch;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
+  width: 40px;
+  margin-left: 2px;
+  border-radius: var(--r-pill);
   color: var(--muted);
+  transition: color 120ms ease;
 }
-.close:hover { color: var(--ink); background: var(--surface); }
-.close svg { width: 18px; height: 18px; }
-.notice:has(.close) .copy { padding-right: 28px; }
+.close:hover { color: var(--ink); }
+.close svg { width: 16px; height: 16px; }
+.action:focus-visible, .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.row:not(:has(.action, .close)) .copy:not(.inline) { padding-right: 10px; }
 
 .screen {
   position: fixed;
@@ -162,37 +139,31 @@
 :global(html[lang="en"]) .localeEn { display: inline; }
 
 @media (max-width: 820px) {
-  .notice {
-    top: max(calc(var(--pwa-header-bottom, 61px) + 8px), calc(env(safe-area-inset-top) + 8px));
-    right: max(12px, env(safe-area-inset-right));
-    left: max(12px, env(safe-area-inset-left));
-    bottom: auto;
-    width: auto;
-    padding: 12px;
-    gap: 8px 10px;
-    border-radius: var(--r-md);
-  }
-  .actions { margin-top: 0; }
-  .actions button { padding-inline: 12px; }
   .screenTitle { font-size: 22px; }
+}
+/* 320px phones: the one-line pill no longer fits, so the title may wrap. */
+@media (max-width: 359px) {
+  .copy:not(.inline) strong { white-space: normal; }
+  .pill.open:has(.action) { border-radius: var(--r-lg); }
+  .row { padding-left: 8px; }
+  .close { width: 36px; }
 }
 
 @keyframes progress {
   from { transform: translateX(0); }
   to { transform: translateX(140%); }
 }
-@keyframes checking {
+@keyframes spin {
   to { transform: rotate(270deg); }
 }
 @keyframes breathe { to { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) {
-  .progress > span { animation: none; }
-  .indicator { transform: none; transition: opacity 120ms ease; }
-  .indicator.pulling { transform: none !important; }
+  .progress > span { animation: none; margin-inline: auto; }
+  .pill { transform: none; }
+  .pill.pulling { transform: none !important; }
+  .iconSlot { animation-name: iconFade; }
   .arc { transform: rotate(-90deg); }
   .spinning .arc { animation: none; }
   .spinning .arcFill { animation: breathe 1.2s ease-in-out infinite alternate; }
-  .notice { transition: opacity 120ms ease, visibility 0s linear 120ms; }
-  .visible { transition-delay: 0s; }
-  .progress > span { margin-inline: auto; }
 }
+@keyframes iconFade { from { opacity: 0; } }

@@ -304,6 +304,16 @@ export function CheckCircleIcon(p: Props) {
   );
 }
 
+export function AlertCircleIcon(p: Props) {
+  return (
+    <svg {...base} {...p}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5" />
+      <path d="M12 16.4v.1" strokeWidth={2.25} />
+    </svg>
+  );
+}
+
 // A page with a fold and an arrow out of it: export the car's history.
 export function ExportIcon(p: Props) {
   return (

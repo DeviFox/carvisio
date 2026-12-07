@@ -1,5 +1,5 @@
 const ru = {
-  ready: "Доступно обновление Carvisio",
+  ready: "Доступно обновление",
   readyHint: "Новая версия загружена и готова к установке.",
   update: "Обновить",
   later: "Позже",
@@ -14,7 +14,7 @@ const ru = {
   updatingHint: "Это займёт несколько секунд",
   updated: "Carvisio обновлён",
   version: (version: string) => `Версия ${version}`,
-  failed: "Не удалось обновить Carvisio",
+  failed: "Не удалось обновить",
   failedHint: "Попробуйте обновить приложение ещё раз.",
   dataFailed: "Сначала сохраним изменения",
   dataFailedHint: "Обновление продолжится, когда изменения будут сохранены.",
@@ -25,7 +25,7 @@ const ru = {
 };
 
 const en: typeof ru = {
-  ready: "A Carvisio update is ready",
+  ready: "Update available",
   readyHint: "The new version is downloaded and ready to install.",
   update: "Update",
   later: "Later",
@@ -40,7 +40,7 @@ const en: typeof ru = {
   updatingHint: "This will take a few seconds",
   updated: "Carvisio is up to date",
   version: (version: string) => `Version ${version}`,
-  failed: "Couldn't update Carvisio",
+  failed: "Couldn't update",
   failedHint: "Try updating the app again.",
   dataFailed: "Saving your changes first",
   dataFailedHint: "The update will continue once your changes are saved.",
