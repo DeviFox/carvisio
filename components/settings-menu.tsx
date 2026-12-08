@@ -170,7 +170,7 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
                 <ThemeIcon /><span>{t.theme}</span><span className={styles.value}>{t.themes[theme]}</span><Chevron />
               </button>
             </>}
-            <button type="button" className={styles.row} onClick={() => leave(() => setNotificationsOpen(true))} aria-haspopup="dialog">
+            <button type="button" className={`${styles.row} ${styles.notifications}`} onClick={() => leave(() => setNotificationsOpen(true))} aria-haspopup="dialog">
               <BellIcon /><span>{push[locale].settings}</span><Chevron />
             </button>
             <button type="button" className={styles.row} onClick={() => leave(onHelp ?? (() => setHelpOpen(true)))} aria-haspopup="dialog">

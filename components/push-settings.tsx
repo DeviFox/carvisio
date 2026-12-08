@@ -271,16 +271,18 @@ function Preferences({ userId, text, needsConnection }: { userId: string; text: 
       <h3 className={s.groupHeading}>{text.topics}</h3>
       {needsConnection && <p className={`${s.hint} ${s.topicsHint}`}>{text.topicsHint}</p>}
       {(["replacement", "plans", "mileage"] as const).map((topic) => (
-        <Switch key={topic} label={text[topic]} checked={prefs?.[topic]} disabled={busy}
-          onChange={(checked) => { void change({ [topic]: checked }); }} />
+        <div key={topic}>
+          <Switch label={text[topic]} checked={prefs?.[topic]} disabled={busy}
+            onChange={(checked) => { void change({ [topic]: checked }); }} />
+          {topic === "mileage" && prefs?.mileage && <label className={s.period}>
+            <span>{text.mileageDays}</span>
+            <select className={d.select} value={prefs.mileageDays} disabled={busy}
+              onChange={(e) => { void change({ mileageDays: Number(e.target.value) }); }}>
+              {[7, 14, 30].map((days) => <option value={days} key={days}>{text.days(days)}</option>)}
+            </select>
+          </label>}
+        </div>
       ))}
-      {prefs?.mileage && <label className={s.period}>
-        <span>{text.mileageDays}</span>
-        <select className={d.select} value={prefs.mileageDays} disabled={busy}
-          onChange={(e) => { void change({ mileageDays: Number(e.target.value) }); }}>
-          {[7, 14, 30].map((days) => <option value={days} key={days}>{text.days(days)}</option>)}
-        </select>
-      </label>}
     </section>
     <section className={s.family} aria-label={text.family} aria-busy={busy || !prefs}>
       <Switch label={text.family} description={text.familyHint} checked={prefs?.family} disabled={busy}
