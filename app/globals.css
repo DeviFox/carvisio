@@ -302,3 +302,10 @@ html[data-modal-page] body > :not([data-modal-page-layer]) { display: none; }
 /* Set by the locale boot script while a stored language other than the
    page's own is applied after hydration; never longer than 1.5 s. */
 html[data-locale-pending] body { visibility: hidden; }
+
+/* Theme switch (settings menu): the old palette dissolves into the new one. */
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1);
+}

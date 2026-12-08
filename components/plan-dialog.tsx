@@ -12,6 +12,7 @@ import { groupInt, groupedChange, intText } from "@/lib/number-input";
 import { useCarGarage } from "@/lib/store";
 import type { MaintenanceReminder, Vehicle } from "@/lib/types";
 import { useConfirmClose, useIOSFormPage, useModal } from "@/lib/use-modal";
+import { useFormMotion } from "@/lib/use-form-motion";
 import s from "./dialog.module.css";
 import p from "./planned-work.module.css";
 
@@ -77,6 +78,8 @@ export default function PlanDialog({ vehicle, reminder, readOnly, onClose }: Pro
     confirmDismiss: showForm ? confirmDismiss : undefined,
     formPage,
   });
+  // The iOS form page scrolls with the document; there is no dialog height to ease.
+  useFormMotion(dialogRef, !formPage);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -40,6 +40,7 @@ export default function AccountControl({ compact }: Props) {
   const [error, setError] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const mobile = useSyncExternalStore(subscribeToViewport, isMobile, desktopOnServer);
 
@@ -47,11 +48,13 @@ export default function AccountControl({ compact }: Props) {
 
   useEffect(() => {
     if (!open || mobile) return;
+    panelRef.current?.focus({ preventScroll: true });
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
       }
@@ -127,7 +130,7 @@ export default function AccountControl({ compact }: Props) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-haspopup={mobile ? "dialog" : undefined}
+        aria-haspopup="dialog"
         aria-label={t.auth.account.label(user.email)}
         title={user.email}
       >
@@ -147,13 +150,18 @@ export default function AccountControl({ compact }: Props) {
         />,
         document.body,
       ) : open ? (
-        <div id={panelId} className={styles.panel}>
+        <div id={panelId} ref={panelRef} className={styles.panel} role="dialog" aria-labelledby={`${panelId}-title`} tabIndex={-1}>
           <div className={styles.who}>
-            <span className={styles.whoLabel}>{t.auth.account.signedInAs}</span>
-            <span className={styles.email}>{user.email}</span>
+            <span className={`${styles.avatar} ${styles.panelAvatar}`} aria-hidden="true">{initial(user.email)}</span>
+            <div className={styles.identityText}>
+              <h2 id={`${panelId}-title`} className={styles.accountTitle}>{t.auth.account.myAccount}</h2>
+              <span className={styles.email}>{user.email}</span>
+              <AccountSyncStatus userId={user.id} />
+            </div>
           </div>
           <button type="button" className={styles.logout} onClick={onLogout} disabled={busy}>
-            {busy ? t.auth.account.signingOut : t.auth.account.signOut}
+            <SignOutIcon />
+            {busy ? t.auth.account.signingOut : t.auth.account.signOutAccount}
           </button>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
         </div>
@@ -172,15 +180,9 @@ function AccountSheet({ id, email, userId, busy, error, onClose, onLogout }: {
   onLogout: () => void;
 }) {
   const t = useT();
-  const offline = useSync((state) => state.offline);
-  const refused = useSync((state) => state.refused);
-  const garageOwner = useGarage((state) => state.ownerId);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const { dismiss, overlayClick, trapTab } = useModal(true, onClose, dialogRef);
-  const waiting = garageOwner !== userId;
-  const syncStatus = refused ? t.auth.account.pendingSync : offline ? t.garage.offlineMode
-    : waiting ? t.auth.account.syncing : t.garage.synced;
 
   return (
     <div className={styles.overlay} role="presentation" onClick={overlayClick}>
@@ -205,20 +207,37 @@ function AccountSheet({ id, email, userId, busy, error, onClose, onLogout }: {
           <span className={`${styles.avatar} ${styles.profileAvatar}`} aria-hidden="true">{initial(email)}</span>
           <div className={styles.identityText}>
             <span className={styles.email}>{email}</span>
-            <p className={`${styles.syncStatus} ${refused || offline || waiting ? styles.syncPending : ""}`} role="status">{syncStatus}</p>
+            <AccountSyncStatus userId={userId} />
           </div>
         </div>
         <div className={styles.sheetActions}>
           <button type="button" className={styles.logout} onClick={onLogout} disabled={busy}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 4H5v16h4M10 12h10m-4-4 4 4-4 4" />
-            </svg>
+            <SignOutIcon />
             {busy ? t.auth.account.signingOut : t.auth.account.signOutAccount}
           </button>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
         </div>
       </div>
     </div>
+  );
+}
+
+function AccountSyncStatus({ userId }: { userId: string }) {
+  const t = useT();
+  const offline = useSync((state) => state.offline);
+  const refused = useSync((state) => state.refused);
+  const garageOwner = useGarage((state) => state.ownerId);
+  const waiting = garageOwner !== userId;
+  const status = refused ? t.auth.account.pendingSync : offline ? t.garage.offlineMode
+    : waiting ? t.auth.account.syncing : t.garage.synced;
+  return <p className={`${styles.syncStatus} ${refused || offline || waiting ? styles.syncPending : ""}`} role="status">{status}</p>;
+}
+
+function SignOutIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 4H5v16h4M10 12h10m-4-4 4 4-4 4" />
+    </svg>
   );
 }
 

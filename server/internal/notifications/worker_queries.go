@@ -73,7 +73,8 @@ due AS (
            v.vehicle_key, v.vehicle_id, v.vehicle_name, v.access_id, r.id AS target_id, r.title AS label,
            r.due_at_date - $2::date AS days_left, NULL::int AS km_left,
            r.due_at_date < $2::date AS overdue,
-           CASE WHEN r.due_at_date < $2::date THEN 0 ELSE 2 END AS priority
+           CASE WHEN r.due_at_date < $2::date THEN 0 ELSE 2 END AS priority,
+           NULL::int AS mileage_age_days
     FROM car_readings v
     JOIN reminders r ON r.user_id = v.owner_id AND r.vehicle_id = v.vehicle_id
     WHERE v.plans AND r.status = 'open' AND r.due_at_date <= $2::date + 1
@@ -82,7 +83,7 @@ due AS (
 
     SELECT 'replacement', owner_id::text || '/' || part_id::text || CASE WHEN overdue THEN '/overdue' ELSE '/soon' END,
            vehicle_key, vehicle_id, vehicle_name, access_id, component_id, component_name,
-           calendar_signal, mileage_signal, overdue, CASE WHEN overdue THEN 1 ELSE 3 END
+           calendar_signal, mileage_signal, overdue, CASE WHEN overdue THEN 1 ELSE 3 END, NULL::int
     FROM replacement_signals
     WHERE calendar_signal IS NOT NULL OR mileage_signal IS NOT NULL
 
@@ -91,7 +92,8 @@ due AS (
     SELECT 'mileage', v.owner_id::text || CASE WHEN v.reading_id IS NULL THEN '/vehicle/' || v.vehicle_id::text
                                               ELSE '/reading/' || v.reading_id::text END,
            v.vehicle_key, v.vehicle_id, v.vehicle_name,
-           v.access_id, NULL::uuid, '', NULL::int, NULL::int, false, 4
+           v.access_id, NULL::uuid, '', NULL::int, NULL::int, false, 4,
+           floor(extract(epoch FROM ($3::timestamptz - coalesce(v.reading_date, v.created_at))) / 86400)::int
     FROM car_readings v
     WHERE v.mileage AND v.current_mileage_km IS NOT NULL
         AND coalesce(v.reading_date, v.created_at) < $3::timestamptz - make_interval(hours => 24 * v.mileage_days)
@@ -102,7 +104,7 @@ due AS (
 )
 SELECT due.kind, due.entity_key, due.vehicle_key, due.vehicle_id::text, due.vehicle_name,
        coalesce(due.access_id::text, ''), coalesce(due.target_id::text, ''),
-       due.label, due.days_left, due.km_left, due.overdue
+       due.label, due.days_left, due.km_left, due.overdue, due.mileage_age_days
 FROM due
 LEFT JOIN push_deliveries d ON d.user_id = $1 AND d.installation_id = $6
     AND d.kind = due.kind AND d.entity_key = due.entity_key

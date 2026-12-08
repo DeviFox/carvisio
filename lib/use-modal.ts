@@ -3,6 +3,7 @@
 import { KeyboardEvent, RefObject, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "./i18n";
 import { confirmAction } from "./confirmation";
+import { enterSheet, exitSheet, isBottomSheet, reducedMotion } from "./sheet-motion";
 
 // Open modals, bottom to top. A dialog can open over the component sheet.
 type Modal = { dialog: HTMLElement; dismiss: () => void };
@@ -334,6 +335,7 @@ export function useModal(
   const confirmRef = useRef(confirmDismiss);
   const cancelExit = useRef<(() => void) | null>(null);
   const checking = useRef(false);
+  const sheetEnter = useRef<Animation | null>(null);
   // Opened over another modal: the page is already dimmed underneath.
   const [stacked] = useState(() => stack.length > 0);
   useLayoutEffect(() => {
@@ -364,11 +366,19 @@ export function useModal(
     for (const type of ["click", "keydown", "submit"]) {
       overlay.addEventListener(type, block, { capture: true, signal: controls.signal });
     }
-    const animation = formPage || window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? undefined
-      : overlay.animate?.({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
+    let scrim: Animation | undefined;
+    let animation: Animation | undefined;
+    if (formPage || reducedMotion() || !overlay.animate) {
+      animation = undefined;
+    } else if (dialog && isBottomSheet(dialog, overlay)) {
+      [animation, scrim] = exitSheet(dialog, overlay, sheetEnter.current);
+      sheetEnter.current = null;
+    } else {
+      animation = overlay.animate({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" });
+    }
     cancelExit.current = () => {
       controls.abort();
+      scrim?.cancel();
       if (animation) {
         animation.onfinish = null;
         animation.cancel();
@@ -408,6 +418,10 @@ export function useModal(
     const initial = (touch || formPage) && preferred?.matches(editableField) ? dialog : preferred ?? dialog;
     if (initial === dialog && !dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
     initial.focus({ preventScroll: true });
+    const overlay = dialog.parentElement;
+    if (overlay && !formPage && !reducedMotion() && isBottomSheet(dialog, overlay)) {
+      sheetEnter.current = enterSheet(dialog, overlay);
+    }
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape" && stack.at(-1) === modal) {
         e.preventDefault();
@@ -417,6 +431,8 @@ export function useModal(
     document.addEventListener("keydown", onKey);
     return () => {
       stopFieldFocus?.();
+      sheetEnter.current?.cancel();
+      sheetEnter.current = null;
       cancelExit.current?.();
       cancelExit.current = null;
       document.removeEventListener("keydown", onKey);

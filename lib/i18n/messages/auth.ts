@@ -82,6 +82,7 @@ const ru = {
   },
   account: {
     title: "Аккаунт",
+    myAccount: "Мой аккаунт",
     label: (email: string) => `Аккаунт: ${email}`,
     signedInAs: "Вы вошли как",
     signOut: "Выйти",
@@ -203,6 +204,7 @@ const en: AuthMessages = {
   },
   account: {
     title: "Account",
+    myAccount: "My account",
     label: (email) => `Account: ${email}`,
     signedInAs: "Signed in as",
     signOut: "Sign out",

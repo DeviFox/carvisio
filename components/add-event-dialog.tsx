@@ -4,6 +4,7 @@ import { FormEvent, useId, useMemo, useRef, useState } from "react";
 import s from "./dialog.module.css";
 import { CalendarClockIcon, ChevronDownIcon, CloseIcon } from "./icons";
 import { useConfirmClose, useModal } from "@/lib/use-modal";
+import { useFormMotion } from "@/lib/use-form-motion";
 import { useCarGarage, useGarage, useGarageStore } from "@/lib/store";
 import { hasReplacementIntervals, offerPushAfterFirstInterval } from "@/lib/push-offer";
 import { eventTypeLabel, componentLabel, findActiveInstalledPart, findComponentByName, formatKm } from "@/lib/compute";
@@ -158,6 +159,8 @@ export default function AddEventDialog({
     initialFocus: template ? costRef : typeRef,
     confirmDismiss,
   });
+  // Fields come and go with the record type; the dialog eases to fit them.
+  useFormMotion(dialogRef);
 
   if (!open) return null;
 

@@ -165,6 +165,9 @@ INSERT INTO family_vehicle_access (id, owner_id, vehicle_id, member_id) VALUES
 
 	exec("UPDATE reminders SET status = 'open' WHERE user_id = $1 AND id = $2", owner, reminder)
 	sweep(now)
+	if len(sent) != 2 || !strings.Contains(sent[1].Body, "16 дней") {
+		t.Fatalf("expected completed days since the actual reading, not the 14-day preference: %+v", sent)
+	}
 	assertDeliveries(owner+"/plan/", owner+"/mileage/")
 	sweep(now)
 	assertDeliveries()
@@ -214,6 +217,9 @@ INSERT INTO family_vehicle_access (id, owner_id, vehicle_id, member_id) VALUES
 	exec("UPDATE vehicles SET created_at = '2025-11-30' WHERE user_id = $1 AND id = $2", owner, otherCar)
 	later := now.AddDate(0, 0, 14)
 	sweep(later)
+	if len(sent) != 1 || !strings.Contains(sent[0].Body, "47 дней") {
+		t.Fatalf("expected mileage age to fall back to the vehicle creation date: %+v", sent)
+	}
 	assertDeliveries(owner + "/mileage/")
 	sweep(later)
 	assertDeliveries()

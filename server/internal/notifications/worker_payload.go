@@ -60,9 +60,15 @@ func (item dueNotification) payload(sub Subscription) Payload {
 	case "mileage":
 		action = "mileage"
 		if ru {
-			title, detail = "Пробег давно не обновлялся", "Сверьте одометр, чтобы расчёт ресурса оставался актуальным"
+			title, detail = "Пора обновить пробег", "Пробег давно не обновлялся."
+			if item.mileageAgeDays != nil {
+				detail = "Пробег не обновлялся " + pluralCount(*item.mileageAgeDays, "день", "дня", "дней") + "."
+			}
 		} else {
-			title, detail = "Time to update the odometer", "Enter a reading to refresh replacement estimates"
+			title, detail = "Time to update mileage", "Mileage hasn’t been updated in a while."
+			if item.mileageAgeDays != nil {
+				detail = "Mileage hasn’t been updated for " + englishDays(*item.mileageAgeDays) + "."
+			}
 		}
 	}
 	return Payload{
@@ -114,7 +120,7 @@ func (item dueNotification) summary(ru bool) string {
 	if ru {
 		return "Обновите пробег"
 	}
-	return "Update the odometer"
+	return "Update mileage"
 }
 
 func planStatus(daysLeft *int, ru bool) string {
@@ -131,7 +137,7 @@ func planStatus(daysLeft *int, ru bool) string {
 		return "Planned for today"
 	}
 	if ru {
-		return "Срок работы прошёл"
+		return "Работа просрочена"
 	}
 	return "The work is overdue"
 }
@@ -140,9 +146,9 @@ func (item dueNotification) replacementMessage(label string, ru bool) (string, s
 	var title string
 	switch {
 	case ru && item.overdue:
-		title = "Пора заменить «" + label + "»"
+		title = "Пора заменить: " + label
 	case ru:
-		title = "Скоро замена «" + label + "»"
+		title = "Скоро замена: " + label
 	case item.overdue:
 		title = label + " is due for replacement"
 	default:
@@ -158,21 +164,29 @@ func (item dueNotification) replacementMessage(label string, ru bool) (string, s
 		}
 		days := -*item.daysLeft
 		if ru {
-			return title, "Срок замены истёк " + pluralCount(days, "день", "дня", "дней") + " назад"
+			return title, "Замена просрочена на " + pluralCount(days, "день", "дня", "дней") + "."
 		}
 		return title, "Replacement was due " + englishDays(days) + " ago"
 	}
 	if item.kmLeft != nil {
-		if ru && *item.kmLeft <= 0 {
-			return title, "Интервал выработан по последнему показанию одометра"
-		}
 		if ru {
-			return title, fmt.Sprintf("Осталось %d км до замены по последнему показанию одометра", *item.kmLeft)
+			switch {
+			case *item.kmLeft < 0:
+				return title, fmt.Sprintf("Замена просрочена на %d км.", -*item.kmLeft)
+			case *item.kmLeft == 0:
+				return title, "По пробегу уже пора менять."
+			default:
+				return title, fmt.Sprintf("Осталось %d км до замены.", *item.kmLeft)
+			}
 		}
-		if *item.kmLeft <= 0 {
-			return title, "The last odometer reading reached the replacement interval"
+		switch {
+		case *item.kmLeft < 0:
+			return title, fmt.Sprintf("Replacement is overdue by %d km.", -*item.kmLeft)
+		case *item.kmLeft == 0:
+			return title, "Replacement is due at the current mileage."
+		default:
+			return title, fmt.Sprintf("%d km left until replacement.", *item.kmLeft)
 		}
-		return title, fmt.Sprintf("%d km left at the last odometer reading", *item.kmLeft)
 	}
 
 	if item.daysLeft != nil {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { useScreenRouter } from "./screen-navigation";
 import shell from "@/app/page.module.css";
 import { setLocale, storeLocale, type Locale } from "@/lib/i18n";
@@ -34,6 +34,18 @@ function subscribeMobile(listener: () => void) {
 
 type Section = "main" | "language" | "theme";
 
+const ease = "cubic-bezier(0.2, 0.9, 0.2, 1)";
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// The whole page recolours at once; a short crossfade makes the switch read as one change.
+function switchTheme(next: ThemePref) {
+  if (next === getPref()) return;
+  if (!document.startViewTransition || reducedMotion()) return setPref(next);
+  document.documentElement.dataset.themeSwitch = "";
+  const transition = document.startViewTransition(() => flushSync(() => setPref(next)));
+  void transition.finished.finally(() => delete document.documentElement.dataset.themeSwitch);
+}
+
 export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
   const text = useT();
   const t = text.garage.settings;
@@ -53,6 +65,9 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  // Drilling into a section slides forward; going back slides the other way, and the panel eases to its new height.
+  const [direction, setDirection] = useState<"forward" | "back" | null>(null);
+  const fromHeight = useRef<number | null>(null);
   const { dismiss, overlayClick, trapTab, animateClose } = useModal(open && mobile, () => setOpen(false), panelRef);
 
   useEffect(() => {
@@ -77,6 +92,27 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
   useEffect(() => {
     if (open && !mobile) panelRef.current?.focus({ preventScroll: true });
   }, [open, mobile, section]);
+
+  function go(next: Section) {
+    fromHeight.current = panelRef.current?.offsetHeight ?? null;
+    setDirection(next === "main" ? "back" : "forward");
+    setSection(next);
+  }
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const from = fromHeight.current;
+    fromHeight.current = null;
+    if (!panel || from === null || reducedMotion()) return;
+    const to = panel.offsetHeight;
+    if (Math.abs(to - from) < 2) return;
+    panel.style.overflow = "hidden";
+    const animation = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 220, easing: ease });
+    const restore = () => { panel.style.overflow = ""; };
+    animation.onfinish = restore;
+    animation.oncancel = restore;
+    return () => animation.cancel();
+  }, [section]);
 
   function leave(action: () => void) {
     const finish = () => {
@@ -115,11 +151,11 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
       <span className={styles.handle} aria-hidden="true" />
       <header className={styles.header}>
         {!mobile && section !== "main" && (
-          <button type="button" className={styles.back} onClick={() => setSection("main")} aria-label={t.title}>
+          <button type="button" className={styles.back} onClick={() => go("main")} aria-label={t.title}>
             <ArrowLeftIcon />
           </button>
         )}
-        <h2 id={`${panelId}-title`} className={styles.title}>
+        <h2 key={mobile ? undefined : section} id={`${panelId}-title`} className={styles.title} data-direction={mobile ? undefined : direction ?? undefined}>
           {mobile || section === "main" ? t.title : section === "language" ? t.language : t.theme}
         </h2>
         <button type="button" className={styles.close} onClick={() => { if (mobile) void dismiss(); else leave(() => {}); }} aria-label={text.common.close}>
@@ -127,6 +163,7 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
         </button>
       </header>
 
+      <div key={mobile ? undefined : section} className={styles.body} data-direction={mobile ? undefined : direction ?? undefined}>
       {mobile || section === "language" ? (
         <fieldset className={styles.group}>
           <legend className={styles.groupTitle}>{t.appLanguage}</legend>
@@ -148,7 +185,7 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
           <div className={styles.themes}>
             {themes.map((option) => (
               <label key={option} className={styles.themeOption}>
-                <input type="radio" name={`${panelId}-theme`} value={option} checked={theme === option} onChange={() => setPref(option)} />
+                <input type="radio" name={`${panelId}-theme`} value={option} checked={theme === option} onChange={() => switchTheme(option)} />
                 <ThemePreview theme={option} />
                 <span className={styles.themeName}>{t.themes[option]}</span>
                 <span className={styles.themeRadio} aria-hidden="true"><CheckIcon /></span>
@@ -163,10 +200,10 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
         <>
           <div className={styles.preferences}>
             {!mobile && <>
-              <button type="button" className={styles.row} onClick={() => setSection("language")}>
+              <button type="button" className={styles.row} onClick={() => go("language")}>
                 <GlobeIcon /><span>{t.language}</span><span className={styles.value}>{languages.find((item) => item.locale === locale)?.name}</span><Chevron />
               </button>
-              <button type="button" className={styles.row} onClick={() => setSection("theme")}>
+              <button type="button" className={styles.row} onClick={() => go("theme")}>
                 <ThemeIcon /><span>{t.theme}</span><span className={styles.value}>{t.themes[theme]}</span><Chevron />
               </button>
             </>}
@@ -185,6 +222,7 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 
@@ -194,7 +232,7 @@ export default function SettingsMenu({ onHelp }: { onHelp?: () => void }) {
     }}>
       <button ref={buttonRef} type="button" className={`${shell.toolBtn} ${styles.trigger}`} aria-label={t.title} title={t.title}
         aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} aria-describedby={unread ? `${panelId}-unread` : undefined}
-        onClick={() => { setSection("main"); setOpen(!open); }}>
+        onClick={() => { setSection("main"); setDirection(null); setOpen(!open); }}>
         <SettingsIcon />
         {unread && <><span className={styles.triggerDot} aria-hidden="true" /><span id={`${panelId}-unread`} className="sr-only">{text.whatsNew.unread}</span></>}
       </button>

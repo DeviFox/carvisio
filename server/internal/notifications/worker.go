@@ -48,7 +48,7 @@ func (w *Worker) Run(ctx context.Context) {
 
 type dueNotification struct {
 	kind, entityKey, vehicleKey, vehicleID, vehicleName, accessID, targetID, label string
-	daysLeft, kmLeft                                                               *int
+	daysLeft, kmLeft, mileageAgeDays                                               *int
 	overdue                                                                        bool
 }
 
@@ -102,7 +102,7 @@ func (w *Worker) findDue(ctx context.Context, sub Subscription, now time.Time, d
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (dueNotification, error) {
 		var item dueNotification
 		err := row.Scan(&item.kind, &item.entityKey, &item.vehicleKey, &item.vehicleID, &item.vehicleName,
-			&item.accessID, &item.targetID, &item.label, &item.daysLeft, &item.kmLeft, &item.overdue)
+			&item.accessID, &item.targetID, &item.label, &item.daysLeft, &item.kmLeft, &item.overdue, &item.mileageAgeDays)
 		return item, err
 	})
 }
