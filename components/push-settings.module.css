@@ -43,7 +43,7 @@
 .installDisclosure > summary svg { flex: none; }
 .installDisclosure[open] > summary svg { transform: rotate(180deg); }
 .inlineGuide .installSteps { margin-top: 14px; padding-top: 0; border-top: 0; }
-.installDisclosure .installFooter { margin-top: 12px; text-align: start; }
+.installDisclosure { margin-top: 12px; text-align: start; }
 
 .groupHeading {
   margin-bottom: 4px;
@@ -202,7 +202,6 @@
 }
 .installIcon svg { width: 22px; height: 22px; }
 .installAppIcon { width: 40px; height: 40px; border-radius: 10px; }
-.installFooter { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; text-align: center; }
 
 .secondary { min-height: 38px; padding: 4px 8px; color: var(--muted); font-size: var(--fs-sm); }
 .secondary:hover { color: var(--ink); }

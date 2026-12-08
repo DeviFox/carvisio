@@ -152,7 +152,6 @@ function InstallGuide({ text, compact = false }: { text: Text; compact?: boolean
         </li>
       </ol>
     </section>
-    <p className={s.installFooter}>{text.installFooter}</p>
   </>;
 }
 
