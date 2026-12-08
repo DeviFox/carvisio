@@ -73,6 +73,22 @@ function readReportStep(params: Pick<URLSearchParams, "get">): ReportStep | null
 	return params.get("preview") === "1" ? "preview" : "settings";
 }
 
+// Runs once the page has stood still for four frames (a smooth scroll ended,
+// or there was none), and at the latest after 700 ms.
+function afterScrollSettles(run: () => void) {
+	const started = performance.now();
+	let last = window.scrollY;
+	let still = 0;
+	const tick = () => {
+		const y = window.scrollY;
+		still = y === last ? still + 1 : 0;
+		last = y;
+		if (still >= 4 || performance.now() - started > 700) run();
+		else requestAnimationFrame(tick);
+	};
+	requestAnimationFrame(tick);
+}
+
 function subscribeToDesktopLayout(callback: () => void) {
 	const media = window.matchMedia(DESKTOP_LAYOUT);
 	media.addEventListener("change", callback);
@@ -469,7 +485,10 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 		if (carScrollsAway()) {
 			const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 			document.getElementById("car-stage")?.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"});
-			setSheetSystemId(sys.id);
+			// The sheet locks the page where it stands. Opened mid-scroll, it froze
+			// the page halfway and the jump swallowed its rise; so the car settles
+			// first and the sheet comes up under it.
+			afterScrollSettles(() => setSheetSystemId(sys.id));
 			return;
 		}
 		reveal(sys.id);

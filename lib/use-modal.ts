@@ -3,7 +3,7 @@
 import { KeyboardEvent, RefObject, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "./i18n";
 import { confirmAction } from "./confirmation";
-import { enterSheet, exitSheet, isBottomSheet, reducedMotion } from "./sheet-motion";
+import { enterFormPage, enterSheet, exitFormPage, exitSheet, isBottomSheet, reducedMotion } from "./sheet-motion";
 
 // Open modals, bottom to top. A dialog can open over the component sheet.
 type Modal = { dialog: HTMLElement; dismiss: () => void };
@@ -93,17 +93,30 @@ function blurActiveField(dialog: HTMLElement) {
   dialog.focus({ preventScroll: true });
 }
 
+// An iOS form page first travels over the locked screen as a fixed sheet, then
+// takes over the document (settleFormPage) and gives it back before leaving.
+let formPageOwner: HTMLElement | undefined;
+
+function settleFormPage(dialog: HTMLElement) {
+  if (formPageOwner !== dialog) return;
+  document.documentElement.setAttribute("data-modal-page", "");
+  window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+}
+
+function unsettleFormPage(dialog: HTMLElement, overlay: HTMLElement) {
+  const root = document.documentElement;
+  if (formPageOwner !== dialog || !root.hasAttribute("data-modal-page")) return;
+  const top = window.scrollY;
+  root.removeAttribute("data-modal-page");
+  overlay.scrollTop = top;
+}
+
 function prepareModalPage(formPage: boolean) {
   const root = document.documentElement;
   const x = window.scrollX;
   const y = window.scrollY;
-  if (formPage) {
-    root.setAttribute("data-modal-page", "");
-    window.scrollTo({ left: 0, top: 0, behavior: "instant" });
-  } else {
-    root.style.setProperty("--modal-page-top", `${-y}px`);
-    root.style.setProperty("--modal-page-left", `${-x}px`);
-  }
+  root.style.setProperty("--modal-page-top", `${-y}px`);
+  root.style.setProperty("--modal-page-left", `${-x}px`);
   root.setAttribute("data-modal-open", "");
   const stopTracking = formPage ? undefined : trackModalViewport();
   const stopTouchLock = formPage ? undefined : lockTouchScroll();
@@ -336,6 +349,7 @@ export function useModal(
   const cancelExit = useRef<(() => void) | null>(null);
   const checking = useRef(false);
   const sheetEnter = useRef<Animation | null>(null);
+  const formEnter = useRef<Animation | null>(null);
   // Opened over another modal: the page is already dimmed underneath.
   const [stacked] = useState(() => stack.length > 0);
   useLayoutEffect(() => {
@@ -368,9 +382,15 @@ export function useModal(
     }
     let scrim: Animation | undefined;
     let animation: Animation | undefined;
-    if (formPage || reducedMotion() || !overlay.animate) {
+    if (dialog && formPage) unsettleFormPage(dialog, overlay);
+    if (formEnter.current) formEnter.current.onfinish = null;
+    if (reducedMotion() || !overlay.animate) {
+      formEnter.current?.cancel();
       animation = undefined;
-    } else if (dialog && isBottomSheet(dialog, overlay)) {
+    } else if (formPage) {
+      [animation, scrim] = exitFormPage(overlay, formEnter.current);
+      formEnter.current = null;
+    } else if (dialog && isBottomSheet(dialog, overlay, true)) {
       [animation, scrim] = exitSheet(dialog, overlay, sheetEnter.current);
       sheetEnter.current = null;
     } else {
@@ -410,7 +430,10 @@ export function useModal(
     stack.push(modal);
     protectModalHistory();
     stopWatchingBack ??= watchModalBack();
-    releasePage ??= prepareModalPage(formPage);
+    if (!releasePage) {
+      releasePage = prepareModalPage(formPage);
+      if (formPage) formPageOwner = dialog;
+    }
     isolateTopModal();
     const stopFieldFocus = formPage ? undefined : keepFieldFocusInsideDialog(dialog);
     const preferred = initialFocus.current;
@@ -419,7 +442,16 @@ export function useModal(
     if (initial === dialog && !dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
     initial.focus({ preventScroll: true });
     const overlay = dialog.parentElement;
-    if (overlay && !formPage && !reducedMotion() && isBottomSheet(dialog, overlay)) {
+    const motion = overlay && !reducedMotion() && !!overlay.animate;
+    if (overlay && formPage) {
+      if (motion) {
+        const entering = enterFormPage(overlay);
+        entering.onfinish = () => settleFormPage(dialog);
+        formEnter.current = entering;
+      } else {
+        settleFormPage(dialog);
+      }
+    } else if (overlay && motion && isBottomSheet(dialog, overlay)) {
       sheetEnter.current = enterSheet(dialog, overlay);
     }
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -433,6 +465,9 @@ export function useModal(
       stopFieldFocus?.();
       sheetEnter.current?.cancel();
       sheetEnter.current = null;
+      if (formEnter.current) formEnter.current.onfinish = null;
+      formEnter.current?.cancel();
+      formEnter.current = null;
       cancelExit.current?.();
       cancelExit.current = null;
       document.removeEventListener("keydown", onKey);
@@ -442,6 +477,7 @@ export function useModal(
       if (!stack.length) {
         releasePage?.();
         releasePage = undefined;
+        formPageOwner = undefined;
         // A replacement modal can mount in the same commit, including in Strict Mode.
         queueMicrotask(() => {
           if (stack.length) return;

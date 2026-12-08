@@ -34,18 +34,29 @@
   padding-block-end: 0;
 }
 
+/* iOS form page. It travels (in and out) as a fixed full-height sheet over the
+   locked screen, then becomes the document once html[data-modal-page] is set,
+   so iOS can scroll the active field above its keyboard. Same padding in both
+   states: the switch lands every field on the same pixel. */
 .overlay[data-modal-form-page] {
-  position: static;
+  inset: 0;
   display: block;
   width: auto;
   height: auto;
-  min-height: 100svh;
   padding: calc(16px + env(safe-area-inset-top))
     max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
     max(16px, env(safe-area-inset-left));
   background: var(--card-raised);
-  overflow: visible;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden auto;
   animation: none;
+}
+
+:global(html[data-modal-page]) .overlay[data-modal-form-page] {
+  position: static;
+  min-height: 100svh;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .overlay[data-modal-form-page] > :global([role="dialog"]) {
