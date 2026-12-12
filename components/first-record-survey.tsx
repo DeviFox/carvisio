@@ -12,9 +12,9 @@ import s from "./onboarding.module.css";
 // visitors than our API does.
 
 const storageKey = "carvisio.survey.first-record.v1";
-const firstVisitDelayMs = 30_000;
+const firstVisitDelayMs = 15_000;
 const returnDelayMs = 10_000;
-const exitIntentAfterMs = 30_000;
+const exitIntentAfterMs = 15_000;
 // Metrica's own session timeout: a car older than this was made on an earlier visit.
 const visitLengthMs = 30 * 60 * 1000;
 
