@@ -12,6 +12,15 @@ declare global {
   }
 }
 
+/** Reports a JavaScript goal; the goal itself is set up in the Metrica UI. */
+export function reachGoal(name: string, params?: Record<string, unknown>) {
+  try {
+    window.ym?.(COUNTER_ID, "reachGoal", name, params);
+  } catch {
+    // Analytics never breaks the page.
+  }
+}
+
 /** Yandex.Metrika counter + hits on client-side route changes. */
 export function YandexMetrika() {
   const pathname = usePathname();

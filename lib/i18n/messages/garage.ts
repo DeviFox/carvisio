@@ -60,6 +60,21 @@ const ru = {
     completed: "Выполнено.",
     later: "Заполнить позже",
   },
+  survey: {
+    question: "Как вам Carvisio?",
+    yes: "Нравится",
+    no: "Не нравится",
+    reasonsTitle: "Что не понравилось?",
+    reasons: {
+      browsing: "Пока просто смотрю",
+      noValue: "Не вижу пользы",
+      tooLong: "Долго заполнять",
+      noData: "Нет данных под рукой",
+      broken: "Что-то не работает",
+    },
+    thanks: "Спасибо!",
+    close: "Закрыть опрос",
+  },
   tips: {
     replacement: "Если укажете интервал замены, Carvisio покажет, сколько осталось до следующей.",
     mileage: "По текущему пробегу Carvisio пересчитывает, сколько километров осталось до замены деталей.",
@@ -211,6 +226,21 @@ const en: GarageMessages = {
     service: "Add your first maintenance record",
     completed: "Complete.",
     later: "Do this later",
+  },
+  survey: {
+    question: "How do you like Carvisio?",
+    yes: "I like it",
+    no: "I don't like it",
+    reasonsTitle: "What didn't you like?",
+    reasons: {
+      browsing: "Just looking around",
+      noValue: "I don't see the point",
+      tooLong: "It takes too long",
+      noData: "I don't have the details at hand",
+      broken: "Something isn't working",
+    },
+    thanks: "Thank you!",
+    close: "Close survey",
   },
   tips: {
     replacement: "Set a replacement interval and Carvisio will show how much time or distance is left.",

@@ -18,6 +18,7 @@ import OfflineBanner from "@/components/offline-banner";
 import SettingsMenu from "@/components/settings-menu";
 import HelpReference from "@/components/intro-card";
 import VehicleSetup from "@/components/vehicle-setup";
+import FirstRecordSurvey from "@/components/first-record-survey";
 import AttentionList from "@/components/attention-list";
 import ComponentPanel from "@/components/component-panel";
 import EventDialog from "@/components/event-dialog";
@@ -583,7 +584,10 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 			{vehicle.currentMileageKm === undefined ? t.car.setMileage : t.car.updateMileage}
 		</button>
 	);
-	const vehicleSetup = !remote && !accessId && !vehicle.isDemo ? (
+	const carComponentIds = new Set(components.filter((c) => c.vehicleId === vehicle.id).map((c) => c.id));
+	const hasRecords = vehicleEvents.length > 0 || installedParts.some((p) => carComponentIds.has(p.componentId));
+	const ownCar = !remote && !accessId && !vehicle.isDemo;
+	const vehicleSetup = ownCar ? (
 		<VehicleSetup
 			key={vehicle.id}
 			vehicleId={vehicle.id}
@@ -596,6 +600,7 @@ function CarPage({id, accessId, familyOffline = false, legacyGuestLink, initialR
 
 	return (
 		<>
+			{ownCar && !hasRecords && <FirstRecordSurvey key={vehicle.id} vehicleId={vehicle.id} vehicleCreatedAt={vehicle.createdAt}/>}
 			<div className={shellStyles.shell}>
 				{/* Same tools as the garage's top bar, with the way back in place of the brand. */}
 				<header className={`${shellStyles.topBar} ${demoMode ? styles.demoTopBar : ""}`}>
