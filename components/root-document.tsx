@@ -13,6 +13,7 @@ import { NavigationProvider } from "@/components/screen-navigation";
 import TouchInteractions from "@/components/touch-interactions";
 import PushOfferHost from "@/components/push-offer-host";
 import FeedbackHost from "@/components/feedback-dialog";
+import FirstRecordSurvey from "@/components/first-record-survey";
 import { LocaleProvider } from "@/lib/i18n/react";
 import { LOCALE_BOOT_SCRIPT, type Locale } from "@/lib/i18n/core";
 import { FAMILY_INVITE_BOOT_SCRIPT } from "@/lib/family-invite-key";
@@ -42,6 +43,7 @@ export default function RootDocument({ lang, children }: { lang: Locale; childre
           </PwaProvider>
           <AuthNotice floating />
           <FeedbackHost />
+          <FirstRecordSurvey />
           <GarageSync />
           <ConfirmationDialogHost />
         </LocaleProvider>

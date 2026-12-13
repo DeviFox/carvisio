@@ -6,22 +6,17 @@ import { reachGoal } from "./yandex-metrika";
 import { useT } from "@/lib/i18n/react";
 import s from "./onboarding.module.css";
 
-// Asks owners whose car is still empty why they haven't added a record.
-// Shown once per browser: in the first visit after a while on the car page,
-// or shortly after opening the car on a later visit. Answers go to Metrica, which reaches more
-// visitors than our API does.
+// Asked once per browser across the site, regardless of cars or visit count.
+// Keep the existing key so earlier answers and dismissals still suppress it.
 
 const storageKey = "carvisio.survey.first-record.v1";
-const firstVisitDelayMs = 15_000;
-const returnDelayMs = 10_000;
-const exitIntentAfterMs = 15_000;
-// Metrica's own session timeout: a car older than this was made on an earlier visit.
-const visitLengthMs = 30 * 60 * 1000;
+const showDelayMs = 15_000;
+const trigger = "site_visit";
 
 type Reason = "browsing" | "noValue" | "tooLong" | "noData" | "broken";
 type Step = "hidden" | "question" | "reasons" | "thanks";
 
-function answered(): boolean {
+function hasBeenShown(): boolean {
   try {
     return localStorage.getItem(storageKey) !== null;
   } catch {
@@ -29,27 +24,12 @@ function answered(): boolean {
   }
 }
 
-function remember(value: string) {
+function remember(value: string): boolean {
   try {
     localStorage.setItem(storageKey, value);
+    return true;
   } catch {
-    // Already guarded by answered().
-  }
-}
-
-function readVisibleMs(key: string): number {
-  try {
-    return Number(sessionStorage.getItem(key)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function saveVisibleMs(key: string, ms: number) {
-  try {
-    sessionStorage.setItem(key, String(ms));
-  } catch {
-    // The count still runs for this page.
+    return false;
   }
 }
 
@@ -62,54 +42,43 @@ function shuffle<T>(items: T[]): T[] {
   return result;
 }
 
-export default function FirstRecordSurvey({ vehicleId, vehicleCreatedAt }: { vehicleId: string; vehicleCreatedAt: string }) {
+export default function FirstRecordSurvey() {
   const titleId = useId();
   const t = useT().garage.survey;
   const [step, setStep] = useState<Step>("hidden");
   const [order] = useState(() => shuffle<Reason>(["browsing", "noValue", "tooLong", "noData"]));
-  const [visit] = useState(() =>
-    Date.now() - new Date(vehicleCreatedAt).getTime() > visitLengthMs ? "return" : "first_visit");
-  const [trigger, setTrigger] = useState<string>(visit);
 
   useEffect(() => {
-    if (answered()) return;
-    let shown = false;
-    const show = (by: string) => {
-      if (shown || answered()) return;
-      shown = true;
-      setTrigger(by);
-      setStep("question");
-      reachGoal("survey_shown", { survey: { trigger: by } });
-    };
-
-    // Time counts only while the tab is visible, and adds up across visits to
-    // this car's page within the browser session, so hopping to the garage
-    // and back doesn't start over.
-    const timeKey = `carvisio.survey.visible-ms.${vehicleId}`;
-    let visibleMs = readVisibleMs(timeKey);
+    if (hasBeenShown()) return;
+    let visibleMs = 0;
     let last = Date.now();
-    const delay = visit === "return" ? returnDelayMs : firstVisitDelayMs;
+    // The root host stays mounted while navigating between site pages.
     const tick = setInterval(() => {
       const now = Date.now();
       // Throttled or suspended timers can jump; one tick never counts for more than 2 s.
       if (document.visibilityState === "visible") visibleMs += Math.min(now - last, 2_000);
       last = now;
-      saveVisibleMs(timeKey, visibleMs);
-      if (visibleMs >= delay) show(visit);
+      if (visibleMs < showDelayMs || document.visibilityState !== "visible"
+        || document.documentElement.hasAttribute("data-modal-open")) return;
+      clearInterval(tick);
+      // Recheck because another tab may already have shown the survey.
+      if (hasBeenShown() || !remember("shown")) return;
+      setStep("question");
+      reachGoal("survey_shown", { survey: { trigger } });
     }, 1_000);
 
-    // On a computer, the pointer leaving through the top of the window (to the
-    // tabs or the close button) is the last chance to ask on a first visit.
-    const onLeave = (e: MouseEvent) => {
-      if (e.relatedTarget === null && e.clientY <= 0 && visibleMs >= exitIntentAfterMs) show("exit_intent");
+    const onVisibilityChange = () => { last = Date.now(); };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === storageKey && event.newValue !== null) clearInterval(tick);
     };
-    const exitIntent = visit === "first_visit" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (exitIntent) document.addEventListener("mouseout", onLeave);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("storage", onStorage);
     return () => {
       clearInterval(tick);
-      if (exitIntent) document.removeEventListener("mouseout", onLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("storage", onStorage);
     };
-  }, [vehicleId, visit]);
+  }, []);
 
   useEffect(() => {
     if (step !== "thanks") return;
