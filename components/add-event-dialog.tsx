@@ -98,7 +98,7 @@ export default function AddEventDialog({
 
   const [type, setType] = useState<MaintenanceType>(replacing?.type ?? defaultType);
   const [pick, setPick] = useState(
-    startComponentId ?? (defaultSystemId || vehicleComponents.length === 0 ? NEW : ""),
+    startComponentId ?? (defaultSystemId ? NEW : ""),
   );
   const [name, setName] = useState("");
   const [systemId, setSystemId] = useState(defaultSystemId ?? vehicleSystems[0]?.id ?? "");
