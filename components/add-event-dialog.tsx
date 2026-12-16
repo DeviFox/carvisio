@@ -20,7 +20,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   vehicle: Vehicle;
-  defaultSystemId?: string; // open with a new component in this system
+  defaultSystemId?: string; // system preset for "+ New component"
   defaultComponentId?: string; // open for this existing component, e.g. from its panel
   defaultType?: MaintenanceType;
   // Previous record to copy cost, currency and notes from; date and mileage stay today's.
@@ -84,6 +84,7 @@ export default function AddEventDialog({
   );
   const garageStore = useGarageStore();
   const addRecord = useCarGarage((st) => st.addRecord);
+  const updateMileage = useCarGarage((st) => st.updateMileage);
   const deleteEvent = useCarGarage((st) => st.deleteEvent);
   const startComponentId = replacing?.componentIds[0] ?? defaultComponentId;
 
@@ -98,7 +99,7 @@ export default function AddEventDialog({
 
   const [type, setType] = useState<MaintenanceType>(replacing?.type ?? defaultType);
   const [pick, setPick] = useState(
-    startComponentId ?? (defaultSystemId ? NEW : ""),
+    startComponentId ?? "",
   );
   const [name, setName] = useState("");
   const [systemId, setSystemId] = useState(defaultSystemId ?? vehicleSystems[0]?.id ?? "");
@@ -164,6 +165,10 @@ export default function AddEventDialog({
 
   if (!open) return null;
 
+  // A record above the car's mileage means the car's reading is stale: saving raises it.
+  const enteredKm = mileage.trim() ? toNumber(mileage) : NaN;
+  const raisesMileage = Number.isSafeInteger(enteredKm) && enteredKm >= 0
+    && (vehicle.currentMileageKm === undefined || enteredKm > vehicle.currentMileageKm);
   const expectedLifeKm = installs && lifeKm.trim() ? toNumber(lifeKm) : undefined;
   const expectedLifeDays = installs && lifeDays.trim() ? toNumber(lifeDays) : undefined;
   const newSystem = vehicleSystems.find((x) => x.id === systemId);
@@ -226,8 +231,6 @@ export default function AddEventDialog({
       const n = toNumber(mileage);
       if (!Number.isFinite(n) || n < 0) {
         e.mileage = t.common.mileageDigits;
-      } else if (vehicle.currentMileageKm !== undefined && n > vehicle.currentMileageKm) {
-        e.mileage = t.records.err.mileageAboveUpdate(formatKm(vehicle.currentMileageKm));
       }
     } else if (!isNote) {
       e.mileage = t.records.err.mileage;
@@ -317,6 +320,9 @@ export default function AddEventDialog({
       setSubmitting(false);
       return;
     }
+    if (raisesMileage) {
+      updateMileage(vehicle.id, enteredKm, "service", date === today() ? undefined : new Date(`${date}T12:00:00`).toISOString());
+    }
     if (mayOfferPush && hasReplacementIntervals(garageStore.getState())) {
       animateClose(() => { onClose(); offerPushAfterFirstInterval(); });
     } else close();
@@ -393,7 +399,9 @@ export default function AddEventDialog({
         />
         <span className={s.suffix}>{unit}</span>
       </div>
-      {errors.mileage && <span className={s.error} id="ar-mileage-error">{errors.mileage}</span>}
+      {errors.mileage
+        ? <span className={s.error} id="ar-mileage-error">{errors.mileage}</span>
+        : raisesMileage && <span className={s.hint}>{t.records.mileageWillUpdate(formatKm(enteredKm))}</span>}
     </div>
   );
   const costField = (

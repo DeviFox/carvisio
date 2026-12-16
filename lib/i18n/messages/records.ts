@@ -65,6 +65,7 @@ const ru = {
   replacementEither: (km: string, time: string) => `${km} или ${time}`,
   additional: "Дополнительные данные",
   additionalOptional: "необязательно",
+  mileageWillUpdate: (km: string) => `Пробег автомобиля обновится до ${km}.`,
 
   // Add / edit record dialog
   addTitle: "Добавить запись",
@@ -116,8 +117,6 @@ const ru = {
     dateFuture: "Дата не может быть в будущем.",
     mileage: "Укажите пробег.",
     mileageAbove: (km: string) => `Больше текущего пробега (${km}).`,
-    mileageAboveUpdate: (km: string) =>
-      `Больше текущего пробега (${km}). Сначала обновите пробег автомобиля.`,
     mileageBelowPrevious: (km: string) => `Пробег меньше, чем при прошлой замене (${km}).`,
     mileageBelowPreviousCheck: (km: string) =>
       `Пробег меньше, чем при прошлой замене (${km}). Проверьте значение.`,
@@ -191,6 +190,7 @@ const en: RecordMessages = {
   replacementEither: (km, time) => `${km} or ${time}`,
   additional: "Additional details",
   additionalOptional: "optional",
+  mileageWillUpdate: (km) => `The car's mileage will be updated to ${km}.`,
 
   addTitle: "Add record",
   editTitle: "Edit record",
@@ -238,8 +238,6 @@ const en: RecordMessages = {
     dateFuture: "The date can't be in the future.",
     mileage: "Enter the mileage.",
     mileageAbove: (km) => `Higher than the current mileage (${km}).`,
-    mileageAboveUpdate: (km) =>
-      `Higher than the current mileage (${km}). Update the car's mileage first.`,
     mileageBelowPrevious: (km) => `Lower than the mileage at the previous replacement (${km}).`,
     mileageBelowPreviousCheck: (km) =>
       `Lower than the mileage at the previous replacement (${km}). Check the value.`,
